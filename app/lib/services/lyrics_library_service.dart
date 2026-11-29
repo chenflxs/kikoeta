@@ -1316,12 +1316,29 @@ class LyricsLibraryService {
     }
   }
 
-  Future<void> _updateImportedWorks(Set<String> roots) async {
+  Future<void> refreshSyncedFiles(Iterable<String> paths) async {
+    await _load();
+    final roots = <String>{};
+    for (final path in paths) {
+      var parent = _parent(path);
+      while (parent.isNotEmpty) {
+        if (isWorkDirectoryName(parent.split('/').last)) roots.add(parent);
+        parent = _parent(parent);
+      }
+    }
+    await _updateImportedWorks(roots, removeMissing: true);
+  }
+
+  Future<void> _updateImportedWorks(
+    Set<String> roots, {
+    bool removeMissing = false,
+  }) async {
     if (roots.isEmpty) return;
     final base = await root;
     final replacements = <LyricsLibraryRecord>[];
     for (final relative in roots) {
-      final id = _workIdFromName(relative);
+      final name = removeMissing ? relative.split('/').last : relative;
+      final id = _workIdFromName(name);
       if (id == null) continue;
       final dir = Directory(_join(base, relative));
       if (!await dir.exists() || !await _containsSupportedFile(dir)) continue;
@@ -1336,19 +1353,35 @@ class LyricsLibraryService {
                 record.relativePath == relative &&
                 record.isAi,
           ),
-          isTranslated: translatedDirectoryName(id, relative) != null,
+          isTranslated:
+              translatedDirectoryName(id, name) != null ||
+              (removeMissing &&
+                  previous.any(
+                    (record) =>
+                        record.relativePath == relative && record.isTranslated,
+                  )),
         ),
       );
     }
     final rootIds = replacements.map((record) => record.workId).toSet();
-    final paths = replacements.map((record) => record.relativePath).toSet();
+    final paths = removeMissing
+        ? roots
+        : replacements.map((record) => record.relativePath).toSet();
+    final affectedIds = {
+      ...rootIds,
+      if (removeMissing)
+        for (final record in _records)
+          if (!record.online && roots.contains(record.relativePath))
+            record.workId,
+    };
     _records.removeWhere(
-      (record) =>
-          rootIds.contains(record.workId) &&
-          (record.online || paths.contains(record.relativePath)),
+      (record) => record.online
+          ? rootIds.contains(record.workId)
+          : (removeMissing || rootIds.contains(record.workId)) &&
+                paths.contains(record.relativePath),
     );
     _records.addAll(replacements);
-    await _save(changedWorkIds: rootIds);
+    await _save(changedWorkIds: affectedIds);
     _notifyChanged();
   }
 
@@ -1807,11 +1840,15 @@ class LyricsLibraryService {
     return name.replaceFirst(RegExp(r'\.[^.]*$'), '');
   }
 
+  static final _workIdInName = RegExp(
+    r'(?:^|[^A-Za-z0-9])((?:RJ|VJ|BJ)\d+)(?!\d)',
+    caseSensitive: false,
+  );
+
+  static bool isWorkDirectoryName(String name) => _workIdFromName(name) != null;
+
   static String? _workIdFromName(String name) {
-    final match = RegExp(
-      r'(?:^|[^A-Za-z0-9])((?:RJ|VJ|BJ)\d+)(?!\d)',
-      caseSensitive: false,
-    ).firstMatch(name.trim());
+    final match = _workIdInName.firstMatch(name.trim());
     if (match == null) return null;
     final candidate = match.group(1)!.toUpperCase();
     return _isWorkId(candidate) ? candidate : null;

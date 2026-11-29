@@ -11,10 +11,14 @@ import 'webdav_client.dart';
 
 late final CloudSyncService cloudSync;
 
-void initializeDataSync(AppState app) {
+void initializeDataSync(
+  AppState app, {
+  void Function(String code)? onError,
+}) {
   cloudSync = CloudSyncService(
     readSetting: SettingsStore.get,
     writeSetting: SettingsStore.set,
+    onBackgroundError: onError,
     applyBackup: (backup) async {
       final previous = PortableBackup.capture(SettingsStore.get);
       final bytes = await previous.encode();

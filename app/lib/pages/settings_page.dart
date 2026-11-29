@@ -1053,7 +1053,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    DataSyncSettings(rowBuilder: _row, groupBuilder: _group),
+                    DataSyncSettings(
+                      rowBuilder: _row,
+                      switchRowBuilder: _switchRow,
+                      groupBuilder: _group,
+                    ),
                     const SizedBox(height: 10),
                     _group([_proxySettings()]),
                     const SizedBox(height: 10),
@@ -1518,12 +1522,15 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _row({
     IconData? icon,
+    Color? iconColor,
     required String title,
+    Widget? titleWidget,
     String? sub,
     Widget? trailing,
     VoidCallback? onTap,
     bool showDivider = true,
   }) {
+    const titleStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
     final content = Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: showDivider
@@ -1541,7 +1548,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 color: p.surface2,
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(icon, size: 17, color: p.accent),
+              child: Icon(icon, size: 17, color: iconColor ?? p.accent),
             ),
             const SizedBox(width: 12),
           ],
@@ -1549,13 +1556,10 @@ class _SettingsPageState extends State<SettingsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                if (titleWidget == null)
+                  Text(title, style: titleStyle)
+                else
+                  DefaultTextStyle.merge(style: titleStyle, child: titleWidget),
                 if (sub != null) ...[
                   const SizedBox(height: 2),
                   Text(sub, style: TextStyle(fontSize: 11, color: p.dim)),
@@ -1629,7 +1633,7 @@ class _SettingsPageState extends State<SettingsPage> {
     String title,
     String? sub,
     bool value,
-    ValueChanged<bool> onChanged, {
+    ValueChanged<bool>? onChanged, {
     bool showDivider = true,
   }) {
     return _row(

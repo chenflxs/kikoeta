@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -5,7 +6,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
 import '../services/app_data_service.dart';
-import '../services/cloud_sync_service.dart';
 import '../services/portable_backup.dart';
 import '../services/webdav_client.dart';
 import '../theme.dart';
@@ -14,7 +14,9 @@ import 'webdav_settings_dialog.dart';
 typedef DataSettingsRowBuilder =
     Widget Function({
       IconData? icon,
+      Color? iconColor,
       required String title,
+      Widget? titleWidget,
       String? sub,
       Widget? trailing,
       VoidCallback? onTap,
@@ -24,10 +26,13 @@ typedef DataSettingsRowBuilder =
 /// Uses the owning settings page's complete row and card implementation.
 class DataSyncSettings extends StatefulWidget {
   final DataSettingsRowBuilder rowBuilder;
+  final Widget Function(IconData, String, String?, bool, ValueChanged<bool>?)
+  switchRowBuilder;
   final Widget Function(List<Widget>) groupBuilder;
   const DataSyncSettings({
     super.key,
     required this.rowBuilder,
+    required this.switchRowBuilder,
     required this.groupBuilder,
   });
 
@@ -37,9 +42,49 @@ class DataSyncSettings extends StatefulWidget {
 
 class _DataSyncSettingsState extends State<DataSyncSettings> {
   bool _dataBusy = false;
+  Timer? _cancelOffer;
+
+  @override
+  void initState() {
+    super.initState();
+    cloudSync.addListener(_syncStateChanged);
+  }
+
+  void _syncStateChanged() {
+    if (!cloudSync.canCancelSync) _clearCancelOffer();
+  }
+
+  void _clearCancelOffer() {
+    _cancelOffer?.cancel();
+    _cancelOffer = null;
+  }
+
+  void _offerCancellation() {
+    if (!cloudSync.canCancelSync) return;
+    if (_cancelOffer != null) {
+      cloudSync.cancelSync();
+      return;
+    }
+    setState(() {
+      _cancelOffer = Timer(const Duration(seconds: 3), () {
+        setState(_clearCancelOffer);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _clearCancelOffer();
+    cloudSync.removeListener(_syncStateChanged);
+    super.dispose();
+  }
 
   String _syncStatus(BuildContext context) {
-    if (cloudSync.busy) return context.l10n.webdavSyncing;
+    if (cloudSync.syncing) {
+      return cloudSync.canCancelSync
+          ? context.l10n.webdavSyncing
+          : context.l10n.webdavCancelling;
+    }
     if (cloudSync.error != null) {
       return dataErrorText(context.l10n, cloudSync.error);
     }
@@ -182,7 +227,7 @@ class _DataSyncSettingsState extends State<DataSyncSettings> {
       return;
     }
     await cloudSync.sync(resolution: resolution);
-    if (!cloudSync.hasConflict) {
+    if (cloudSync.error != 'webdavSyncCancelled') {
       _toast(
         cloudSync.error == null
             ? l.webdavSyncDone
@@ -200,6 +245,33 @@ class _DataSyncSettingsState extends State<DataSyncSettings> {
             ? AppColors.dark
             : AppColors.light;
         final blocked = _dataBusy || cloudSync.busy;
+        final cancelOffered = _cancelOffer != null;
+        final errorColor = Theme.of(context).colorScheme.error;
+        final transitionDuration = MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180);
+        final syncTitle = cancelOffered
+            ? context.l10n.webdavCancelSync
+            : context.l10n.webdavSyncNow;
+        final syncLabel = Text(
+          syncTitle,
+          key: ValueKey(cancelOffered),
+          style: cancelOffered ? TextStyle(color: errorColor) : null,
+        );
+        final syncTitleWidget = transitionDuration == Duration.zero
+            ? syncLabel
+            : Semantics(
+                label: syncTitle,
+                excludeSemantics: true,
+                child: AnimatedSwitcher(
+                  duration: transitionDuration,
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: AlignmentDirectional.topStart,
+                    children: [...previous, ?current],
+                  ),
+                  child: syncLabel,
+                ),
+              );
         Widget chevron() => Icon(Icons.chevron_right, size: 20, color: p.dim);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -233,22 +305,53 @@ class _DataSyncSettingsState extends State<DataSyncSettings> {
                       ),
                 showDivider: true,
               ),
-              widget.rowBuilder(
-                icon: Icons.sync,
-                title: context.l10n.webdavSyncNow,
-                sub: _syncStatus(context),
-                onTap: blocked ? null : () => _sync(),
-                trailing: blocked
-                    ? SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: p.accent,
-                        ),
-                      )
-                    : chevron(),
-                showDivider: false,
+              widget.switchRowBuilder(
+                Icons.lyrics_outlined,
+                context.l10n.webdavSyncLyrics,
+                context.l10n.webdavSyncLyricsHint,
+                cloudSync.syncLyrics,
+                blocked ? null : cloudSync.setSyncLyrics,
+              ),
+              Stack(
+                children: [
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(end: cancelOffered ? 1 : 0),
+                    duration: transitionDuration,
+                    child: chevron(),
+                    builder: (context, amount, trailing) => widget.rowBuilder(
+                      icon: Icons.sync,
+                      iconColor: Color.lerp(p.accent, errorColor, amount),
+                      title: syncTitle,
+                      titleWidget: syncTitleWidget,
+                      sub: _syncStatus(context),
+                      onTap: cloudSync.canCancelSync
+                          ? _offerCancellation
+                          : blocked
+                          ? null
+                          : _sync,
+                      trailing: trailing,
+                      showDivider: false,
+                    ),
+                  ),
+                  if (cloudSync.syncing)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: ValueListenableBuilder<double?>(
+                        valueListenable: cloudSync.progress,
+                        builder: (context, progress, _) =>
+                            LinearProgressIndicator(
+                              value: progress,
+                              minHeight: 2,
+                              trackGap: 0,
+                              stopIndicatorRadius: 0,
+                              color: p.accent,
+                              backgroundColor: p.surface3,
+                            ),
+                      ),
+                    ),
+                ],
               ),
             ]),
           ],

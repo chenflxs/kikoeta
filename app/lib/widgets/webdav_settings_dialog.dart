@@ -1,25 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/generated/app_localizations.dart';
 import '../l10n/strings.dart';
 import '../services/cloud_sync_service.dart';
 import '../services/webdav_client.dart';
-
-String dataErrorText(AppLocalizations l, String? code) => switch (code) {
-  'backupInvalid' => l.backupInvalid,
-  'backupTooLarge' => l.backupTooLarge,
-  'webdavInvalidConfig' => l.webdavInvalidConfig,
-  'webdavAuthError' => l.webdavAuthError,
-  'webdavTimeout' => l.webdavTimeout,
-  'webdavNetworkError' => l.webdavNetworkError,
-  'webdavRateLimited' => l.webdavRateLimited,
-  'webdavNoEtag' => l.webdavNoEtag,
-  'webdavNoBackup' => l.webdavNoBackup,
-  'webdavCleanupFailed' => l.webdavCleanupFailed,
-  'webdavBusy' => l.webdavBusy,
-  'webdavConflict' => l.webdavConflict,
-  _ => l.webdavRequestFailed,
-};
 
 class WebDavSettingsDialog extends StatefulWidget {
   final CloudSyncService sync;

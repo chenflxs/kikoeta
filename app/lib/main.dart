@@ -122,7 +122,7 @@ Future<void> main() async {
   AppPlayer.instance.completed.listen((_) => _advanceAfterCompletion());
   // 定时关闭：全局计时（播放器页关闭时也生效）
   SleepTimer.start(appState);
-  initializeDataSync(appState);
+  initializeDataSync(appState, onError: _showCloudSyncError);
   StartupTrace.mark('runApp');
   WidgetsBinding.instance.addPostFrameCallback((_) {
     StartupTrace.mark('first-frame');
@@ -482,6 +482,22 @@ void _showMediaBoundaryToast(String message) {
         duration: const Duration(milliseconds: 1600),
       ),
     );
+}
+
+/// 后台自动同步失败只在设置页可见，这里补一次明确的提示。
+void _showCloudSyncError(String code) {
+  void show() {
+    final l = appL10n;
+    appMessengerKey.currentState
+      ?..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(dataErrorText(l, code))));
+  }
+
+  if (appMessengerKey.currentState != null) {
+    show();
+  } else {
+    WidgetsBinding.instance.addPostFrameCallback((_) => show());
+  }
 }
 
 /// 上报当前播放状态到 MediaSession（通知/锁屏卡片）
