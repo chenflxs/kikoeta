@@ -295,7 +295,7 @@ class _PlaylistPickerSheetState extends State<_PlaylistPickerSheet> {
   }
 
   void _copyLink(PlaylistInfo pl) {
-    Clipboard.setData(ClipboardData(text: ApiService.playlistShareLink(pl.id)));
+    Clipboard.setData(ClipboardData(text: ApiService.playlistShareLink(app, pl.id)));
     _toast(context.l10n.shareLinkCopied);
   }
 
@@ -403,7 +403,7 @@ class _PlaylistPickerSheetState extends State<_PlaylistPickerSheet> {
                   TextField(
                     controller: nameCtrl,
                     autofocus: true,
-                    maxLength: 100,
+                    maxLength: app.customServer ? 64 : 100,
                     style: TextStyle(fontSize: 13, color: p.text),
                     decoration: InputDecoration(
                       labelText: l10n.name,
@@ -431,24 +431,26 @@ class _PlaylistPickerSheetState extends State<_PlaylistPickerSheet> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  DropdownButtonFormField<int>(
-                    initialValue: privacy,
-                    decoration: InputDecoration(
-                      labelText: l10n.playlistPickerShowEditorLabelText,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                    ),
-                    items: [
-                      for (final entry
-                          in ApiService.playlistPrivacyLabels.entries)
-                        DropdownMenuItem<int>(
-                          value: entry.key,
-                          child: Text(entry.value),
+                  // 自建站的歌单没有公开/分享可见性，只有当前账号私有。
+                  if (!app.customServer)
+                    DropdownButtonFormField<int>(
+                      initialValue: privacy,
+                      decoration: InputDecoration(
+                        labelText: l10n.playlistPickerShowEditorLabelText,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(11),
                         ),
-                    ],
-                    onChanged: (value) => setLocal(() => privacy = value ?? 0),
-                  ),
+                      ),
+                      items: [
+                        for (final entry
+                            in ApiService.playlistPrivacyLabels.entries)
+                          DropdownMenuItem<int>(
+                            value: entry.key,
+                            child: Text(entry.value),
+                          ),
+                      ],
+                      onChanged: (value) => setLocal(() => privacy = value ?? 0),
+                    ),
                 ],
               ),
             ),
@@ -961,7 +963,7 @@ class _PlaylistPickerSheetState extends State<_PlaylistPickerSheet> {
                       style: TextStyle(fontSize: 12.5),
                     ),
                   ),
-                  if (!_editingMembership && !app.isDlsite)
+                  if (!_editingMembership && !app.isDlsite && !app.customServer)
                     TextButton.icon(
                       onPressed: _busy ? null : _importPlaylist,
                       icon: const Icon(Icons.link, size: 18),

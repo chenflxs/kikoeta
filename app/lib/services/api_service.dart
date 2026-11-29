@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:ui' show Locale;
@@ -154,7 +155,7 @@ class ApiService {
         order: orderParam(app),
         sort: app.orderAsc ? 'asc' : 'desc',
         nsfw: customNsfw(app.ageFilters),
-        lyric: app.subtitleFilter == SubtitleFilter.online ? 'ai_local' : null,
+        lyric: customLyric(app.subtitleFilter),
         seed: app.sort == 'random' ? app.randomSeed?.toString() : null,
       );
       return parseWorks(json, base: base, perPage: perPage);
@@ -241,22 +242,7 @@ class ApiService {
     }
     final base = resolveBase(app);
     if (app.customServer) {
-      final cleanQuery = query.replaceAll('，', ' ').replaceAll(',', ' ').trim();
-      final terms = cleanQuery
-          .split(RegExp(r'\s+'))
-          .where((t) => t.isNotEmpty)
-          .toList();
-
-      final String searchKeyword;
-      // 自建站多关键词使用 kikoeru-express 高级搜索条件。
-      if (terms.length > 1) {
-        searchKeyword = jsonEncode([
-          for (final term in terms) {'t': 1, 'd': term},
-        ]);
-      } else {
-        searchKeyword = query.trim();
-      }
-
+      final searchKeyword = customSearchKeyword(query);
       final json = await apiSearchCustom(
         base: base,
         keyword: searchKeyword,
@@ -264,6 +250,7 @@ class ApiService {
         order: orderParam(app),
         sort: app.orderAsc ? 'asc' : 'desc',
         nsfw: customNsfw(app.ageFilters),
+        lyric: customLyric(app.subtitleFilter),
         seed: app.sort == 'random'
             ? (randomSeed ?? app.randomSeed)?.toString()
             : null,
@@ -317,7 +304,9 @@ class ApiService {
     if (decoded is! Map) {
       throw FormatException(appL10n.apiServiceFetchWorkFormatException);
     }
-    return _mapWork(Map<String, dynamic>.from(decoded), 0, resolveBase(app));
+    final map = Map<String, dynamic>.from(decoded);
+    _rememberPlaybackState(app, id, map);
+    return _mapWork(map, 0, resolveBase(app));
   }
 
   static bool supportsWorkTagVoting(AppState app, Work work) =>
@@ -514,10 +503,49 @@ class ApiService {
         .toList();
   }
 
-  /// 从 RJ 号还原作品数字 id（`RJ01653004` → 1653004）。
+  /// 从作品番号还原 kikoeru-express 的内部数字 id。
+  ///
+  /// 低 12 位是番号数字，更高位是番号类型（RJ=0、BJ=1、VJ=2、CC=3），
+  /// 所以 `RJ01653004` → 1653004、`BJ012345` → 1000000012345。
   static int? apiIdFromRj(String rj) {
-    final digits = rj.replaceFirst(RegExp(r'^RJ0*', caseSensitive: false), '');
-    return int.tryParse(digits);
+    final text = rj.trim().toUpperCase();
+    if (text.isEmpty) return null;
+    var type = 0;
+    var digits = text;
+    for (final entry in const {
+      'RJ': 0,
+      'BJ': 1,
+      'VJ': 2,
+      'CC': 3,
+    }.entries) {
+      if (text.startsWith(entry.key)) {
+        type = entry.value;
+        digits = text.substring(2);
+        break;
+      }
+    }
+    final number = int.tryParse(digits);
+    if (number == null || number <= 0 || number >= 1000000000000) {
+      return null;
+    }
+    return type * 1000000000000 + number;
+  }
+
+  /// 从 kikoeru-express 的内部数字 id 还原作品番号。
+  ///
+  /// 与 [apiIdFromRj] 互逆：RJ 补 6 位（≥7 位时补 8 位），
+  /// BJ/VJ/CC 等类型按 `id ÷ 1e12` 取前缀。
+  static String workCodeFromApiId(int id) {
+    const splitter = 1000000000000;
+    const prefixes = ['RJ', 'BJ', 'VJ', 'CC'];
+    final type = id ~/ splitter;
+    final prefix = type >= 0 && type < prefixes.length ? prefixes[type] : 'RJ';
+    final digits = id % splitter;
+    final text = digits.toString();
+    final padded = digits >= 1000000
+        ? text.padLeft(8, '0')
+        : text.padLeft(6, '0');
+    return '$prefix$padded';
   }
 
   static int? apiIdForWork(AppState app, String number) => app.isDlsite
@@ -526,11 +554,29 @@ class ApiService {
 
   /// 首页/搜索排序参数：所有分类均按用户选择传递给服务器。
   static String orderParam(AppState app) {
+    if (app.customServer) {
+      // kikoeru-express 的 /works 只认这些列（rating 在 t_work 上不存在，
+      // 传了会 500）：release / rate_average_2dp / dl_count / price /
+      // review_count / id / created_at / random / total_duration。
+      return switch (app.sort) {
+        'date' => 'release',
+        'collect' => 'created_at',
+        'myrating' || 'rating' => 'rate_average_2dp',
+        'sales' => 'dl_count',
+        'price' => 'price',
+        'comments' => 'review_count',
+        'rj' => 'id',
+        'duration' => app.serverSupports('total_duration_order')
+            ? 'total_duration'
+            : 'release',
+        'random' => 'random',
+        _ => 'release',
+      };
+    }
     return switch (app.sort) {
       // 发布时间 = DLsite 发布日期；收录时间 = one 站收录日期（两个参数行为不同）
       'date' => 'release',
-      // 自建站（kikoeru-express）的入库时间排序参数是 created_at
-      'collect' => app.customServer ? 'created_at' : 'create_date',
+      'collect' => 'create_date',
       'myrating' => 'rating',
       'sales' => 'dl_count',
       'price' => 'price',
@@ -553,6 +599,58 @@ class ApiService {
     if (filters.contains(2) && !filters.contains(0)) return 2;
     if (!filters.contains(2)) return 1;
     return null;
+  }
+
+  /// kikoeru-express 的 lyric 参数：由 `local`、`ai`、`no` 组成的组合，
+  /// 服务端按 OR 过滤（`ai_local` 表示有本地或 AI 歌词，`local_no` 表示有本地
+  /// 歌词或没有歌词）。客户端三档字幕筛选对应如下，不筛选时不传：
+  /// - 仅在线字幕 → `ai`
+  /// - 所有字幕来源 → `ai_local`
+  static String? customLyric(SubtitleFilter filter) {
+    return switch (filter) {
+      SubtitleFilter.none => null,
+      SubtitleFilter.online => 'ai',
+      SubtitleFilter.all => 'ai_local',
+    };
+  }
+
+  /// 把 asmr.one 风格的高级搜索词转换成 kikoeru-express 的搜索参数。
+  ///
+  /// 服务端只支持 `{t,d}` 条件数组（t：1 模糊、2 声优、3 标签、4 社团、5 番号），
+  /// 所以 `$tag:`/`$va:`/`$circle:` 转成模糊条件（服务端模糊匹配也覆盖这些名字），
+  /// `$duration:`/`$rate:`/`$price:`/`$sell:`/`$age:`/`$lang:` 等 one 站专属条件
+  /// 服务端没有对应实现，直接丢弃，避免整串当成关键词导致搜不到任何作品。
+  /// 只有一个模糊条件时返回裸文本，保留服务端对纯番号的降级处理。
+  static String customSearchKeyword(String raw) {
+    final tokens = RegExp(
+      r'\$(-?)(tagw|tag|va|circle|duration|rate|price|sell|age|lang):([^$]*)\$',
+      caseSensitive: false,
+    );
+    final terms = <String>[];
+    void add(String value) {
+      final text = value.trim();
+      if (text.isEmpty || terms.contains(text)) return;
+      terms.add(text);
+    }
+
+    for (final match in tokens.allMatches(raw)) {
+      final negated = match.group(1) == '-';
+      final field = (match.group(2) ?? '').toLowerCase();
+      final value = match.group(3) ?? '';
+      if (negated) continue;
+      if (field == 'tag' || field == 'tagw' || field == 'va' || field == 'circle') {
+        add(value);
+      }
+    }
+    final rest = raw.replaceAll(tokens, ' ').replaceAll('，', ' ');
+    for (final term in rest.split(RegExp(r'[\s,]+'))) {
+      add(term);
+    }
+    if (terms.isEmpty) return raw.trim();
+    if (terms.length == 1) return terms.single;
+    return jsonEncode([
+      for (final term in terms) {'t': 1, 'd': term},
+    ]);
   }
 
   /// asmr.one 的年龄标签（用作搜索关键词）。
@@ -594,6 +692,204 @@ class ApiService {
     return timer.elapsedMilliseconds;
   }
 
+  // ---------------- 自建站能力探测 ----------------
+
+  /// 客户端会用到的可选能力。能力名与 kikoeru-express 的
+  /// `GET /api/caniuse?apiName=...` 完全一致，大小写不敏感。
+  static const List<String> customCapabilityNames = [
+    'waveform',
+    'total_duration_order',
+    'loudnorm_version_2',
+    'transcode_version_2',
+    'scan_log_delta',
+    'playlists',
+    'work_files',
+  ];
+
+  /// 拉取当前自建站支持的能力并写入 [AppState.serverCapabilities]。
+  ///
+  /// 旧服务器没有 `/api/caniuse`（404）时视为没有任何可选能力，界面保持
+  /// 兼容路径；切换站点后 [AppState.serverEpoch] 变化，结果会被覆盖。
+  static Future<void> refreshCustomCapabilities(AppState app) async {
+    if (!app.customServer || app.isDlsite) {
+      app.setServerCapabilities(const []);
+      return;
+    }
+    final base = resolveBase(app).replaceFirst(RegExp(r'/+$'), '');
+    final epoch = app.serverEpoch;
+    final supported = <String>{};
+    try {
+      final json = await apiCustomCapabilities(
+        base: base,
+        names: customCapabilityNames,
+      );
+      final decoded = jsonDecode(json);
+      final results = decoded is Map ? decoded['results'] : decoded;
+      if (results is List) {
+        for (final row in results) {
+          if (row is Map && row['supported'] == true) {
+            final name = row['apiName']?.toString().toLowerCase() ?? '';
+            if (name.isNotEmpty) supported.add(name);
+          }
+        }
+      }
+    } catch (_) {
+      // 探测失败不阻塞浏览；能力集合保持为空。
+    }
+    if (!app.customServer || app.serverEpoch != epoch) return;
+    app.setServerCapabilities(supported);
+  }
+
+  // ---------------- 自建站播放历史 ----------------
+
+  /// 上一次成功提交的播放状态与时间，用于限制写入频率和数据去重。
+  static DateTime? _historySyncedAt;
+  static String? _historySyncedPayload;
+  static String? _historySyncedKey;
+  static const Duration _historySyncInterval = Duration(seconds: 15);
+
+  /// 从媒体流地址还原服务端曲目标识 `"{workId}/{seq}"`。
+  ///
+  /// kikoeru-express 的 `/api/media/stream/:id/:seq` 末段就是稳定的 seq，
+  /// 与 `/api/tracks/:id` 节点上的 `hash` 同源。
+  static String? trackHashFromUrl(String? url, int? workId) {
+    final seq = _mediaStreamIndex(url);
+    if (seq == null || workId == null) return null;
+    return '$workId/$seq';
+  }
+
+  static Map<String, dynamic> _historyTrack(MediaNode node, int workId) {
+    final slash = node.path.lastIndexOf('/');
+    return {
+      'hash': trackHashFromUrl(node.url, workId),
+      'title': node.title,
+      'subtitle': slash < 0 ? null : node.path.substring(0, slash),
+      'mediaStreamUrl': node.url,
+      if (node.duration > 0) 'duration': node.duration,
+    };
+  }
+
+  /// 把当前播放队列与进度写回自建站（`PUT /api/histroy`）。
+  ///
+  /// 服务端原样保存 state，网页端据此显示「播放历史 / 继续播放」。默认最多
+  /// 15 秒写一次，[force] 用于暂停、切页和生命周期结束时的最终落盘。
+  static Future<void> syncPlayHistory(AppState app, {bool force = false}) async {
+    if (!app.customServer || app.isDlsite) return;
+    final work = app.currentWork;
+    final queue = app.queue;
+    if (work == null || queue.isEmpty) return;
+    // 跨作品队列（服务端歌单连播）不属于任何单个作品的播放历史，跳过写入。
+    for (final node in queue) {
+      final owner = node.work;
+      if (owner != null && owner.rj != work.rj) return;
+    }
+    final workId = work.apiId ?? apiIdFromRj(work.rj);
+    if (workId == null) return;
+    final base = resolveBase(app);
+    final key = '${base.replaceFirst(RegExp(r'/+$'), '')}|$workId';
+    final now = DateTime.now();
+    if (!force &&
+        _historySyncedKey == key &&
+        _historySyncedAt != null &&
+        now.difference(_historySyncedAt!) < _historySyncInterval) {
+      return;
+    }
+    final index = app.trackIdx.clamp(0, queue.length - 1).toInt();
+    final payload = jsonEncode({
+      'queue': [for (final node in queue) _historyTrack(node, workId)],
+      'index': index,
+      'seconds': app.resumePosition,
+    });
+    if (_historySyncedKey == key && _historySyncedPayload == payload) return;
+    final epoch = app.serverEpoch;
+    final loginEpoch = app.loginEpoch;
+    _historySyncedKey = key;
+    _historySyncedAt = now;
+    _historySyncedPayload = payload;
+    try {
+      await apiPutCustomHistory(
+        base: base,
+        workId: BigInt.from(workId),
+        state: payload,
+      );
+    } catch (_) {
+      // 服务器未启用认证以外的原因（离线、旧版本）都不影响本地播放。
+      if (app.serverEpoch == epoch && app.loginEpoch == loginEpoch) {
+        _historySyncedPayload = null;
+        _historySyncedAt = null;
+      }
+    }
+  }
+
+  /// 删除该作品在自建站上的播放历史（`DELETE /api/histroy`）。
+  static Future<void> deletePlayHistory(AppState app, int workId) async {
+    if (!app.customServer || app.isDlsite) return;
+    final base = resolveBase(app);
+    if (_historySyncedKey?.endsWith('|$workId') ?? false) {
+      _historySyncedKey = null;
+      _historySyncedPayload = null;
+      _historySyncedAt = null;
+    }
+    try {
+      await apiDeleteCustomHistory(base: base, workId: BigInt.from(workId));
+    } catch (_) {
+      // 删除失败不影响本地历史。
+    }
+  }
+
+  /// 作品详情里缓存的播放历史（来自 `GET /api/work/:id` 的 `state` 字段）。
+  static final Map<String, Map<String, dynamic>?> _workPlaybackStates = {};
+
+  static String _playbackStateKey(AppState app, int workId) =>
+      '${resolveBase(app).replaceFirst(RegExp(r'/+$'), '')}|$workId';
+
+  static void _rememberPlaybackState(
+    AppState app,
+    int workId,
+    Map<String, dynamic> json,
+  ) {
+    if (!app.customServer || app.isDlsite) return;
+    if (!json.containsKey('state')) return;
+    final state = json['state'];
+    final key = _playbackStateKey(app, workId);
+    if (state is Map && state.isNotEmpty) {
+      _workPlaybackStates.remove(key);
+      _workPlaybackStates[key] = Map<String, dynamic>.from(state);
+      if (_workPlaybackStates.length > 32) {
+        _workPlaybackStates.remove(_workPlaybackStates.keys.first);
+      }
+    } else {
+      _workPlaybackStates.remove(key);
+    }
+  }
+
+  /// 读取缓存的播放进度；没有有效进度时返回 null。
+  ///
+  /// `index` 是当时队列中的曲目下标，`seconds` 是播放秒数，`hashes` 是
+  /// 保存队列中每首曲目的 `{workId}/{seq}` 标识，用于在本地重新构建的
+  /// 队列里按曲目标识定位，避免曲目顺序不同导致恢复到别的音轨。
+  static ({int index, int seconds, int count, List<String?> hashes})?
+  workPlaybackState(AppState app, int workId) {
+    if (!app.customServer || app.isDlsite) return null;
+    final state = _workPlaybackStates[_playbackStateKey(app, workId)];
+    if (state == null) return null;
+    final seconds = (state['seconds'] as num?)?.toDouble() ?? 0;
+    final index = (state['index'] as num?)?.toInt() ?? 0;
+    final queue = state['queue'];
+    final count = queue is List ? queue.length : 0;
+    if (count == 0 || seconds < 1) return null;
+    final hashes = <String?>[
+      for (final entry in queue is List ? queue : const [])
+        entry is Map ? entry['hash']?.toString() : null,
+    ];
+    return (
+      index: index,
+      seconds: seconds.round(),
+      count: count,
+      hashes: hashes,
+    );
+  }
+
   /// one 站已弃用但仍保留的系统歌单：接口返回的内部名映射为中文显示名。
   static String? _systemPlaylistDisplayName(String value) {
     switch (value.trim().toUpperCase()) {
@@ -611,7 +907,11 @@ class ApiService {
       return session.playlists(_dlsiteHiddenLabel);
     }
     final base = resolveBase(app);
-    final json = await apiGetPlaylists(base: base);
+    // 自建站（kikoeru-express / Number178）：/api/playlists 是原生路由，
+    // 直接请求可以省掉 one 站 RPC 路由的 404 探测。
+    final json = app.customServer
+        ? await apiGetCustomPlaylists(base: base)
+        : await apiGetPlaylists(base: base);
     final data = jsonDecode(json) as Map<String, dynamic>;
     final list = (data['playlists'] as List?) ?? const [];
     return list
@@ -631,7 +931,9 @@ class ApiService {
       )).firstWhere((list) => list.id == id);
     }
     final base = resolveBase(app);
-    final json = await apiGetPlaylistMetadata(base: base, id: id);
+    final json = app.customServer
+        ? await apiGetCustomPlaylist(base: base, id: id)
+        : await apiGetPlaylistMetadata(base: base, id: id);
     final decoded = jsonDecode(json);
     if (decoded is! Map) {
       throw FormatException(
@@ -656,10 +958,14 @@ class ApiService {
     final type = m['type']?.toString().toLowerCase() ?? '';
     final userName = (m['user_name'] ?? m['userName'] ?? '').toString();
     final isSystem = systemName != null;
+    // 自建站没有“别人的歌单/收藏别人的歌单”概念：列表返回的都是当前账号的。
     final isOwned =
-        isSystem || (userName.isNotEmpty && userName == _reviewUserName(app));
+        isSystem ||
+        app.customServer ||
+        (userName.isNotEmpty && userName == _reviewUserName(app));
     final coverWorkId = m['coverWorkId'] ?? m['cover_work_id'];
     final coverUrl =
+        _customPlaylistCoverUrl(m, base) ??
         _playlistCoverUrl(m['mainCoverUrl'] as String?, base) ??
         (coverWorkId != null
             ? '${base.replaceFirst(RegExp(r'/+$'), '')}/api/cover/$coverWorkId'
@@ -693,6 +999,19 @@ class ApiService {
     );
   }
 
+  /// 自建站歌单封面：`coverType == 'custom'` 时读取 /api/playlists/:id/cover，
+  /// `coverVersion` 是服务端封面文件名，用作缓存区分。
+  static String? _customPlaylistCoverUrl(Map<String, dynamic> m, String base) {
+    if (m['coverType'] != 'custom') return null;
+    final id = m['id']?.toString() ?? '';
+    if (id.isEmpty) return null;
+    final version = m['coverVersion']?.toString() ?? '';
+    final root = base.replaceFirst(RegExp(r'/+$'), '');
+    return version.isEmpty
+        ? '$root/api/playlists/$id/cover'
+        : '$root/api/playlists/$id/cover?v=${Uri.encodeComponent(version)}';
+  }
+
   static String? _playlistCoverUrl(String? raw, String base) {
     if (raw == null || raw.isEmpty || raw.contains('no-image')) return null;
     final uri = Uri.tryParse(raw);
@@ -711,9 +1030,14 @@ class ApiService {
   static String playlistPrivacyLabel(int privacy) =>
       playlistPrivacyLabels[privacy] ?? appL10n.privatePlaylist;
 
-  /// 歌单分享链接（one 站）。
-  static String playlistShareLink(String id) =>
-      'https://www.asmr.one/playlist/$id';
+  /// 歌单分享链接：自建站指向该站自己的 `/playlist/:id` 页面，one 站使用官方地址。
+  static String playlistShareLink(AppState app, String id) {
+    final root = resolveBase(app).replaceFirst(RegExp(r'/+$'), '');
+    if (app.customServer && !app.isDlsite) {
+      return '$root/playlist/${Uri.encodeComponent(id)}';
+    }
+    return 'https://www.asmr.one/playlist/$id';
+  }
 
   /// 新建歌单（POST /api/playlist/create-playlist）。
   static Future<void> createPlaylist(
@@ -726,8 +1050,17 @@ class ApiService {
       await session.createList(name);
       return;
     }
+    final base = resolveBase(app);
+    if (app.customServer) {
+      await apiCreateCustomPlaylist(
+        base: base,
+        name: name,
+        description: description,
+      );
+      return;
+    }
     await apiCreatePlaylist(
-      base: resolveBase(app),
+      base: base,
       name: name,
       description: description,
       privacy: privacy,
@@ -745,8 +1078,18 @@ class ApiService {
     if (app.dlsiteSession case final session?) {
       return session.renameList(id, name);
     }
+    final base = resolveBase(app);
+    if (app.customServer) {
+      await apiEditCustomPlaylist(
+        base: base,
+        id: id,
+        name: name,
+        description: description,
+      );
+      return;
+    }
     await apiEditPlaylistMetadata(
-      base: resolveBase(app),
+      base: base,
       id: id,
       name: name,
       privacy: privacy,
@@ -757,7 +1100,12 @@ class ApiService {
   /// 删除自己的歌单（POST /api/playlist/delete-playlist）。
   static Future<void> deletePlaylist(AppState app, String id) async {
     if (app.dlsiteSession case final session?) return session.deleteList(id);
-    await apiDeletePlaylist(base: resolveBase(app), id: id);
+    final base = resolveBase(app);
+    if (app.customServer) {
+      await apiDeleteCustomPlaylist(base: base, id: id);
+      return;
+    }
+    await apiDeletePlaylist(base: base, id: id);
   }
 
   /// 取消收藏导入的歌单（POST /api/playlist/remove-like-playlist）。
@@ -774,11 +1122,16 @@ class ApiService {
     if (app.dlsiteSession case final session?) {
       return session.changeList(id, rjs, add: true);
     }
-    await apiPlaylistAddWorks(
-      base: resolveBase(app),
-      playlistId: id,
-      workIds: rjs,
-    );
+    final base = resolveBase(app);
+    if (app.customServer) {
+      await apiAddCustomPlaylistWorks(
+        base: base,
+        playlistId: id,
+        workIds: rjs,
+      );
+      return;
+    }
+    await apiPlaylistAddWorks(base: base, playlistId: id, workIds: rjs);
   }
 
   /// 从歌单移除作品（one 站接口接收作品数字 id）。
@@ -795,11 +1148,16 @@ class ApiService {
       }
       return;
     }
-    await apiPlaylistRemoveWorks(
-      base: resolveBase(app),
-      playlistId: id,
-      workIds: workIds,
-    );
+    final base = resolveBase(app);
+    if (app.customServer) {
+      await apiRemoveCustomPlaylistWorks(
+        base: base,
+        playlistId: id,
+        workIds: workIds,
+      );
+      return;
+    }
+    await apiPlaylistRemoveWorks(base: base, playlistId: id, workIds: workIds);
   }
 
   /// 从分享链接或纯 ID 中解析歌单 ID。
@@ -848,13 +1206,19 @@ class ApiService {
         listId: id,
       );
     }
+    final base = resolveBase(app);
+    if (app.customServer) {
+      // 自建站 REST 一次返回歌单全部作品，分页信息由 Rust 侧补齐。
+      final json = await apiGetCustomPlaylist(base: base, id: id);
+      return parseWorks(json, base: base, perPage: perPage);
+    }
     final json = await apiGetPlaylistWorks(
-      base: resolveBase(app),
+      base: base,
       id: id,
       page: page,
       perPage: perPage,
     );
-    return parseWorks(json, base: resolveBase(app), perPage: perPage);
+    return parseWorks(json, base: base, perPage: perPage);
   }
 
   /// Read whether [work] belongs to each supplied owned server playlist.
@@ -887,6 +1251,41 @@ class ApiService {
     if (candidates.isEmpty) return const {};
 
     final targetId = work.apiId ?? apiIdFromRj(work.rj);
+    // 自建站 /api/playlists?workId= 一次返回全部歌单的 containsWork，
+    // 不必逐页拉取每个歌单的作品（作品多时是 N×页数 次请求）。
+    if (app.customServer && targetId != null) {
+      try {
+        final json = await apiGetCustomPlaylistsForWork(
+          base: base,
+          workId: BigInt.from(targetId),
+        );
+        if (app.serverEpoch != serverEpoch || app.loginEpoch != loginEpoch) {
+          return const {};
+        }
+        final data = jsonDecode(json) as Map<String, dynamic>;
+        final list = (data['playlists'] as List?) ?? const [];
+        final wanted = {for (final playlist in candidates) playlist.id};
+        final result = <String, bool>{};
+        var sawFlag = false;
+        for (final raw in list.whereType<Map>()) {
+          final id = raw['id']?.toString() ?? '';
+          if (!wanted.contains(id)) continue;
+          final flag = raw['containsWork'];
+          if (flag is bool) {
+            result[id] = flag;
+            sawFlag = true;
+          } else if (flag != null) {
+            result[id] = flag != 0 && flag != '0';
+            sawFlag = true;
+          }
+        }
+        // 没有任何 containsWork 字段说明服务器忽略了 workId 查询，
+        // 继续走逐页比对，避免把歌单成员状态误判成未知。
+        if (sawFlag) return result;
+      } catch (_) {
+        // 旧版自建站没有 workId 查询：退回下面的逐页比对。
+      }
+    }
     final targetRj = work.rj.trim().toUpperCase();
     final result = <String, bool>{};
     var nextIndex = 0;
@@ -1007,10 +1406,19 @@ class ApiService {
     }
     final fav = app.isFavorited(w);
     if (fav) {
-      await apiDeleteFavoriteReview(
-        base: resolveBase(app),
-        workId: BigInt.from(id),
-      );
+      if (app.customServer) {
+        // 自建站的「收藏」就是无评分的 listening 进度；取消收藏只清进度，
+        // 不能DELETE 整条评价，否则用户已写的评分和评论会一起丢失。
+        await apiClearReviewProgress(
+          base: resolveBase(app),
+          workId: BigInt.from(id),
+        );
+      } else {
+        await apiDeleteFavoriteReview(
+          base: resolveBase(app),
+          workId: BigInt.from(id),
+        );
+      }
       app.removeFavorite(w);
     } else {
       await apiCreateFavoriteReview(
@@ -1028,8 +1436,21 @@ class ApiService {
     String base,
     String name,
     String password,
-  ) {
-    return apiLogin(base: base, name: name, password: password);
+  ) async {
+    final token = await apiLogin(
+      base: base,
+      name: name,
+      password: password,
+    );
+    // 登录成功后 token 才可用；若登录的是当前启用中的自建站，补一次能力探测，
+    // 避免首次无凭据探测失败后排序等功能要等重启才出现。
+    if (app.customServer &&
+        !app.isDlsite &&
+        resolveBase(app).replaceFirst(RegExp(r'/+$'), '') ==
+            base.replaceFirst(RegExp(r'/+$'), '')) {
+      unawaited(refreshCustomCapabilities(app));
+    }
+    return token;
   }
 
   static String? tokenFor(AppState app, String base) => getToken(base: base);
@@ -2116,7 +2537,7 @@ class ApiService {
     return Work(
       rj:
           m['source_id'] as String? ??
-          (apiId != null ? 'RJ$apiId' : 'RJ00000000'),
+          (apiId != null ? workCodeFromApiId(apiId) : 'RJ00000000'),
       title: m['title'] as String? ?? appL10n.historyPageEntryWorkTitle,
       circle: circle,
       va: vas.isEmpty ? appL10n.apiServiceMapWorkVa : 'CV. $vas',
@@ -2126,7 +2547,12 @@ class ApiService {
           ageStr == 'r15' ||
           ageStr == 'general' ||
           m['nsfw'] is bool,
-      dur: _fmtDuration((m['duration'] as num?)?.toInt() ?? 0),
+      dur: _fmtDuration(
+        (m['duration'] as num?)?.toInt() ??
+            // kikoeru-express 用 memo.totalDuration 暴露 t_track 时长之和
+            ((m['memo'] as Map?)?['totalDuration'] as num?)?.toInt() ??
+            0,
+      ),
       releaseDate: _formatReleaseDate(
         m['release'] ?? m['release_date'] ?? m['releaseDate'],
       ),

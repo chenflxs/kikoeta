@@ -285,6 +285,11 @@ class _WorkPageState extends State<WorkPage> {
   double? _userRating;
   String? _myProgress;
   String? _myReviewText;
+
+  /// 自建站保存的播放进度（作品详情接口的 state 字段）：曲目下标与秒数。
+  int? _resumeIndex;
+  int? _resumeSeconds;
+  String? _resumeHash;
   List<Work> _similarWorks = const [];
   WorksPageBuffer? _similarPages;
   int _similarTotal = 0;
@@ -541,6 +546,19 @@ class _WorkPageState extends State<WorkPage> {
             _myProgress = details.progress;
           }
           _myReviewText = details.reviewText;
+          final resume = app.currentWork?.rj == work.rj
+              ? null
+              : ApiService.workPlaybackState(app, id);
+          _resumeIndex = resume?.index;
+          _resumeSeconds = resume?.seconds;
+          final savedIndex = resume?.index ?? -1;
+          final savedHashes = resume?.hashes;
+          _resumeHash =
+              savedHashes != null &&
+                  savedIndex >= 0 &&
+                  savedIndex < savedHashes.length
+              ? savedHashes[savedIndex]
+              : null;
         });
       }
     } catch (_) {
@@ -978,6 +996,59 @@ class _WorkPageState extends State<WorkPage> {
 
   List<MediaNode> _collectDictationMedia(Iterable<MediaNode> nodes) =>
       MediaTreeIndex(nodes.toList()).files.where(_isMediaFile).toList();
+  String _fmtResume(int seconds) {
+    final h = seconds ~/ 3600;
+    final m = (seconds % 3600) ~/ 60;
+    final s = seconds % 60;
+    final mm = m.toString().padLeft(2, '0');
+    final ss = s.toString().padLeft(2, '0');
+    return h > 0 ? '$h:$mm:$ss' : '$mm:$ss';
+  }
+
+  /// 从自建站保存的进度继续播放（网页端与客户端共用同一份 state）。
+  Future<void> _resumeRemotePlayback() async {
+    final seconds = _resumeSeconds;
+    if (seconds == null || seconds <= 0) return;
+    if (app.sfwMode && work.age != Age.all) {
+      _toast(context.l10n.workPagePlayAsAudioToast);
+      return;
+    }
+    var tree = _tree;
+    if (tree == null) {
+      final id = work.apiId;
+      if (id == null) return;
+      try {
+        tree = await ApiService.fetchTracks(app, id);
+      } catch (_) {
+        return;
+      }
+      if (!mounted) return;
+    }
+    final audio = _collectAudio(tree);
+    if (audio.isEmpty) return;
+    var index = (_resumeIndex ?? 0).clamp(0, audio.length - 1);
+    // 优先按保存的曲目标识定位：网页端队列与本地音频列表的排序可能不同，
+    // 直接用下标会恢复到另一首音轨。
+    final hash = _resumeHash;
+    if (hash != null) {
+      final id = work.apiId;
+      for (var i = 0; i < audio.length; i++) {
+        if (ApiService.trackHashFromUrl(audio[i].url, id) == hash) {
+          index = i;
+          break;
+        }
+      }
+    }
+    app.startPlayback(
+      work,
+      audio,
+      initialTrackIndex: index,
+      resumeSeconds: seconds,
+    );
+    if (!mounted) return;
+    Navigator.of(context).pushNamed('/player');
+  }
+
   void _playFiles(Iterable<MediaNode> files, {MediaNode? selected}) {
     if (app.sfwMode && work.age != Age.all) {
       _toast(context.l10n.workPagePlayAsAudioToast);
@@ -2284,6 +2355,29 @@ class _WorkPageState extends State<WorkPage> {
                       ],
                     ),
                     const SizedBox(height: 9),
+                    if (_resumeSeconds case final seconds? when seconds > 0) ...[
+                      OutlinedButton.icon(
+                        onPressed: _resumeRemotePlayback,
+                        icon: Icon(
+                          Icons.play_circle_outline,
+                          size: 17,
+                          color: p.accent,
+                        ),
+                        label: Text(
+                          context.l10n.workPageResumePlayback(_fmtResume(seconds)),
+                          style: TextStyle(fontSize: 13, color: p.accent),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: p.accent,
+                          side: BorderSide(color: p.accent.withValues(alpha: .5)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          minimumSize: const Size.fromHeight(38),
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                    ],
                     Row(
                       children: [
                         Expanded(

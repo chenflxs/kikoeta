@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data.dart';
@@ -47,7 +49,22 @@ class HistoryPage extends StatelessWidget {
               if (list.isNotEmpty)
                 TextButton(
                   onPressed: () {
+                    final entries = List<Map<String, dynamic>>.of(
+                      app.playHistory,
+                    );
                     app.clearPlayHistory();
+                    // 自建站的播放历史同时也保存在服务器上，一起清掉，
+                    // 避免网页端仍显示已删除的记录。
+                    if (app.customServer && !app.isDlsite) {
+                      for (final entry in entries) {
+                        final id = ApiService.apiIdFromRj(
+                          entry['rj'] as String? ?? '',
+                        );
+                        if (id != null) {
+                          unawaited(ApiService.deletePlayHistory(app, id));
+                        }
+                      }
+                    }
                   },
                   child: Text(
                     context.l10n.clear,

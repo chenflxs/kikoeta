@@ -39,7 +39,7 @@ class ClipboardWatcher {
     }
     if (text == _lastRaw) return;
     _lastRaw = text;
-    final rj = _extractRj(text);
+    final rj = _extractRj(text, app);
     if (rj == null || rj == _lastRj) return;
     _lastRj = rj;
     final messenger = messengerKey.currentState;
@@ -80,8 +80,12 @@ class ClipboardWatcher {
     });
   }
 
-  static String? _extractRj(String text) {
-    final m = RegExp(r'RJ\d{4,8}', caseSensitive: false).firstMatch(text);
+  static String? _extractRj(String text, AppState app) {
+    // 自建站支持 BJ/VJ/CC 番号，one 站与 DLsite 只认 RJ。
+    final pattern = app.customServer && !app.isDlsite
+        ? RegExp(r'(?:RJ|BJ|VJ|CC)\d{4,8}', caseSensitive: false)
+        : RegExp(r'RJ\d{4,8}', caseSensitive: false);
+    final m = pattern.firstMatch(text);
     if (m == null) return null;
     return m.group(0)!.toUpperCase();
   }

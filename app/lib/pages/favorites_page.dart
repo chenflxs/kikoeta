@@ -542,7 +542,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
   void _copyCurrentShareLink() {
     final pl = _playlist;
     if (pl == null) return;
-    Clipboard.setData(ClipboardData(text: ApiService.playlistShareLink(pl.id)));
+    Clipboard.setData(ClipboardData(text: ApiService.playlistShareLink(app, pl.id)));
     _toast(context.l10n.shareLinkCopied);
   }
 
@@ -589,7 +589,11 @@ class _FavoritesPageState extends State<FavoritesPage> {
     );
     if (input == null || !mounted) return;
     final rjs = RegExp(
-      app.isDlsite ? r'\b(?:RJ|VJ|BJ)(?:\d{8}|\d{6})\b' : r'RJ\d{5,}',
+      app.isDlsite
+          ? r'\b(?:RJ|VJ|BJ)(?:\d{8}|\d{6})\b'
+          : app.customServer
+          ? r'\b(?:RJ|BJ|VJ|CC)\d{5,8}\b'
+          : r'RJ\d{5,}',
       caseSensitive: false,
     ).allMatches(input.toUpperCase()).map((m) => m.group(0)!).toSet().toList();
     if (rjs.isEmpty) {

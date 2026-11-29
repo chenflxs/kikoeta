@@ -104,6 +104,36 @@ async fn http_delete(client: &reqwest::Client, url: &str, auth: Option<&str>) ->
     Ok(text)
 }
 
+/// DELETE 携带 JSON body：部分自建站路由（如 /api/histroy）从 body 读参数。
+async fn http_delete_json(
+    client: &reqwest::Client,
+    url: &str,
+    auth: Option<&str>,
+    body: serde_json::Value,
+) -> Result<String, String> {
+    let mut req = client
+        .delete(url)
+        .header("content-type", "application/json");
+    if let Some(a) = auth {
+        req = req.header("authorization", a);
+    }
+    let resp = req
+        .body(body.to_string())
+        .send()
+        .await
+        .map_err(|e| format!("网络请求失败: {e}"))?;
+    let status = resp.status();
+    let text = resp
+        .text()
+        .await
+        .map_err(|e| format!("读取响应失败: {e}"))?;
+    if !status.is_success() {
+        let preview: String = text.chars().take(200).collect();
+        return Err(format!("HTTP {}: {}", status.as_u16(), preview));
+    }
+    Ok(text)
+}
+
 fn base_of(base: &str) -> String {
     base.trim_end_matches('/').to_string()
 }
@@ -316,6 +346,7 @@ pub async fn api_search_custom(
     order: String,
     sort: String,
     nsfw: Option<i32>,
+    lyric: Option<String>,
     seed: Option<String>,
 ) -> Result<String, String> {
     let is_advance = keyword.starts_with("[{") && keyword.ends_with("}]");
@@ -334,7 +365,7 @@ pub async fn api_search_custom(
             page
         )
     };
-    append_custom_params(&mut url, &order, &sort, nsfw, None, seed.as_deref());
+    append_custom_params(&mut url, &order, &sort, nsfw, lyric.as_deref(), seed.as_deref());
     let client = http_client()?;
     let auth = auth_header(&base);
     http_get(&client, &url, auth.as_deref()).await
@@ -704,6 +735,122 @@ fn complete_playlist_works(text: &str, page: u32) -> Result<String, String> {
     Ok(value.to_string())
 }
 
+/// 自建站歌单列表：GET /api/playlists（Number178 RESTful）。
+#[flutter_rust_bridge::frb]
+pub async fn api_get_custom_playlists(base: String) -> Result<String, String> {
+    let url = format!("{}/api/playlists", base_of(&base));
+    let client = http_client()?;
+    let auth = auth_header(&base);
+    http_get(&client, &url, auth.as_deref()).await
+}
+
+/// 自建站歌单列表并附带某个作品的归属：GET /api/playlists?workId=...
+#[flutter_rust_bridge::frb]
+pub async fn api_get_custom_playlists_for_work(
+    base: String,
+    work_id: u64,
+) -> Result<String, String> {
+    let url = format!("{}/api/playlists?workId={work_id}", base_of(&base));
+    let client = http_client()?;
+    let auth = auth_header(&base);
+    http_get(&client, &url, auth.as_deref()).await
+}
+
+/// 自建站歌单详情：GET /api/playlists/:id（含全部作品）。
+#[flutter_rust_bridge::frb]
+pub async fn api_get_custom_playlist(base: String, id: String) -> Result<String, String> {
+    let url = format!("{}/api/playlists/{}", base_of(&base), urlencoding(&id));
+    let client = http_client()?;
+    let auth = auth_header(&base);
+    let text = http_get(&client, &url, auth.as_deref()).await?;
+    complete_playlist_works(&text, 1)
+}
+
+/// 自建站新建歌单：POST /api/playlists。
+#[flutter_rust_bridge::frb]
+pub async fn api_create_custom_playlist(
+    base: String,
+    name: String,
+    description: String,
+) -> Result<String, String> {
+    let url = format!("{}/api/playlists", base_of(&base));
+    let client = http_client()?;
+    let auth = auth_header(&base);
+    let body = serde_json::json!({ "name": name, "description": description });
+    http_post_json(&client, &url, auth.as_deref(), body).await
+}
+
+/// 自建站修改歌单：PUT /api/playlists/:id。
+#[flutter_rust_bridge::frb]
+pub async fn api_edit_custom_playlist(
+    base: String,
+    id: String,
+    name: String,
+    description: String,
+) -> Result<String, String> {
+    let url = format!("{}/api/playlists/{}", base_of(&base), urlencoding(&id));
+    let client = http_client()?;
+    let auth = auth_header(&base);
+    let body = serde_json::json!({ "name": name, "description": description });
+    http_put_json(&client, &url, auth.as_deref(), body).await
+}
+
+/// 自建站删除歌单：DELETE /api/playlists/:id。
+#[flutter_rust_bridge::frb]
+pub async fn api_delete_custom_playlist(base: String, id: String) -> Result<String, String> {
+    let url = format!("{}/api/playlists/{}", base_of(&base), urlencoding(&id));
+    let client = http_client()?;
+    let auth = auth_header(&base);
+    http_delete(&client, &url, auth.as_deref()).await
+}
+
+/// 自建站批量添加作品：POST /api/playlists/:id/works。
+#[flutter_rust_bridge::frb]
+pub async fn api_add_custom_playlist_works(
+    base: String,
+    playlist_id: String,
+    work_ids: Vec<String>,
+) -> Result<String, String> {
+    let url = format!(
+        "{}/api/playlists/{}/works",
+        base_of(&base),
+        urlencoding(&playlist_id)
+    );
+    let client = http_client()?;
+    let auth = auth_header(&base);
+    let mut ids = Vec::with_capacity(work_ids.len());
+    for work_id in &work_ids {
+        let id = work_code_to_id(work_id)
+            .ok_or_else(|| format!("无法识别的作品番号: {work_id}"))?;
+        ids.push(serde_json::json!(id));
+    }
+    let body = serde_json::json!({ "workIds": ids });
+    http_post_json(&client, &url, auth.as_deref(), body).await
+}
+
+/// 自建站移出作品：DELETE /api/playlists/:id/works/:workId。
+#[flutter_rust_bridge::frb]
+pub async fn api_remove_custom_playlist_works(
+    base: String,
+    playlist_id: String,
+    work_ids: Vec<String>,
+) -> Result<String, String> {
+    let client = http_client()?;
+    let auth = auth_header(&base);
+    for work_id in &work_ids {
+        let id = work_code_to_id(work_id)
+            .ok_or_else(|| format!("无法识别的作品番号: {work_id}"))?;
+        let url = format!(
+            "{}/api/playlists/{}/works/{}",
+            base_of(&base),
+            urlencoding(&playlist_id),
+            id
+        );
+        http_delete(&client, &url, auth.as_deref()).await?;
+    }
+    Ok(r#"{"removed":true}"#.to_string())
+}
+
 /// 添加作品到歌单：POST /api/playlist/add-works-to-playlist
 #[flutter_rust_bridge::frb]
 pub async fn api_playlist_add_works(
@@ -720,17 +867,12 @@ pub async fn api_playlist_add_works(
         Err(e) if e.contains("404") => {
             // Number178 / 自建库 RESTful 路由回退: POST /api/playlists/:id/works
             let rest_url = format!("{}/api/playlists/{}/works", base_of(&base), urlencoding(&playlist_id));
-            let num_ids: Vec<serde_json::Value> = work_ids
-                .iter()
-                .map(|id_str| {
-                    let digits = id_str.trim().trim_start_matches(|c| c == 'R' || c == 'r' || c == 'J' || c == 'j');
-                    if let Ok(n) = digits.parse::<u64>() {
-                        serde_json::json!(n)
-                    } else {
-                        serde_json::json!(id_str)
-                    }
-                })
-                .collect();
+            let mut num_ids = Vec::with_capacity(work_ids.len());
+            for id_str in &work_ids {
+                let id = work_code_to_id(id_str)
+                    .ok_or_else(|| format!("无法识别的作品番号: {id_str}"))?;
+                num_ids.push(serde_json::json!(id));
+            }
             let rest_body = serde_json::json!({ "workIds": num_ids });
             http_post_json(&client, &rest_url, auth.as_deref(), rest_body).await
         }
@@ -757,12 +899,13 @@ pub async fn api_playlist_remove_works(
         Err(e) if e.contains("404") => {
             // Number178 / 自建库 RESTful 路由回退: DELETE /api/playlists/:id/works/:workId
             for work_id in work_ids {
-                let digits = work_id.trim().trim_start_matches(|c| c == 'R' || c == 'r' || c == 'J' || c == 'j');
+                let id = work_code_to_id(&work_id)
+                    .ok_or_else(|| format!("无法识别的作品番号: {work_id}"))?;
                 let rest_url = format!(
                     "{}/api/playlists/{}/works/{}",
                     base_of(&base),
                     urlencoding(&playlist_id),
-                    urlencoding(digits)
+                    id
                 );
                 http_delete(&client, &rest_url, auth.as_deref()).await?;
             }
@@ -942,6 +1085,96 @@ pub async fn api_get_my_reviews(
     http_get(&client, &url, auth.as_deref()).await
 }
 
+/// 番号转 kikoeru-express 内部 id：低 12 位是数字部分，高位是类型
+/// （RJ=0、BJ=1、VJ=2、CC=3）。纯数字按 RJ 处理。
+fn work_code_to_id(code: &str) -> Option<u64> {
+    const ID_SPLITTER: u64 = 1_000_000_000_000;
+    let text = code.trim().to_uppercase();
+    let (kind, digits) = if text.chars().all(|c| c.is_ascii_digit()) {
+        (0, text.as_str())
+    } else if let (Some(prefix), Some(rest)) = (text.get(..2), text.get(2..)) {
+        let type_number = match prefix {
+            "RJ" => 0,
+            "BJ" => 1,
+            "VJ" => 2,
+            "CC" => 3,
+            _ => return None,
+        };
+        (type_number, rest)
+    } else {
+        return None;
+    };
+    let number: u64 = digits.parse().ok()?;
+    if number == 0 || number >= ID_SPLITTER {
+        return None;
+    }
+    Some(kind * ID_SPLITTER + number)
+}
+
+/// 自建站播放历史：GET /api/histroy?page=&sort=（需登录）
+#[flutter_rust_bridge::frb]
+pub async fn api_get_custom_history(base: String, page: u32, sort: String) -> Result<String, String> {
+    let url = format!(
+        "{}/api/histroy?page={}&sort={}",
+        base_of(&base),
+        page,
+        urlencoding(&sort)
+    );
+    let client = http_client()?;
+    let auth = auth_header(&base);
+    http_get(&client, &url, auth.as_deref()).await
+}
+
+/// 自建站写入播放进度：PUT /api/histroy，body { work_id, state }。
+///
+/// `state` 原样保存前端状态（`{queue:[{hash,title,subtitle,mediaStreamUrl}], index, seconds}`），
+/// 服务端不解析内容，所以这里直接传序列化后的 JSON 字符串。
+#[flutter_rust_bridge::frb]
+pub async fn api_put_custom_history(
+    base: String,
+    work_id: u64,
+    state: String,
+) -> Result<String, String> {
+    let url = format!("{}/api/histroy", base_of(&base));
+    let client = http_client()?;
+    let auth = auth_header(&base);
+    let state_value: serde_json::Value =
+        serde_json::from_str(&state).map_err(|e| format!("播放状态解析失败: {e}"))?;
+    let body = serde_json::json!({ "work_id": work_id, "state": state_value });
+    http_put_json(&client, &url, auth.as_deref(), body).await
+}
+
+/// 删除自建站播放历史：DELETE /api/histroy?work_id=
+#[flutter_rust_bridge::frb]
+pub async fn api_delete_custom_history(base: String, work_id: u64) -> Result<String, String> {
+    let url = format!("{}/api/histroy", base_of(&base));
+    let client = http_client()?;
+    let auth = auth_header(&base);
+    // 服务端从 JSON body 读取 work_id（不是查询参数）。
+    let body = serde_json::json!({ "work_id": work_id });
+    http_delete_json(&client, &url, auth.as_deref(), body).await
+}
+
+/// 服务器能力探测：GET /api/caniuse?apiName=a,b,c
+///
+/// 返回 `{"results":[{"apiName":"...","supported":true}]}`。旧服务器没有该路由时
+/// 会返回 404，调用方据此把全部能力当作不支持。
+#[flutter_rust_bridge::frb]
+pub async fn api_custom_capabilities(base: String, names: Vec<String>) -> Result<String, String> {
+    if names.is_empty() {
+        return Err("apiName 不能为空".to_string());
+    }
+    let query = names
+        .iter()
+        .map(|name| urlencoding(name))
+        .collect::<Vec<_>>()
+        .join(",");
+    let url = format!("{}/api/caniuse?apiName={}", base_of(&base), query);
+    let client = http_client()?;
+    let auth = auth_header(&base);
+    http_get(&client, &url, auth.as_deref()).await
+}
+
 fn urlencoding(s: &str) -> String {
     let mut out = String::new();
     for b in s.as_bytes() {
@@ -960,6 +1193,19 @@ mod tests {
     use super::*;
     use crate::api::http_client::{test_support::TestServer, ClientPool};
     use std::time::Duration;
+
+    #[test]
+    fn work_codes_map_to_server_ids() {
+        assert_eq!(work_code_to_id("RJ123456"), Some(123456));
+        assert_eq!(work_code_to_id("RJ01234567"), Some(1234567));
+        assert_eq!(work_code_to_id("rj123456"), Some(123456));
+        assert_eq!(work_code_to_id("BJ1"), Some(1_000_000_000_001));
+        assert_eq!(work_code_to_id("VJ000001"), Some(2_000_000_000_001));
+        assert_eq!(work_code_to_id("CC000001"), Some(3_000_000_000_001));
+        assert_eq!(work_code_to_id("123456"), Some(123456));
+        assert_eq!(work_code_to_id("XYZ1"), None);
+        assert_eq!(work_code_to_id("RJ"), None);
+    }
 
     #[test]
     fn shared_api_connections_do_not_retain_request_authentication() {

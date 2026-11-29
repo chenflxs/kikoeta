@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `append_custom_params`, `append_filter_params`, `auth_header`, `base_of`, `clear_progress_body`, `clear_rating_body`, `complete_playlist_works`, `create_playlist_body`, `edit_playlist_body`, `http_client`, `http_delete`, `http_get`, `http_post_json`, `http_put_json`, `neighbors_body`, `origin_of`, `post_one_work_tag`, `recommender_body`, `remove_works_body`, `review_body`, `urlencoding`
+// These functions are ignored because they are not marked as `pub`: `append_custom_params`, `append_filter_params`, `auth_header`, `base_of`, `clear_progress_body`, `clear_rating_body`, `complete_playlist_works`, `create_playlist_body`, `edit_playlist_body`, `http_client`, `http_delete`, `http_get`, `http_post_json`, `http_put_json`, `neighbors_body`, `origin_of`, `post_one_work_tag`, `recommender_body`, `remove_works_body`, `review_body`, `urlencoding`, `work_code_to_id`
 
 /// 作品列表：GET /api/works?page=&per_page=&order=&sort=&subtitle=&seed=
 Future<String> apiGetWorks({
@@ -129,6 +129,7 @@ Future<String> apiSearchCustom({
   required String order,
   required String sort,
   int? nsfw,
+  String? lyric,
   String? seed,
 }) => RustLib.instance.api.crateApiKikoeruApiApiSearchCustom(
   base: base,
@@ -137,6 +138,7 @@ Future<String> apiSearchCustom({
   order: order,
   sort: sort,
   nsfw: nsfw,
+  lyric: lyric,
   seed: seed,
 );
 
@@ -247,6 +249,83 @@ Future<String> apiGetPlaylistWorks({
   id: id,
   page: page,
   perPage: perPage,
+);
+
+/// 自建站歌单列表：GET /api/playlists（Number178 RESTful）。
+Future<String> apiGetCustomPlaylists({required String base}) =>
+    RustLib.instance.api.crateApiKikoeruApiApiGetCustomPlaylists(base: base);
+
+/// 自建站歌单列表并附带某个作品的归属：GET /api/playlists?workId=...
+Future<String> apiGetCustomPlaylistsForWork({
+  required String base,
+  required BigInt workId,
+}) => RustLib.instance.api.crateApiKikoeruApiApiGetCustomPlaylistsForWork(
+  base: base,
+  workId: workId,
+);
+
+/// 自建站歌单详情：GET /api/playlists/:id（含全部作品）。
+Future<String> apiGetCustomPlaylist({
+  required String base,
+  required String id,
+}) => RustLib.instance.api.crateApiKikoeruApiApiGetCustomPlaylist(
+  base: base,
+  id: id,
+);
+
+/// 自建站新建歌单：POST /api/playlists。
+Future<String> apiCreateCustomPlaylist({
+  required String base,
+  required String name,
+  required String description,
+}) => RustLib.instance.api.crateApiKikoeruApiApiCreateCustomPlaylist(
+  base: base,
+  name: name,
+  description: description,
+);
+
+/// 自建站修改歌单：PUT /api/playlists/:id。
+Future<String> apiEditCustomPlaylist({
+  required String base,
+  required String id,
+  required String name,
+  required String description,
+}) => RustLib.instance.api.crateApiKikoeruApiApiEditCustomPlaylist(
+  base: base,
+  id: id,
+  name: name,
+  description: description,
+);
+
+/// 自建站删除歌单：DELETE /api/playlists/:id。
+Future<String> apiDeleteCustomPlaylist({
+  required String base,
+  required String id,
+}) => RustLib.instance.api.crateApiKikoeruApiApiDeleteCustomPlaylist(
+  base: base,
+  id: id,
+);
+
+/// 自建站批量添加作品：POST /api/playlists/:id/works。
+Future<String> apiAddCustomPlaylistWorks({
+  required String base,
+  required String playlistId,
+  required List<String> workIds,
+}) => RustLib.instance.api.crateApiKikoeruApiApiAddCustomPlaylistWorks(
+  base: base,
+  playlistId: playlistId,
+  workIds: workIds,
+);
+
+/// 自建站移出作品：DELETE /api/playlists/:id/works/:workId。
+Future<String> apiRemoveCustomPlaylistWorks({
+  required String base,
+  required String playlistId,
+  required List<String> workIds,
+}) => RustLib.instance.api.crateApiKikoeruApiApiRemoveCustomPlaylistWorks(
+  base: base,
+  playlistId: playlistId,
+  workIds: workIds,
 );
 
 /// 添加作品到歌单：POST /api/playlist/add-works-to-playlist
@@ -363,4 +442,50 @@ Future<String> apiGetMyReviews({
   order: order,
   sort: sort,
   filter: filter,
+);
+
+/// 自建站播放历史：GET /api/histroy?page=&sort=（需登录）
+Future<String> apiGetCustomHistory({
+  required String base,
+  required int page,
+  required String sort,
+}) => RustLib.instance.api.crateApiKikoeruApiApiGetCustomHistory(
+  base: base,
+  page: page,
+  sort: sort,
+);
+
+/// 自建站写入播放进度：PUT /api/histroy，body { work_id, state }。
+///
+/// `state` 原样保存前端状态（`{queue:[{hash,title,subtitle,mediaStreamUrl}], index, seconds}`），
+/// 服务端不解析内容，所以这里直接传序列化后的 JSON 字符串。
+Future<String> apiPutCustomHistory({
+  required String base,
+  required BigInt workId,
+  required String state,
+}) => RustLib.instance.api.crateApiKikoeruApiApiPutCustomHistory(
+  base: base,
+  workId: workId,
+  state: state,
+);
+
+/// 删除自建站播放历史：DELETE /api/histroy?work_id=
+Future<String> apiDeleteCustomHistory({
+  required String base,
+  required BigInt workId,
+}) => RustLib.instance.api.crateApiKikoeruApiApiDeleteCustomHistory(
+  base: base,
+  workId: workId,
+);
+
+/// 服务器能力探测：GET /api/caniuse?apiName=a,b,c
+///
+/// 返回 `{"results":[{"apiName":"...","supported":true}]}`。旧服务器没有该路由时
+/// 会返回 404，调用方据此把全部能力当作不支持。
+Future<String> apiCustomCapabilities({
+  required String base,
+  required List<String> names,
+}) => RustLib.instance.api.crateApiKikoeruApiApiCustomCapabilities(
+  base: base,
+  names: names,
 );

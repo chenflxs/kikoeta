@@ -6,7 +6,8 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `apply_auth`, `apply_thinking_options`, `browser_user_agent`, `deepl_form`, `deepl_lang`, `google_batches`, `google_request`, `http_client`, `indexed_markers`, `indexed_translation_input`, `is_index_compat`, `message_content`, `models_request`, `normalize_base`, `normalize_marked_translation`, `openai_client`, `parse_completion`, `parse_google`, `preview`, `split_translation_source`, `split_translation_target`, `strip_thinking`, `test_connection_with_client`, `translate_google_with_client`, `translation_prompt`, `unpack_indexed_translation`
+// These functions are ignored because they are not marked as `pub`: `apply_auth`, `apply_thinking_options`, `browser_user_agent`, `completion_request_error`, `deepl_form`, `deepl_lang`, `google_batches`, `google_request`, `http_client`, `index_title_batches`, `indexed_markers`, `indexed_translation_input`, `is_index_compat`, `message_content`, `models_request`, `normalize_base`, `normalize_marked_translation`, `openai_client`, `openai_rate_limit`, `parse_completion`, `parse_google_dictionary`, `parse_google`, `preview`, `request_completion`, `response_error`, `response_is_html`, `split_translation_source`, `split_translation_target`, `strip_thinking`, `test_connection_with_client`, `translate_google_with_client`, `translation_prompt`, `unpack_indexed_translation`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `GoogleResponse`
 
 /// 调用 OpenAI 兼容接口翻译文本。text 为多行拼接内容，返回翻译结果。
 Future<String> apiTranslateOpenai({
@@ -23,7 +24,7 @@ Future<String> apiTranslateOpenai({
   temperature: temperature,
 );
 
-/// Google 免费翻译接口（无需 Key），主域名失败时自动尝试备用域名。
+/// Google 免费翻译接口（无需 Key）。
 Future<String> apiTranslateGoogle({
   required String text,
   required String src,

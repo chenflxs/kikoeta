@@ -469,23 +469,41 @@ class _HomePageState extends State<HomePage> {
     'rating': appL10n.homePageSortLabelsSortLabels,
     'comments': appL10n.favoritesPageReviewSortLabelsReviewSortLabels,
     'rj': appL10n.blacklistPageTypeLabelsTypeLabels,
+    'duration': appL10n.homePageSortLabelsTotalDuration,
     'random': appL10n.homeRandomSort,
   };
 
-  Map<String, String> get _availableSortLabels => app.isDlsite
-      ? {
-          'collect': switch (Localizations.localeOf(context)) {
-            Locale(languageCode: 'zh', scriptCode: 'Hant') => '購買時間',
-            Locale(languageCode: 'zh') => '购买时间',
-            Locale(languageCode: 'ja') => '購入日',
-            Locale(languageCode: 'ru') => 'Дата покупки',
-            _ => 'Purchase date',
-          },
-          'date': sortLabels['date']!,
-          'rj': sortLabels['rj']!,
-          'random': sortLabels['random']!,
-        }
-      : sortLabels;
+  /// 自建站的「我的评分」在列表接口里只能用站点评分排序（服务端无用户评分列），
+  /// 「总时长」需要服务器支持 total_duration_order，未支持时隐藏该项。
+  Map<String, String> get _availableSortLabels {
+    if (app.isDlsite) {
+      return {
+        'collect': switch (Localizations.localeOf(context)) {
+          Locale(languageCode: 'zh', scriptCode: 'Hant') => '購買時間',
+          Locale(languageCode: 'zh') => '购买时间',
+          Locale(languageCode: 'ja') => '購入日',
+          Locale(languageCode: 'ru') => 'Дата покупки',
+          _ => 'Purchase date',
+        },
+        'date': sortLabels['date']!,
+        'rj': sortLabels['rj']!,
+        'random': sortLabels['random']!,
+      };
+    }
+    if (app.customServer) {
+      return {
+        for (final entry in sortLabels.entries)
+          if (entry.key != 'duration' ||
+              app.serverSupports('total_duration_order'))
+            entry.key: entry.value,
+      };
+    }
+    // one 站没有总时长排序。
+    return {
+      for (final entry in sortLabels.entries)
+        if (entry.key != 'duration') entry.key: entry.value,
+    };
+  }
 
   Widget _sortDropdown() {
     return PopupMenuButton<String>(

@@ -68,6 +68,8 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   bool _buffering = false; // 缓冲中
   bool _reconnecting = false; // 网络流自动重连中
   Future<void>? _restoreFuture;
+  /// 首次进入播放器时需要恢复的秒数；只消费一次，避免后续切歌串到别的音轨。
+  int _pendingResumeSeconds = 0;
   bool _wideLayoutActive = false;
   bool _wideChromeVisible = true;
   bool _wideCoverMenuVisible = false;
@@ -171,7 +173,11 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _restoreFuture = _restorePlayback(resume);
     } else if (needsOpen) {
       // 全局播放器可能仍打开着上一部作品；目标媒体不同也必须重新打开。
+      _pendingResumeSeconds = app.resumePosition > 0 ? app.resumePosition : 0;
       _openCurrent();
+    } else if (app.playing && app.resumePosition > 0) {
+      // 同一首已打开：仅恢复进度并继续播放。
+      _restoreFuture = _resumeOpenedMedia(app.resumePosition);
     }
     LyricsHub.instance.addListener(_onLyricsChanged);
     LyricsHub.instance.bind(app);
@@ -344,9 +350,44 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       } else {
         await _openMedia(url!, autoplay: autoplay, isCurrent: isCurrent);
       }
+      // 从历史/站点进度继续播放：只在本次进入播放器时应用，切歌不受影响。
+      final resume = _pendingResumeSeconds;
+      _pendingResumeSeconds = 0;
+      if (autoplay && resume > 0 && isCurrent()) {
+        await _applyPendingResume(resume, isCurrent: isCurrent);
+      }
     } finally {
       if (isCurrent()) setState(() => _opening = false);
     }
+  }
+
+  /// 同一首媒体已打开时恢复进度并继续播放。
+  Future<void> _resumeOpenedMedia(int resume) async {
+    try {
+      if ((AppPlayer.instance.currentPosition - resume).abs() > 1) {
+        await _player.seek(Duration(seconds: resume));
+      }
+      await AppPlayer.instance.play();
+    } catch (_) {
+      // 打开失败交由播放器的常规重连处理。
+    }
+  }
+
+  /// 打开媒体后跳到待恢复的位置；少数播放器首帧不稳定，重试一次。
+  Future<void> _applyPendingResume(
+    int resume, {
+    required bool Function() isCurrent,
+  }) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      if (!isCurrent()) return;
+      try {
+        await _player.seek(Duration(seconds: resume));
+      } catch (_) {}
+      if ((AppPlayer.instance.currentPosition - resume).abs() <= 1) break;
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+    }
+    if (!isCurrent()) return;
+    app.resumePosition = resume;
   }
 
   /// 打开媒体（失败自动重试一次）

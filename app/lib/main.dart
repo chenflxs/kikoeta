@@ -118,6 +118,7 @@ Future<void> main() async {
     }
   });
   _bindPlaybackPersistence();
+  _bindServerCapabilities();
   // 播放器页面可随时关闭，自动续播必须由应用常驻层处理。
   AppPlayer.instance.completed.listen((_) => _advanceAfterCompletion());
   // 定时关闭：全局计时（播放器页关闭时也生效）
@@ -702,6 +703,21 @@ void _persistPlaybackPositionTick(int position, {bool force = false}) {
     mediaOpened: AppPlayer.instance.opened,
     force: force,
   );
+  unawaited(ApiService.syncPlayHistory(appState, force: force));
+}
+
+int _capabilityServerEpoch = -1;
+
+/// 自建站能力（`/api/caniuse`）随登录来源切换刷新；one 站与 DLsite 清空。
+void _bindServerCapabilities() {
+  void load() {
+    if (appState.serverEpoch == _capabilityServerEpoch) return;
+    _capabilityServerEpoch = appState.serverEpoch;
+    unawaited(ApiService.refreshCustomCapabilities(appState));
+  }
+
+  appState.addListener(load);
+  load();
 }
 
 class KikoetaApp extends StatefulWidget {

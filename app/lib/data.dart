@@ -347,6 +347,26 @@ class AppState extends ChangeNotifier {
   int playlistContentsVersion = 0;
   int favoritesEntryVersion = 0; // 进入收藏页版本（每次切入时刷新）
   int homeRefreshVersion = 0; // 再次点击首页时刷新首页数据
+
+  /// 自建站能力探测结果（`GET /api/caniuse`）。只保存服务端明确支持的能力名，
+  /// 进程内有效；切换站点或重置后由 [setServerCapabilities] 覆盖。
+  final Set<String> serverCapabilities = <String>{};
+
+  /// 自建站是否支持某个可选能力（one 站或 DLsite 恒为 false）。
+  bool serverSupports(String capability) =>
+      customServer && serverCapabilities.contains(capability);
+
+  void setServerCapabilities(Iterable<String> capabilities) {
+    final next = capabilities.toSet();
+    if (next.length == serverCapabilities.length &&
+        next.every(serverCapabilities.contains)) {
+      return;
+    }
+    serverCapabilities
+      ..clear()
+      ..addAll(next);
+    notifyListeners();
+  }
   final List<String> history = [];
   final Map<String, List<PlaylistEntry>> playlists = {};
   final List<Map<String, dynamic>> playHistory = []; // {rj,title,circle,at}
@@ -620,6 +640,7 @@ class AppState extends ChangeNotifier {
     Work w,
     List<MediaNode> files, {
     int initialTrackIndex = 0,
+    int resumeSeconds = 0,
   }) {
     currentWork = w;
     queue = List.of(files);
@@ -630,6 +651,11 @@ class AppState extends ChangeNotifier {
     // 播放器页面可能尚未建立，立即保存队列以覆盖异常退出窗口。
     savePlayState();
     notifyListeners();
+    // 继续播放：通知监听方（进度落盘）之后再把起点写回，避免切歌逻辑清零。
+    if (resumeSeconds > 0) {
+      resumePosition = max(0, resumeSeconds);
+      savePlayPosition();
+    }
   }
 
   /// [newIndex] is the destination after removal, as in `onReorderItem`.
@@ -2288,6 +2314,7 @@ class AppState extends ChangeNotifier {
     tab = 0;
     serverEpoch++;
     loginEpoch++;
+    serverCapabilities.clear();
     remoteWorks.clear();
     remoteError = null;
     worksPage = 1;
@@ -2347,6 +2374,7 @@ class AppState extends ChangeNotifier {
     randomSeed = null;
     serverEpoch = 0;
     loginEpoch = 0;
+    serverCapabilities.clear();
     ageFilters.clear();
     subtitleFilter = SubtitleFilter.none;
     sfwMode = false;
