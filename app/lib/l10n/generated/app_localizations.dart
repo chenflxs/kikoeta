@@ -431,7 +431,7 @@ abstract class AppLocalizations {
   /// No description provided for @webdavUrl.
   ///
   /// In zh, this message translates to:
-  /// **'服务器地址'**
+  /// **'服务器地址（默认 HTTP）'**
   String get webdavUrl;
 
   /// No description provided for @webdavUsername.
@@ -464,6 +464,24 @@ abstract class AppLocalizations {
   /// **'应用运行期间每小时检查；回到前台时补查。无变化不上传。'**
   String get webdavAutoHint;
 
+  /// No description provided for @webdavSyncLyrics.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步歌词库'**
+  String get webdavSyncLyrics;
+
+  /// No description provided for @webdavSyncLyricsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅建议付费网盘会员或自建 NAS 用户开启'**
+  String get webdavSyncLyricsHint;
+
+  /// No description provided for @webdavLyricsTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'歌词索引超出 WebDAV 同步大小上限'**
+  String get webdavLyricsTooLarge;
+
   /// No description provided for @webdavTest.
   ///
   /// In zh, this message translates to:
@@ -481,6 +499,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'立即同步'**
   String get webdavSyncNow;
+
+  /// No description provided for @webdavCancelSync.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消同步'**
+  String get webdavCancelSync;
+
+  /// No description provided for @webdavCancelling.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在取消同步…'**
+  String get webdavCancelling;
+
+  /// No description provided for @webdavSyncCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步已取消'**
+  String get webdavSyncCancelled;
 
   /// No description provided for @webdavSyncDone.
   ///
@@ -527,7 +563,7 @@ abstract class AppLocalizations {
   /// No description provided for @webdavInvalidConfig.
   ///
   /// In zh, this message translates to:
-  /// **'请填写 HTTPS 地址、账号、应用密码及单层文件夹名称'**
+  /// **'请填写有效的 HTTP 或 HTTPS 地址、账号、应用密码及单层文件夹名称'**
   String get webdavInvalidConfig;
 
   /// No description provided for @webdavAuthError.
@@ -535,6 +571,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'认证失败，请检查账号和应用密码'**
   String get webdavAuthError;
+
+  /// No description provided for @webdavPermissionDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 权限不足，请检查账号对同步目录的权限'**
+  String get webdavPermissionDenied;
+
+  /// No description provided for @webdavTestDeleteDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法删除测试文件，请检查同步目录的删除权限'**
+  String get webdavTestDeleteDenied;
 
   /// No description provided for @webdavTimeout.
   ///
@@ -553,6 +601,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'服务器请求限流，请稍后重试'**
   String get webdavRateLimited;
+
+  /// No description provided for @webdavNoSpace.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端存储空间不足，请清理后重试'**
+  String get webdavNoSpace;
 
   /// No description provided for @webdavRequestFailed.
   ///
@@ -5655,6 +5709,120 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'部分更改未保存，请重试'**
   String get workPlaylistMembershipSaveFailed;
+
+  /// No description provided for @dictationTranslationPageConsole.
+  ///
+  /// In zh, this message translates to:
+  /// **'控制台'**
+  String get dictationTranslationPageConsole;
+
+  /// No description provided for @dictationTranslationPageConsoleTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'听写翻译控制台'**
+  String get dictationTranslationPageConsoleTitle;
+
+  /// No description provided for @dictationTranslationPageConsoleEnableCorrect.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用矫正'**
+  String get dictationTranslationPageConsoleEnableCorrect;
+
+  /// No description provided for @dictationTranslationPageConsoleCorrectionModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'矫正模型'**
+  String get dictationTranslationPageConsoleCorrectionModel;
+
+  /// No description provided for @dictationTranslationPageConsoleTranslationModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译模型'**
+  String get dictationTranslationPageConsoleTranslationModel;
+
+  /// No description provided for @dictationTranslationPageConsoleBaseUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'接口地址'**
+  String get dictationTranslationPageConsoleBaseUrl;
+
+  /// No description provided for @dictationTranslationPageConsoleModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型名称'**
+  String get dictationTranslationPageConsoleModel;
+
+  /// No description provided for @dictationTranslationPageConsoleApiKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'API Key'**
+  String get dictationTranslationPageConsoleApiKey;
+
+  /// No description provided for @dictationTranslationPageConsoleEnableThinking.
+  ///
+  /// In zh, this message translates to:
+  /// **'推理模式'**
+  String get dictationTranslationPageConsoleEnableThinking;
+
+  /// No description provided for @dictationTranslationPageConsoleIndexCompat.
+  ///
+  /// In zh, this message translates to:
+  /// **'Index-Translate 兼容模式'**
+  String get dictationTranslationPageConsoleIndexCompat;
+
+  /// No description provided for @dictationTranslationPageConsoleIndexCompatHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启后强制关闭翻译推理'**
+  String get dictationTranslationPageConsoleIndexCompatHint;
+
+  /// No description provided for @dictationTranslationPageConsoleRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'任务运行中，无法调整控制台设置'**
+  String get dictationTranslationPageConsoleRunning;
+
+  /// No description provided for @dictationTranslationPageConsoleLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取控制台设置失败：{error}'**
+  String dictationTranslationPageConsoleLoadFailed(String error);
+
+  /// No description provided for @dictationTranslationPageConsoleSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存控制台设置失败：{error}'**
+  String dictationTranslationPageConsoleSaveFailed(String error);
+
+  /// No description provided for @dictationTranslationPageConsoleSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'控制台设置已保存'**
+  String get dictationTranslationPageConsoleSaved;
+
+  /// No description provided for @dictationTranslationPageConsoleShowKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示 API Key'**
+  String get dictationTranslationPageConsoleShowKey;
+
+  /// No description provided for @dictationTranslationPageConsoleHideKey.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏 API Key'**
+  String get dictationTranslationPageConsoleHideKey;
+
+  /// pages/work_page.dart: 继续上次播放进度
+  ///
+  /// In zh, this message translates to:
+  /// **'继续播放 {time}'**
+  String workPageResumePlayback(String time);
+
+  /// No description provided for @homePageSortLabelsTotalDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'总时长'**
+  String get homePageSortLabelsTotalDuration;
 }
 
 class _AppLocalizationsDelegate

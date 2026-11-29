@@ -189,7 +189,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get webdavTitle => 'Синхронизация WebDAV';
 
   @override
-  String get webdavUrl => 'URL сервера';
+  String get webdavUrl => 'URL сервера (по умолчанию HTTP)';
 
   @override
   String get webdavUsername => 'Учётная запись';
@@ -208,6 +208,17 @@ class AppLocalizationsRu extends AppLocalizations {
       'Проверяет каждый час во время работы приложения и при возобновлении, если срок проверки наступил. Загружает только изменения.';
 
   @override
+  String get webdavSyncLyrics => 'Синхронизация библиотеки текстов';
+
+  @override
+  String get webdavSyncLyricsHint =>
+      'Рекомендуется только при платной подписке на облачное хранилище или наличии собственного NAS';
+
+  @override
+  String get webdavLyricsTooLarge =>
+      'Размер индекса текстов превышает лимит синхронизации WebDAV';
+
+  @override
   String get webdavTest => 'Проверить соединение';
 
   @override
@@ -215,6 +226,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webdavSyncNow => 'Синхронизировать';
+
+  @override
+  String get webdavCancelSync => 'Отменить синхронизацию';
+
+  @override
+  String get webdavCancelling => 'Отмена синхронизации…';
+
+  @override
+  String get webdavSyncCancelled => 'Синхронизация отменена';
 
   @override
   String get webdavSyncDone => 'Синхронизация завершена';
@@ -241,11 +261,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webdavInvalidConfig =>
-      'Введите HTTPS URL, учётную запись, пароль приложения и имя одной папки.';
+      'Введите действительный URL по HTTP или HTTPS, учётную запись, пароль приложения и имя одной папки.';
 
   @override
   String get webdavAuthError =>
       'Ошибка авторизации. Проверьте учётную запись и пароль приложения.';
+
+  @override
+  String get webdavPermissionDenied =>
+      'Доступ запрещён. Проверьте права учётной записи на папку синхронизации.';
+
+  @override
+  String get webdavTestDeleteDenied =>
+      'Не удалось удалить тестовый файл. Проверьте право на удаление в папке синхронизации.';
 
   @override
   String get webdavTimeout =>
@@ -258,6 +286,9 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get webdavRateLimited =>
       'Достигнут лимит запросов к серверу. Повторите попытку позже.';
+
+  @override
+  String get webdavNoSpace => 'На сервере закончилось свободное место.';
 
   @override
   String get webdavRequestFailed =>
@@ -3299,4 +3330,76 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get workPlaylistMembershipSaveFailed =>
       'Не все изменения сохранены. Повторите попытку.';
+
+  @override
+  String get dictationTranslationPageConsole => 'Консоль';
+
+  @override
+  String get dictationTranslationPageConsoleTitle =>
+      'Консоль диктовки и перевода';
+
+  @override
+  String get dictationTranslationPageConsoleEnableCorrect =>
+      'Включить коррекцию';
+
+  @override
+  String get dictationTranslationPageConsoleCorrectionModel =>
+      'Модель коррекции';
+
+  @override
+  String get dictationTranslationPageConsoleTranslationModel =>
+      'Модель перевода';
+
+  @override
+  String get dictationTranslationPageConsoleBaseUrl => 'Базовый URL API';
+
+  @override
+  String get dictationTranslationPageConsoleModel => 'Название модели';
+
+  @override
+  String get dictationTranslationPageConsoleApiKey => 'API Key';
+
+  @override
+  String get dictationTranslationPageConsoleEnableThinking =>
+      'Режим рассуждения';
+
+  @override
+  String get dictationTranslationPageConsoleIndexCompat =>
+      'Совместимость с Index-Translate';
+
+  @override
+  String get dictationTranslationPageConsoleIndexCompatHint =>
+      'При включении принудительно отключает рассуждение перевода';
+
+  @override
+  String get dictationTranslationPageConsoleRunning =>
+      'Нельзя изменить настройки консоли во время выполнения задачи';
+
+  @override
+  String dictationTranslationPageConsoleLoadFailed(String error) {
+    return 'Не удалось загрузить настройки консоли: $error';
+  }
+
+  @override
+  String dictationTranslationPageConsoleSaveFailed(String error) {
+    return 'Не удалось сохранить настройки консоли: $error';
+  }
+
+  @override
+  String get dictationTranslationPageConsoleSaved =>
+      'Настройки консоли сохранены';
+
+  @override
+  String get dictationTranslationPageConsoleShowKey => 'Показать API Key';
+
+  @override
+  String get dictationTranslationPageConsoleHideKey => 'Скрыть API Key';
+
+  @override
+  String workPageResumePlayback(String time) {
+    return 'Продолжить $time';
+  }
+
+  @override
+  String get homePageSortLabelsTotalDuration => 'Общая длительность';
 }

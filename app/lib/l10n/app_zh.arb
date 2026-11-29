@@ -58,15 +58,21 @@
   "backupInvalid": "备份格式无效、版本不兼容或文件已损坏",
   "backupTooLarge": "备份超过 16 MB 上限",
   "webdavTitle": "WebDAV 云同步",
-  "webdavUrl": "服务器地址",
+  "webdavUrl": "服务器地址（默认 HTTP）",
   "webdavUsername": "账号",
   "webdavPassword": "应用密码",
   "webdavFolder": "同步文件夹",
   "webdavAuto": "每小时自动同步",
   "webdavAutoHint": "应用运行期间每小时检查；回到前台时补查。无变化不上传。",
+  "webdavSyncLyrics": "同步歌词库",
+  "webdavSyncLyricsHint": "仅建议付费网盘会员或自建 NAS 用户开启",
+  "webdavLyricsTooLarge": "歌词索引超出 WebDAV 同步大小上限",
   "webdavTest": "测试连接",
   "webdavTestDone": "连接正常，测试文件已删除",
   "webdavSyncNow": "立即同步",
+  "webdavCancelSync": "取消同步",
+  "webdavCancelling": "正在取消同步…",
+  "webdavSyncCancelled": "同步已取消",
   "webdavSyncDone": "同步完成",
   "webdavNever": "尚未同步",
   "webdavSyncing": "正在同步…",
@@ -74,11 +80,14 @@
   "webdavUseLocal": "保留本地",
   "webdavUseCloud": "使用云端",
   "webdavConflictConfirm": "所选版本将覆盖另一端的数据。使用云端前会保留本地副本。",
-  "webdavInvalidConfig": "请填写 HTTPS 地址、账号、应用密码及单层文件夹名称",
+  "webdavInvalidConfig": "请填写有效的 HTTP 或 HTTPS 地址、账号、应用密码及单层文件夹名称",
   "webdavAuthError": "认证失败，请检查账号和应用密码",
+  "webdavPermissionDenied": "WebDAV 权限不足，请检查账号对同步目录的权限",
+  "webdavTestDeleteDenied": "无法删除测试文件，请检查同步目录的删除权限",
   "webdavTimeout": "连接超时，请稍后重试",
   "webdavNetworkError": "网络连接失败，请检查网络及服务器地址",
   "webdavRateLimited": "服务器请求限流，请稍后重试",
+  "webdavNoSpace": "云端存储空间不足，请清理后重试",
   "webdavRequestFailed": "同步失败，请检查服务器配置后重试",
   "webdavNoEtag": "服务器未提供可用的 ETag，无法安全覆盖云端文件",
   "webdavNoBackup": "云端暂无备份",
@@ -3898,5 +3907,46 @@
   "workPlaylistMembershipTitle": "作品所在播放列表",
   "workPlaylistMembershipEmpty": "没有可编辑的播放列表",
   "workPlaylistMembershipUnknown": "无法确认是否已添加",
-  "workPlaylistMembershipSaveFailed": "部分更改未保存，请重试"
+  "workPlaylistMembershipSaveFailed": "部分更改未保存，请重试",
+  "dictationTranslationPageConsole": "控制台",
+  "dictationTranslationPageConsoleTitle": "听写翻译控制台",
+  "dictationTranslationPageConsoleEnableCorrect": "启用矫正",
+  "dictationTranslationPageConsoleCorrectionModel": "矫正模型",
+  "dictationTranslationPageConsoleTranslationModel": "翻译模型",
+  "dictationTranslationPageConsoleBaseUrl": "接口地址",
+  "dictationTranslationPageConsoleModel": "模型名称",
+  "dictationTranslationPageConsoleApiKey": "API Key",
+  "dictationTranslationPageConsoleEnableThinking": "推理模式",
+  "dictationTranslationPageConsoleIndexCompat": "Index-Translate 兼容模式",
+  "dictationTranslationPageConsoleIndexCompatHint": "开启后强制关闭翻译推理",
+  "dictationTranslationPageConsoleRunning": "任务运行中，无法调整控制台设置",
+  "dictationTranslationPageConsoleLoadFailed": "读取控制台设置失败：{error}",
+  "@dictationTranslationPageConsoleLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "dictationTranslationPageConsoleSaveFailed": "保存控制台设置失败：{error}",
+  "@dictationTranslationPageConsoleSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "dictationTranslationPageConsoleSaved": "控制台设置已保存",
+  "dictationTranslationPageConsoleShowKey": "显示 API Key",
+  "dictationTranslationPageConsoleHideKey": "隐藏 API Key",
+  "workPageResumePlayback": "继续播放 {time}",
+  "@workPageResumePlayback": {
+    "description": "pages/work_page.dart: 继续上次播放进度",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homePageSortLabelsTotalDuration": "总时长"
 }

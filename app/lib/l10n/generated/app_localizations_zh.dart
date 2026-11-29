@@ -177,7 +177,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webdavTitle => 'WebDAV 云同步';
 
   @override
-  String get webdavUrl => '服务器地址';
+  String get webdavUrl => '服务器地址（默认 HTTP）';
 
   @override
   String get webdavUsername => '账号';
@@ -195,6 +195,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webdavAutoHint => '应用运行期间每小时检查；回到前台时补查。无变化不上传。';
 
   @override
+  String get webdavSyncLyrics => '同步歌词库';
+
+  @override
+  String get webdavSyncLyricsHint => '仅建议付费网盘会员或自建 NAS 用户开启';
+
+  @override
+  String get webdavLyricsTooLarge => '歌词索引超出 WebDAV 同步大小上限';
+
+  @override
   String get webdavTest => '测试连接';
 
   @override
@@ -202,6 +211,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webdavSyncNow => '立即同步';
+
+  @override
+  String get webdavCancelSync => '取消同步';
+
+  @override
+  String get webdavCancelling => '正在取消同步…';
+
+  @override
+  String get webdavSyncCancelled => '同步已取消';
 
   @override
   String get webdavSyncDone => '同步完成';
@@ -225,10 +243,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webdavConflictConfirm => '所选版本将覆盖另一端的数据。使用云端前会保留本地副本。';
 
   @override
-  String get webdavInvalidConfig => '请填写 HTTPS 地址、账号、应用密码及单层文件夹名称';
+  String get webdavInvalidConfig => '请填写有效的 HTTP 或 HTTPS 地址、账号、应用密码及单层文件夹名称';
 
   @override
   String get webdavAuthError => '认证失败，请检查账号和应用密码';
+
+  @override
+  String get webdavPermissionDenied => 'WebDAV 权限不足，请检查账号对同步目录的权限';
+
+  @override
+  String get webdavTestDeleteDenied => '无法删除测试文件，请检查同步目录的删除权限';
 
   @override
   String get webdavTimeout => '连接超时，请稍后重试';
@@ -238,6 +262,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webdavRateLimited => '服务器请求限流，请稍后重试';
+
+  @override
+  String get webdavNoSpace => '云端存储空间不足，请清理后重试';
 
   @override
   String get webdavRequestFailed => '同步失败，请检查服务器配置后重试';
@@ -3085,6 +3112,70 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get workPlaylistMembershipSaveFailed => '部分更改未保存，请重试';
+
+  @override
+  String get dictationTranslationPageConsole => '控制台';
+
+  @override
+  String get dictationTranslationPageConsoleTitle => '听写翻译控制台';
+
+  @override
+  String get dictationTranslationPageConsoleEnableCorrect => '启用矫正';
+
+  @override
+  String get dictationTranslationPageConsoleCorrectionModel => '矫正模型';
+
+  @override
+  String get dictationTranslationPageConsoleTranslationModel => '翻译模型';
+
+  @override
+  String get dictationTranslationPageConsoleBaseUrl => '接口地址';
+
+  @override
+  String get dictationTranslationPageConsoleModel => '模型名称';
+
+  @override
+  String get dictationTranslationPageConsoleApiKey => 'API Key';
+
+  @override
+  String get dictationTranslationPageConsoleEnableThinking => '推理模式';
+
+  @override
+  String get dictationTranslationPageConsoleIndexCompat =>
+      'Index-Translate 兼容模式';
+
+  @override
+  String get dictationTranslationPageConsoleIndexCompatHint => '开启后强制关闭翻译推理';
+
+  @override
+  String get dictationTranslationPageConsoleRunning => '任务运行中，无法调整控制台设置';
+
+  @override
+  String dictationTranslationPageConsoleLoadFailed(String error) {
+    return '读取控制台设置失败：$error';
+  }
+
+  @override
+  String dictationTranslationPageConsoleSaveFailed(String error) {
+    return '保存控制台设置失败：$error';
+  }
+
+  @override
+  String get dictationTranslationPageConsoleSaved => '控制台设置已保存';
+
+  @override
+  String get dictationTranslationPageConsoleShowKey => '显示 API Key';
+
+  @override
+  String get dictationTranslationPageConsoleHideKey => '隐藏 API Key';
+
+  @override
+  String workPageResumePlayback(String time) {
+    return '继续播放 $time';
+  }
+
+  @override
+  String get homePageSortLabelsTotalDuration => '总时长';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -3265,7 +3356,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get webdavTitle => 'WebDAV 雲端同步';
 
   @override
-  String get webdavUrl => '伺服器位址';
+  String get webdavUrl => '伺服器位址（預設 HTTP）';
 
   @override
   String get webdavUsername => '帳號';
@@ -3283,6 +3374,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get webdavAutoHint => '應用程式執行期間每小時檢查；回到前景時補查。無變化不會上傳。';
 
   @override
+  String get webdavSyncLyrics => '同步歌詞庫';
+
+  @override
+  String get webdavSyncLyricsHint => '僅建議付費雲端硬碟會員或自建 NAS 使用者開啟';
+
+  @override
+  String get webdavLyricsTooLarge => '歌詞索引超出 WebDAV 同步大小上限';
+
+  @override
   String get webdavTest => '測試連線';
 
   @override
@@ -3290,6 +3390,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get webdavSyncNow => '立即同步';
+
+  @override
+  String get webdavCancelSync => '取消同步';
+
+  @override
+  String get webdavCancelling => '正在取消同步…';
+
+  @override
+  String get webdavSyncCancelled => '同步已取消';
 
   @override
   String get webdavSyncDone => '同步完成';
@@ -3313,10 +3422,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get webdavConflictConfirm => '所選版本將覆蓋另一端的資料。使用雲端前會保留本機副本。';
 
   @override
-  String get webdavInvalidConfig => '請填寫 HTTPS 位址、帳號、應用程式密碼及單層資料夾名稱';
+  String get webdavInvalidConfig => '請填寫有效的 HTTP 或 HTTPS 位址、帳號、應用程式密碼及單層資料夾名稱';
 
   @override
   String get webdavAuthError => '驗證失敗，請檢查帳號和應用程式密碼';
+
+  @override
+  String get webdavPermissionDenied => 'WebDAV 權限不足，請確認帳號對同步資料夾的權限';
+
+  @override
+  String get webdavTestDeleteDenied => '無法刪除測試檔案，請確認同步資料夾的刪除權限';
 
   @override
   String get webdavTimeout => '連線逾時，請稍後重試';
@@ -3326,6 +3441,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get webdavRateLimited => '伺服器請求受限，請稍後重試';
+
+  @override
+  String get webdavNoSpace => '雲端儲存空間不足，請清理後重試';
 
   @override
   String get webdavRequestFailed => '同步失敗，請檢查伺服器設定後重試';
@@ -6174,4 +6292,68 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workPlaylistMembershipSaveFailed => '部分變更未儲存，請重試';
+
+  @override
+  String get dictationTranslationPageConsole => '控制台';
+
+  @override
+  String get dictationTranslationPageConsoleTitle => '聽寫翻譯控制台';
+
+  @override
+  String get dictationTranslationPageConsoleEnableCorrect => '啟用矯正';
+
+  @override
+  String get dictationTranslationPageConsoleCorrectionModel => '矯正模型';
+
+  @override
+  String get dictationTranslationPageConsoleTranslationModel => '翻譯模型';
+
+  @override
+  String get dictationTranslationPageConsoleBaseUrl => '介面位址';
+
+  @override
+  String get dictationTranslationPageConsoleModel => '模型名稱';
+
+  @override
+  String get dictationTranslationPageConsoleApiKey => 'API Key';
+
+  @override
+  String get dictationTranslationPageConsoleEnableThinking => '推理模式';
+
+  @override
+  String get dictationTranslationPageConsoleIndexCompat =>
+      'Index-Translate 相容模式';
+
+  @override
+  String get dictationTranslationPageConsoleIndexCompatHint => '開啟後強制關閉翻譯推理';
+
+  @override
+  String get dictationTranslationPageConsoleRunning => '任務執行中，無法調整控制台設定';
+
+  @override
+  String dictationTranslationPageConsoleLoadFailed(String error) {
+    return '讀取控制台設定失敗：$error';
+  }
+
+  @override
+  String dictationTranslationPageConsoleSaveFailed(String error) {
+    return '儲存控制台設定失敗：$error';
+  }
+
+  @override
+  String get dictationTranslationPageConsoleSaved => '控制台設定已儲存';
+
+  @override
+  String get dictationTranslationPageConsoleShowKey => '顯示 API Key';
+
+  @override
+  String get dictationTranslationPageConsoleHideKey => '隱藏 API Key';
+
+  @override
+  String workPageResumePlayback(String time) {
+    return '繼續播放 $time';
+  }
+
+  @override
+  String get homePageSortLabelsTotalDuration => '總時長';
 }

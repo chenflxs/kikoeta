@@ -182,7 +182,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get webdavTitle => 'WebDAVクラウド同期';
 
   @override
-  String get webdavUrl => 'サーバーURL';
+  String get webdavUrl => 'サーバーURL（既定は HTTP）';
 
   @override
   String get webdavUsername => 'アカウント';
@@ -201,6 +201,15 @@ class AppLocalizationsJa extends AppLocalizations {
       'アプリの実行中は1時間ごとに、再開時は同期時刻を過ぎていれば確認します。変更分のみアップロードします。';
 
   @override
+  String get webdavSyncLyrics => '歌詞ライブラリを同期';
+
+  @override
+  String get webdavSyncLyricsHint => '有料のクラウドストレージや自前の NAS を利用している方にのみ推奨';
+
+  @override
+  String get webdavLyricsTooLarge => '歌詞インデックスが WebDAV 同期のサイズ上限を超えています';
+
+  @override
   String get webdavTest => '接続テスト';
 
   @override
@@ -208,6 +217,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get webdavSyncNow => '今すぐ同期';
+
+  @override
+  String get webdavCancelSync => '同期をキャンセル';
+
+  @override
+  String get webdavCancelling => '同期をキャンセル中…';
+
+  @override
+  String get webdavSyncCancelled => '同期をキャンセルしました';
 
   @override
   String get webdavSyncDone => '同期が完了しました';
@@ -233,10 +251,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get webdavInvalidConfig =>
-      'HTTPS URL、アカウント、アプリパスワード、単一のフォルダー名を入力してください。';
+      '有効な HTTP または HTTPS の URL、アカウント、アプリパスワード、単一のフォルダー名を入力してください。';
 
   @override
   String get webdavAuthError => '認証に失敗しました。アカウントとアプリパスワードを確認してください。';
+
+  @override
+  String get webdavPermissionDenied =>
+      'アクセスが拒否されました。同期フォルダーに対するアカウントの権限を確認してください。';
+
+  @override
+  String get webdavTestDeleteDenied => 'テストファイルを削除できません。同期フォルダーの削除権限を確認してください。';
 
   @override
   String get webdavTimeout => '接続がタイムアウトしました。しばらくしてから再試行してください。';
@@ -246,6 +271,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get webdavRateLimited => 'サーバーのアクセス制限に達しました。しばらくしてから再試行してください。';
+
+  @override
+  String get webdavNoSpace => 'クラウドの空き容量が不足しています。';
 
   @override
   String get webdavRequestFailed => '同期に失敗しました。サーバー設定を確認して再試行してください。';
@@ -3137,4 +3165,69 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get workPlaylistMembershipSaveFailed => '一部の変更を保存できませんでした。再試行してください。';
+
+  @override
+  String get dictationTranslationPageConsole => 'コンソール';
+
+  @override
+  String get dictationTranslationPageConsoleTitle => 'ディクテーション・翻訳コンソール';
+
+  @override
+  String get dictationTranslationPageConsoleEnableCorrect => '修正を有効にする';
+
+  @override
+  String get dictationTranslationPageConsoleCorrectionModel => '修正モデル';
+
+  @override
+  String get dictationTranslationPageConsoleTranslationModel => '翻訳モデル';
+
+  @override
+  String get dictationTranslationPageConsoleBaseUrl => 'API ベース URL';
+
+  @override
+  String get dictationTranslationPageConsoleModel => 'モデル名';
+
+  @override
+  String get dictationTranslationPageConsoleApiKey => 'API Key';
+
+  @override
+  String get dictationTranslationPageConsoleEnableThinking => '推論モード';
+
+  @override
+  String get dictationTranslationPageConsoleIndexCompat =>
+      'Index-Translate 互換モード';
+
+  @override
+  String get dictationTranslationPageConsoleIndexCompatHint =>
+      '有効にすると翻訳推論を強制オフにします';
+
+  @override
+  String get dictationTranslationPageConsoleRunning => 'タスク実行中はコンソール設定を変更できません';
+
+  @override
+  String dictationTranslationPageConsoleLoadFailed(String error) {
+    return 'コンソール設定の読み込みに失敗しました：$error';
+  }
+
+  @override
+  String dictationTranslationPageConsoleSaveFailed(String error) {
+    return 'コンソール設定の保存に失敗しました：$error';
+  }
+
+  @override
+  String get dictationTranslationPageConsoleSaved => 'コンソール設定を保存しました';
+
+  @override
+  String get dictationTranslationPageConsoleShowKey => 'API Key を表示';
+
+  @override
+  String get dictationTranslationPageConsoleHideKey => 'API Key を非表示';
+
+  @override
+  String workPageResumePlayback(String time) {
+    return '続きから再生 $time';
+  }
+
+  @override
+  String get homePageSortLabelsTotalDuration => '合計時間';
 }

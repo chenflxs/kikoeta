@@ -186,7 +186,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webdavTitle => 'WebDAV cloud sync';
 
   @override
-  String get webdavUrl => 'Server URL';
+  String get webdavUrl => 'Server URL (defaults to HTTP)';
 
   @override
   String get webdavUsername => 'Account';
@@ -205,6 +205,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Checks hourly while the app runs, and checks when due on resume. Uploads only changes.';
 
   @override
+  String get webdavSyncLyrics => 'Sync lyrics library';
+
+  @override
+  String get webdavSyncLyricsHint =>
+      'Recommended only for users with a paid cloud storage plan or their own NAS';
+
+  @override
+  String get webdavLyricsTooLarge =>
+      'Lyrics index exceeds the WebDAV sync size limit';
+
+  @override
   String get webdavTest => 'Test connection';
 
   @override
@@ -212,6 +223,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webdavSyncNow => 'Sync now';
+
+  @override
+  String get webdavCancelSync => 'Cancel sync';
+
+  @override
+  String get webdavCancelling => 'Cancelling sync…';
+
+  @override
+  String get webdavSyncCancelled => 'Sync cancelled';
 
   @override
   String get webdavSyncDone => 'Sync complete';
@@ -238,11 +258,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webdavInvalidConfig =>
-      'Enter an HTTPS URL, account, app password and a single folder name.';
+      'Enter a valid HTTP or HTTPS URL, an account, an app password and a single folder name.';
 
   @override
   String get webdavAuthError =>
       'Authentication failed. Check the account and app password.';
+
+  @override
+  String get webdavPermissionDenied =>
+      'Access denied. Check the account’s permissions for the sync folder.';
+
+  @override
+  String get webdavTestDeleteDenied =>
+      'Could not delete the test file. Check delete permission for the sync folder.';
 
   @override
   String get webdavTimeout => 'Connection timed out. Please retry later.';
@@ -254,6 +282,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webdavRateLimited =>
       'Server rate limit reached. Please retry later.';
+
+  @override
+  String get webdavNoSpace => 'The server is out of storage space.';
 
   @override
   String get webdavRequestFailed =>
@@ -3278,4 +3309,74 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get workPlaylistMembershipSaveFailed =>
       'Some changes were not saved. Please try again.';
+
+  @override
+  String get dictationTranslationPageConsole => 'Console';
+
+  @override
+  String get dictationTranslationPageConsoleTitle =>
+      'Dictation & Translation Console';
+
+  @override
+  String get dictationTranslationPageConsoleEnableCorrect =>
+      'Enable correction';
+
+  @override
+  String get dictationTranslationPageConsoleCorrectionModel =>
+      'Correction model';
+
+  @override
+  String get dictationTranslationPageConsoleTranslationModel =>
+      'Translation model';
+
+  @override
+  String get dictationTranslationPageConsoleBaseUrl => 'API base URL';
+
+  @override
+  String get dictationTranslationPageConsoleModel => 'Model name';
+
+  @override
+  String get dictationTranslationPageConsoleApiKey => 'API Key';
+
+  @override
+  String get dictationTranslationPageConsoleEnableThinking => 'Reasoning mode';
+
+  @override
+  String get dictationTranslationPageConsoleIndexCompat =>
+      'Index-Translate compatibility';
+
+  @override
+  String get dictationTranslationPageConsoleIndexCompatHint =>
+      'Forces translation reasoning off when enabled';
+
+  @override
+  String get dictationTranslationPageConsoleRunning =>
+      'Console settings cannot be changed while a task is running';
+
+  @override
+  String dictationTranslationPageConsoleLoadFailed(String error) {
+    return 'Failed to load console settings: $error';
+  }
+
+  @override
+  String dictationTranslationPageConsoleSaveFailed(String error) {
+    return 'Failed to save console settings: $error';
+  }
+
+  @override
+  String get dictationTranslationPageConsoleSaved => 'Console settings saved';
+
+  @override
+  String get dictationTranslationPageConsoleShowKey => 'Show API Key';
+
+  @override
+  String get dictationTranslationPageConsoleHideKey => 'Hide API Key';
+
+  @override
+  String workPageResumePlayback(String time) {
+    return 'Resume $time';
+  }
+
+  @override
+  String get homePageSortLabelsTotalDuration => 'Total length';
 }
