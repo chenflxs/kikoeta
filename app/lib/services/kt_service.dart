@@ -166,7 +166,8 @@ class KtService {
     // A fresh import must not consume another batch's paused checkpoint.
     'resume_existing': false,
     'files': files.map((file) => file.toJson()).toList(),
-    'flags': {'enable_correct': true, 'enable_translate': true},
+    // 不显式传 enable_correct：由 KT 服务端保存的矫正开关决定，控制台可调整。
+    'flags': {'enable_translate': true},
     'settings': {
       'output': {
         'preset': 'target_lrc',
@@ -245,6 +246,25 @@ class KtService {
     );
   }
 
+  /// Read the desktop engine settings from the local `/api/settings` endpoint.
+  ///
+  /// The endpoint is served on the engine's loopback-only control port, so it
+  /// is only reachable when the service runs on this machine.
+  Future<Map<String, dynamic>> readSettings() => _getJson('/api/settings');
+
+  /// Replace the desktop engine settings via the local `/api/settings` endpoint.
+  Future<Map<String, dynamic>> writeSettings(Map<String, dynamic> settings) =>
+      _putJson('/api/settings', settings);
+
+  /// Read the remote subset of settings exposed by `/api/v1/settings`.
+  Future<Map<String, dynamic>> readRemoteSettings() =>
+      _getJson('/api/v1/settings');
+
+  /// Merge-save the remote subset of settings via `/api/v1/settings`.
+  Future<Map<String, dynamic>> writeRemoteSettings(
+    Map<String, dynamic> settings,
+  ) => _putJson('/api/v1/settings', settings);
+
   Future<List<KtCachedResult>> cachedResults() async {
     final body = await _getJson('/api/v1/cache');
     final raw = body['entries'];
@@ -299,6 +319,16 @@ class KtService {
     final response = await _client
         .post(_uri(path), headers: _headers(json: true), body: jsonEncode(body))
         .timeout(const Duration(seconds: 120));
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> _putJson(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    final response = await _client
+        .put(_uri(path), headers: _headers(json: true), body: jsonEncode(body))
+        .timeout(const Duration(seconds: 30));
     return _decode(response);
   }
 

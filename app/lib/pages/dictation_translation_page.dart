@@ -175,6 +175,85 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
     }
   }
 
+  Future<void> _openConsole() async {
+    final l10n = context.l10n;
+    if (_session.running || _syncing) {
+      _toast(l10n.dictationTranslationPageConsoleRunning);
+      return;
+    }
+
+    final candidates = <({KtService service, bool remote})>[];
+    ({KtService service, bool remote})? active;
+    var loaded = false;
+    try {
+      final username = _usernameController.text.trim();
+      final password = _passwordController.text;
+      final configured = _service().endpoint;
+      candidates.add((
+        service: KtService(configured, username: username, password: password),
+        remote: true,
+      ));
+      // 旧版 KT 的设置接口只在本机控制端口（默认 18765）提供，保留回退以兼容。
+      final control = 'http://${Uri.parse(configured).host}:18765';
+      if (control != configured) {
+        candidates.add((
+          service: KtService(control, username: username, password: password),
+          remote: false,
+        ));
+      }
+
+      Map<String, dynamic>? settings;
+      Object? lastError;
+      for (final candidate in candidates) {
+        try {
+          settings = candidate.remote
+              ? await candidate.service.readRemoteSettings()
+              : await candidate.service.readSettings();
+          active = candidate;
+          break;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      if (settings == null || active == null) {
+        _toast(
+          l10n.dictationTranslationPageConsoleLoadFailed(
+            (lastError ?? '').toString(),
+          ),
+        );
+        return;
+      }
+      loaded = true;
+      if (!mounted) return;
+
+      final updated = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (_) => _KtConsoleDialog(settings: settings!),
+      );
+      if (updated == null || !mounted) return;
+      if (active.remote) {
+        await active.service.writeRemoteSettings(updated);
+      } else {
+        await active.service.writeSettings(updated);
+      }
+      if (mounted) _toast(l10n.dictationTranslationPageConsoleSaved);
+    } catch (error) {
+      if (mounted) {
+        final text = (error).toString();
+        _toast(
+          loaded
+              ? l10n.dictationTranslationPageConsoleSaveFailed(text)
+              : l10n.dictationTranslationPageConsoleLoadFailed(text),
+        );
+      }
+    } finally {
+      for (final candidate in candidates) {
+        if (candidate.service != active?.service) candidate.service.close();
+      }
+      active?.service.close();
+    }
+  }
+
   Future<void> _start({bool restartCancelled = true}) async {
     final l10n = context.l10n;
     if (_session.running ||
@@ -835,6 +914,11 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
         title: Text(context.l10n.dictationTranslationPageBuildText),
         actions: [
           IconButton(
+            tooltip: context.l10n.dictationTranslationPageConsole,
+            onPressed: _openConsole,
+            icon: const Icon(Icons.tune_outlined),
+          ),
+          IconButton(
             tooltip: context.l10n.dictationTranslationPageBuildTooltip,
             onPressed: _session.running || _syncing ? null : _syncCachedResults,
             icon: _syncing
@@ -1306,5 +1390,287 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+Map<String, dynamic> _ktConsoleMap(Object? value) =>
+    value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+
+bool _ktConsoleBool(Object? value) {
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  if (value is String) {
+    final text = value.trim().toLowerCase();
+    return text == 'true' || text == '1' || text == 'yes' || text == 'on';
+  }
+  return false;
+}
+
+/// Quick adjustment panel for the settings stored by kikoeta-transl.
+class _KtConsoleDialog extends StatefulWidget {
+  final Map<String, dynamic> settings;
+
+  const _KtConsoleDialog({required this.settings});
+
+  @override
+  State<_KtConsoleDialog> createState() => _KtConsoleDialogState();
+}
+
+class _KtConsoleDialogState extends State<_KtConsoleDialog> {
+  late final TextEditingController _correctBaseUrl;
+  late final TextEditingController _correctModel;
+  late final TextEditingController _correctApiKey;
+  late final TextEditingController _translateBaseUrl;
+  late final TextEditingController _translateModel;
+  late final TextEditingController _translateApiKey;
+  late bool _enableCorrect;
+  late bool _enableThinking;
+  late bool _indexCompat;
+  bool _obscureCorrectKey = true;
+  bool _obscureTranslateKey = true;
+
+  Palette get p => Theme.of(context).brightness == Brightness.dark
+      ? AppColors.dark
+      : AppColors.light;
+
+  @override
+  void initState() {
+    super.initState();
+    final flags = _ktConsoleMap(widget.settings['flags']);
+    final correct = _ktConsoleMap(widget.settings['correct']);
+    final translate = _ktConsoleMap(widget.settings['translate']);
+    final openai = _ktConsoleMap(translate['openai']);
+    _enableCorrect = flags['enable_correct'] != false;
+    _enableThinking = _ktConsoleBool(translate['enable_thinking']);
+    _indexCompat = _ktConsoleBool(translate['index_compat']);
+    _correctBaseUrl = TextEditingController(
+      text: correct['base_url']?.toString() ?? '',
+    );
+    _correctModel = TextEditingController(
+      text: correct['model']?.toString() ?? '',
+    );
+    _correctApiKey = TextEditingController(
+      text: correct['api_key']?.toString() ?? '',
+    );
+    _translateBaseUrl = TextEditingController(
+      text: openai['base_url']?.toString() ?? '',
+    );
+    _translateModel = TextEditingController(
+      text: openai['model']?.toString() ?? '',
+    );
+    _translateApiKey = TextEditingController(
+      text: openai['api_key']?.toString() ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _correctBaseUrl.dispose();
+    _correctModel.dispose();
+    _correctApiKey.dispose();
+    _translateBaseUrl.dispose();
+    _translateModel.dispose();
+    _translateApiKey.dispose();
+    super.dispose();
+  }
+
+  InputDecoration _decoration(String label, IconData icon) => InputDecoration(
+    labelText: label,
+    labelStyle: TextStyle(fontSize: 11.5, color: p.muted),
+    prefixIcon: Icon(icon, size: 18, color: p.muted),
+    filled: true,
+    fillColor: p.surface2,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(11),
+      borderSide: BorderSide(color: p.line),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(11),
+      borderSide: BorderSide(color: p.line),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(11),
+      borderSide: BorderSide(color: p.accent),
+    ),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+  );
+
+  Widget _apiKeyField({
+    required TextEditingController controller,
+    required String label,
+    required bool obscure,
+    required String tooltip,
+    required VoidCallback onToggle,
+  }) => TextField(
+    controller: controller,
+    obscureText: obscure,
+    style: TextStyle(fontSize: 13, color: p.text),
+    decoration: _decoration(label, Icons.key_outlined).copyWith(
+      suffixIcon: IconButton(
+        tooltip: tooltip,
+        onPressed: onToggle,
+        icon: Icon(
+          obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+          size: 18,
+        ),
+      ),
+    ),
+  );
+
+  Widget _sectionTitle(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: TextStyle(
+        color: p.accent,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+
+  Map<String, dynamic> _buildResult() {
+    final result = Map<String, dynamic>.from(widget.settings);
+    final flags = _ktConsoleMap(result['flags']);
+    final correct = _ktConsoleMap(result['correct']);
+    final translate = _ktConsoleMap(result['translate']);
+    final openai = _ktConsoleMap(translate['openai']);
+
+    flags['enable_correct'] = _enableCorrect;
+    correct['base_url'] = _correctBaseUrl.text.trim();
+    correct['model'] = _correctModel.text.trim();
+    correct['api_key'] = _correctApiKey.text;
+
+    openai['base_url'] = _translateBaseUrl.text.trim();
+    openai['model'] = _translateModel.text.trim();
+    openai['api_key'] = _translateApiKey.text;
+    translate['openai'] = openai;
+    translate['index_compat'] = _indexCompat;
+    translate['enable_thinking'] = _indexCompat ? false : _enableThinking;
+
+    result['flags'] = flags;
+    result['correct'] = correct;
+    result['translate'] = translate;
+    return result;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.dictationTranslationPageConsoleTitle),
+      contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _enableCorrect,
+                onChanged: (value) => setState(() => _enableCorrect = value),
+                title: Text(l10n.dictationTranslationPageConsoleEnableCorrect),
+              ),
+              const SizedBox(height: 12),
+              _sectionTitle(l10n.dictationTranslationPageConsoleCorrectionModel),
+              TextField(
+                controller: _correctBaseUrl,
+                keyboardType: TextInputType.url,
+                style: TextStyle(fontSize: 13, color: p.text),
+                decoration: _decoration(
+                  l10n.dictationTranslationPageConsoleBaseUrl,
+                  Icons.link_outlined,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _correctModel,
+                style: TextStyle(fontSize: 13, color: p.text),
+                decoration: _decoration(
+                  l10n.dictationTranslationPageConsoleModel,
+                  Icons.smart_toy_outlined,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _apiKeyField(
+                controller: _correctApiKey,
+                label: l10n.dictationTranslationPageConsoleApiKey,
+                obscure: _obscureCorrectKey,
+                tooltip: _obscureCorrectKey
+                    ? l10n.dictationTranslationPageConsoleShowKey
+                    : l10n.dictationTranslationPageConsoleHideKey,
+                onToggle: () =>
+                    setState(() => _obscureCorrectKey = !_obscureCorrectKey),
+              ),
+              const SizedBox(height: 18),
+              _sectionTitle(l10n.dictationTranslationPageConsoleTranslationModel),
+              TextField(
+                controller: _translateBaseUrl,
+                keyboardType: TextInputType.url,
+                style: TextStyle(fontSize: 13, color: p.text),
+                decoration: _decoration(
+                  l10n.dictationTranslationPageConsoleBaseUrl,
+                  Icons.link_outlined,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _translateModel,
+                style: TextStyle(fontSize: 13, color: p.text),
+                decoration: _decoration(
+                  l10n.dictationTranslationPageConsoleModel,
+                  Icons.smart_toy_outlined,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _apiKeyField(
+                controller: _translateApiKey,
+                label: l10n.dictationTranslationPageConsoleApiKey,
+                obscure: _obscureTranslateKey,
+                tooltip: _obscureTranslateKey
+                    ? l10n.dictationTranslationPageConsoleShowKey
+                    : l10n.dictationTranslationPageConsoleHideKey,
+                onToggle: () =>
+                    setState(() => _obscureTranslateKey = !_obscureTranslateKey),
+              ),
+              const SizedBox(height: 12),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _indexCompat ? false : _enableThinking,
+                onChanged: _indexCompat
+                    ? null
+                    : (value) => setState(() => _enableThinking = value),
+                title: Text(l10n.dictationTranslationPageConsoleEnableThinking),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _indexCompat,
+                onChanged: (value) => setState(() {
+                  _indexCompat = value;
+                  if (value) _enableThinking = false;
+                }),
+                title: Text(l10n.dictationTranslationPageConsoleIndexCompat),
+                subtitle: Text(
+                  l10n.dictationTranslationPageConsoleIndexCompatHint,
+                  style: TextStyle(color: p.muted, fontSize: 11.5),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _buildResult()),
+          child: Text(l10n.save),
+        ),
+      ],
+    );
   }
 }
