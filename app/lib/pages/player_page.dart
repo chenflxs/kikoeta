@@ -569,11 +569,15 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   Future<void> _togglePlayback() async {
     await _restoreFuture;
     if (!mounted) return;
-    if (app.playing) {
-      await AppPlayer.instance.pause();
-      app.playing = false;
-    } else {
-      if (_opened) {
+    // 先切换界面状态再下发命令：底层正在重连或命令排队时，按钮也要立即响应。
+    final wasPlaying = app.playing;
+    app.playing = !wasPlaying;
+    app.notify();
+    if (mounted) setState(() {});
+    try {
+      if (wasPlaying) {
+        await AppPlayer.instance.pause();
+      } else if (_opened) {
         final resume = app.resumePosition;
         final current = AppPlayer.instance.currentPosition;
         if (resume > current + 1) {
@@ -585,10 +589,11 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       } else {
         await _openCurrent();
       }
-      app.playing = true;
+    } catch (_) {
+      app.playing = wasPlaying;
+      app.notify();
+      if (mounted) setState(() {});
     }
-    app.notify();
-    if (mounted) setState(() {});
   }
 
   LogicalKeyboardKey _shortcutKey(int keyId, LogicalKeyboardKey fallback) =>

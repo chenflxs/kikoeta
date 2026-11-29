@@ -21,6 +21,10 @@ const _tracePlayback = bool.fromEnvironment('KIKOETA_PLAYBACK_TRACE');
 // mpv can report the timestamp of the packet just before a requested start.
 const _reconnectPositionTolerance = Duration(milliseconds: 100);
 
+/// 重连后等待播放时钟回到恢复点的上限。超时按失败处理并继续重试，
+/// 避免 mpv 一直不上报期望位置时把串行媒体队列永久占住。
+const _resumeTimeout = Duration(seconds: 8);
+
 /// 网络流中断后的自动重连间隔。最后一档会持续重试，避免网络恢复后仍
 /// 需要切歌才能重新建立 mpv 的媒体会话。
 const _reconnectDelays = <Duration>[
@@ -48,13 +52,15 @@ class AppPlayer {
     if (_tracePlayback) unawaited(_trace('created'));
     _subs = [
       player.stream.position.listen((d) {
-        final resumePosition = _reconnectPosition;
-        if (resumePosition != null) {
-          final attempt = _reconnectAttempt;
-          if (attempt == null ||
-              attempt.isCompleted ||
-              d <= Duration.zero ||
-              d + _reconnectPositionTolerance < resumePosition) {
+        final attempt = _reconnectAttempt;
+        if (attempt != null && !attempt.isCompleted) {
+          final resumePosition = _reconnectPosition;
+          // 只有确实在等待重连检查点时过滤位置：mpv 重新加载会先上报 0 或
+          // 旧位置，直接显示会让进度条先归零再跳回。没有进行中的重连尝试
+          // 时一律照常更新，否则残留的重连状态会让进度永久停在原处。
+          if (d <= Duration.zero ||
+              (resumePosition != null &&
+                  d + _reconnectPositionTolerance < resumePosition)) {
             return;
           }
           attempt.complete(true);
@@ -92,6 +98,7 @@ class AppPlayer {
       }),
       player.stream.error.listen((e) {
         AppLog.recordError('playback backend', e);
+        unawaited(_recordPlaybackSnapshot('error'));
         _errorCtrl.add(e.toString());
         _finishReconnectAttempt();
         _scheduleReconnect();
@@ -126,6 +133,11 @@ class AppPlayer {
   Duration _stopTimeout = const Duration(seconds: 5);
   Future<void> _mediaOperations = Future<void>.value();
   bool _mediaOperationActive = false;
+
+  /// 已排队或正在执行的“打开新媒体”数量。切歌/重开媒体期间 mpv 会为卸载的
+  /// 旧流上报错误，这类事件不能当作“正在播放的媒体断线”去排重连，否则会把
+  /// 刚打开的新曲目打断，还会用上一首的位置当恢复点。
+  int _pendingOpens = 0;
   Duration _openTimeout = const Duration(seconds: 20);
 
   bool _equalizerEnabled = false;
@@ -225,6 +237,40 @@ class AppPlayer {
     }
   }
 
+  /// 记录一次出错时的播放现场（仅在开启会话日志时写入）。
+  ///
+  /// 爆音、断流这类问题无法稳定复现，现场至少要能区分：音频输出设备被重建、
+  /// 缓冲欠载，还是媒体数据本身出错。
+  Future<void> _recordPlaybackSnapshot(String event) async {
+    if (!AppLog.enabled) return;
+    final backend = player.platform;
+    if (backend is! NativePlayer) return;
+    final values = <String>[];
+    for (final key in [
+      'current-ao',
+      'audio-out-params',
+      'audio-params',
+      'file-format',
+      'audio-bitrate',
+      'idle-active',
+      'pause',
+      'time-pos',
+      'cache-buffering-state',
+    ]) {
+      try {
+        final value = await backend.getProperty(key);
+        final flat = value.replaceAll(RegExp(r'\s+'), ' ').trim();
+        if (flat.isNotEmpty) values.add('$key=$flat');
+      } catch (_) {
+        // 单个属性缺失不应影响整条诊断记录。
+      }
+    }
+    AppLog.record(
+      'playback $event generation=$_mediaGeneration position_sec=$_lastPos '
+      'opened=$opened reconnecting=$_reconnecting ${values.join(' ')}',
+    );
+  }
+
   // Match media_kit's serialized native commands, but keep stop, URL resolution
   // and open in one operation. A timeout must not release this queue while the
   // underlying open is still running (Future.timeout does not cancel it).
@@ -311,6 +357,8 @@ class AppPlayer {
     }
     _playbackRequested = autoplay;
     _remoteUrl = remote ? source : null;
+    final freshOpen = resumePosition == null;
+    if (freshOpen) _pendingOpens++;
     final operation = _enqueueMediaOperation(() async {
       if (generation != _mediaGeneration) return;
       await _stop();
@@ -348,7 +396,14 @@ class AppPlayer {
         if (!waitBeforePlaying && _playbackRequested) await _play(generation);
         // open() only queues the media in mpv. Wait for its playback clock to
         // reach the checkpoint before treating the reconnect as successful.
-        final resumed = attempt == null || await attempt.future;
+        // 时钟一直不上报时必须自己放弃，否则这个操作会一直占住媒体队列，
+        // 之后所有暂停/切歌请求都会排在它后面，界面看起来就是“按了没反应”。
+        final resumed =
+            attempt == null ||
+            await attempt.future.timeout(
+              _resumeTimeout,
+              onTimeout: () => false,
+            );
         if (generation != _mediaGeneration) {
           await _stop();
           return;
@@ -378,6 +433,14 @@ class AppPlayer {
         _reconnectAttempt = null;
       }
     });
+    if (freshOpen) {
+      // 打开计数只表示“是否有新媒体正在打开”，与调用方是否等待无关。
+      unawaited(
+        operation
+            .then<void>((_) {}, onError: (Object _, StackTrace _) {})
+            .whenComplete(() => _pendingOpens--),
+      );
+    }
     return operation
         .catchError((Object error, StackTrace stack) {
           // Superseded callers must not retry their old URL or change new UI state.
@@ -523,6 +586,19 @@ class AppPlayer {
   void _scheduleReconnect({bool immediate = false}) {
     final url = _remoteUrl;
     if (url == null || !_playbackRequested || _reconnecting) return;
+    if (_pendingOpens > 0) {
+      // 切歌/重开媒体期间 mpv 会为卸载的旧流报错。此时不能直接进入重连：
+      // 重连会递增媒体代际，把正在打开的新曲目打断，还会用上一首的位置当
+      // 恢复点。等队列空闲后确认目标媒体确实没打开过，才真正重连。
+      final generation = _mediaGeneration;
+      unawaited(
+        _mediaOperations.then((_) {
+          if (generation != _mediaGeneration || opened) return;
+          _scheduleReconnect(immediate: immediate);
+        }),
+      );
+      return;
+    }
     final resumePosition = _reconnectPosition ??= _position;
     final generation = ++_reconnectGeneration;
     _setReconnecting(true);
@@ -556,6 +632,13 @@ class AppPlayer {
           remote: true,
           resumePosition: resumePosition,
         );
+        // 打开过程中可能被更新的媒体操作取代；无论结果如何，这一轮重连都要
+        // 收尾，否则残留的重连标记会让界面一直停在“正在重连”，位置流也会
+        // 被旧的恢复点挡住。
+        if (generation == _reconnectGeneration) {
+          _reconnectPosition = null;
+          _setReconnecting(false);
+        }
         return;
       } catch (_) {
         attempt++;
