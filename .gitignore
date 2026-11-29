@@ -41,6 +41,9 @@ test_*.py
 *_check.dart
 *_check.rs
 
+# ---------- Git 工作树 ----------
+/.worktrees/
+
 # ---------- IDE ----------
 .idea/
 *.iml
