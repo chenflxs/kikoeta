@@ -11,9 +11,7 @@ import 'kikoeru_writeback_access.dart';
 class KikoeruLyricsWriteback {
   KikoeruLyricsWriteback._(this._access);
 
-  static final _mediaRoute = RegExp(
-    r'^(?:media/)?(?:download|stream)/([0-9]+)/[0-9]+$',
-  );
+  static final _mediaRoute = RegExp(r'/(?:stream|download)/([0-9]+)/[0-9]+$');
   final KikoeruWritebackAccess _access;
   Uri get _endpoint => _access.endpoint;
   KikoeruWritebackStatus get status => _access.status;
@@ -58,9 +56,7 @@ class KikoeruLyricsWriteback {
     }
     final mediaPrefix = _endpoint.resolve('.').path;
     if (!media.path.startsWith(mediaPrefix)) return null;
-    final route = _mediaRoute.firstMatch(
-      media.path.substring(mediaPrefix.length),
-    );
+    final route = _mediaRoute.firstMatch(media.path);
     if (route == null || int.tryParse(route[1]!) != workId) return null;
     final supported = await check();
     if (supported != true) return supported;
