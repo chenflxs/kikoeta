@@ -1,13 +1,19 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'kikoeru_writeback_access.dart';
 
 /// Writes a copy to the original self-hosted site after the local save.
+///
+/// 服务端把回写复用在现成的歌词保存接口上：`POST /api/media/save-lrc/:workId`，
+/// `writePath` 以 `.kikoeta.lrc` 结尾时走回写规则（独占创建、内容相同幂等）。
 class KikoeruLyricsWriteback {
   KikoeruLyricsWriteback._(this._access);
 
-  static final _mediaRoute = RegExp(r'^(?:download|stream)/([0-9]+)/[0-9]+$');
+  static final _mediaRoute = RegExp(
+    r'^(?:media/)?(?:download|stream)/([0-9]+)/[0-9]+$',
+  );
   final KikoeruWritebackAccess _access;
   Uri get _endpoint => _access.endpoint;
   KikoeruWritebackStatus get status => _access.status;
@@ -59,15 +65,17 @@ class KikoeruLyricsWriteback {
     final supported = await check();
     if (supported != true) return supported;
     final uri = _endpoint.replace(
-      path: '${_endpoint.path}/$workId',
-      queryParameters: {'trackPath': trackPath},
+      path: '${_endpoint.path}/api/media/save-lrc/$workId',
     );
-    final request = http.Request('PUT', uri)
-      ..headers['Content-Type'] = 'text/plain; charset=utf-8'
-      ..body = content;
+    final writePath = trackPath.endsWith('.kikoeta.lrc')
+        ? trackPath
+        : '$trackPath.kikoeta.lrc';
+    final request = http.Request('POST', uri)
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({'writePath': writePath, 'content': content});
     try {
       final response = await _access.send(request);
-      if (response.statusCode == 204) {
+      if (response.statusCode == 200) {
         _access.status = KikoeruWritebackStatus.allowed;
         return true;
       }

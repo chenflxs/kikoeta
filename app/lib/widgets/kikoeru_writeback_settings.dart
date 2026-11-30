@@ -80,11 +80,6 @@ class _KikoeruWritebackSettingsState extends State<KikoeruWritebackSettings> {
             KikoeruWritebackStatus.networkError,
             KikoeruWritebackStatus.unconfigured,
           }.contains(status) &&
-          const [
-            'account',
-            'account_and_key',
-            'legacy',
-          ].contains(access.authentication) &&
           widget.user.text.trim().isNotEmpty &&
           widget.password.text.isNotEmpty) {
         try {
@@ -103,7 +98,14 @@ class _KikoeruWritebackSettingsState extends State<KikoeruWritebackSettings> {
       if (!mounted || revision != _revision) return;
       setState(() {
         _status = status;
-        _needsKey = access?.needsKey == true;
+        // 需要密钥、或还没完成登录检查时，都先露出密钥输入框（可选）
+        _needsKey =
+            access?.needsKey == true ||
+            const {
+              KikoeruWritebackStatus.loginRequired,
+              KikoeruWritebackStatus.keyRequired,
+              KikoeruWritebackStatus.keyInvalid,
+            }.contains(status);
       });
     } finally {
       access?.close();

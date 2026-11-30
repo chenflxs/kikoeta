@@ -34,16 +34,22 @@ class KikoeruWritebackCredentials {
   };
 }
 
-/// Read-only policy discovery and permission checks; uploading uses the same
-/// protected endpoint as older servers.
+/// 回写能力探测与权限检查。
+///
+/// Kikoeru 服务端的回写复用现成的歌词保存接口：
+/// - 能力：`GET /api/config/shared` 的 `sharedConfig.kikoetaWriteback`；
+/// - 写入：`POST /api/media/save-lrc/:workId`，`writePath` 指向 `<音轨>.kikoeta.lrc`。
 class KikoeruWritebackAccess {
-  final Uri endpoint;
+  final Uri base;
   final KikoeruWritebackCredentials Function() credentials;
   final http.Client _client = http.Client();
   String authentication = 'unknown';
   KikoeruWritebackStatus status = KikoeruWritebackStatus.unknown;
 
-  KikoeruWritebackAccess._(this.endpoint, this.credentials);
+  KikoeruWritebackAccess._(this.base, this.credentials);
+
+  /// 站点根地址（不含 `/api`），写回相关请求都挂在它下面
+  Uri get endpoint => base;
 
   static String? normalizeBase(String? sourceBase) {
     final base = sourceBase == null ? null : Uri.tryParse(sourceBase.trim());
@@ -65,81 +71,125 @@ class KikoeruWritebackAccess {
   ) {
     final normalized = normalizeBase(sourceBase);
     if (normalized == null) return null;
-    final base = Uri.parse(normalized);
-    return KikoeruWritebackAccess._(
-      base.replace(path: '${base.path}/api/media/kikoeta-lyrics'),
-      credentials,
-    );
+    return KikoeruWritebackAccess._(Uri.parse(normalized), credentials);
   }
+
+  Uri _uri(String path) => base.replace(path: '${base.path}$path');
 
   bool get needsKey =>
       !const {
+        KikoeruWritebackStatus.unknown,
         KikoeruWritebackStatus.disabled,
         KikoeruWritebackStatus.unsupported,
+        KikoeruWritebackStatus.networkError,
       }.contains(status) &&
-      (authentication == 'account_and_key' ||
-          (authentication == 'legacy' &&
-              (credentials().key.isNotEmpty ||
-                  status == KikoeruWritebackStatus.loginRequired ||
-                  status == KikoeruWritebackStatus.failed)));
+      authentication == 'account_and_key';
 
   Future<KikoeruWritebackStatus> check() async {
+    status = KikoeruWritebackStatus.unknown;
     try {
-      final policy = await send(
-        http.Request(
-          'GET',
-          endpoint.replace(path: '${endpoint.path}/capabilities'),
-        ),
-        authenticated: false,
+      final shared = await send(
+        http.Request('GET', _uri('/api/config/shared')),
       );
-      Map? data;
-      try {
-        final decoded = jsonDecode(policy.body);
-        if (decoded is Map) data = decoded;
-      } on FormatException {
-        /* Older servers may return HTML. */
+      if (shared.statusCode == 401) {
+        return status = KikoeruWritebackStatus.loginRequired;
       }
-      if (policy.statusCode == 200 &&
-          data?['version'] == 3 &&
-          data?['enabled'] is bool &&
-          const [
-            'none',
-            'account',
-            'account_and_key',
-          ].contains(data?['authentication'])) {
-        authentication = data!['authentication'] as String;
-        if (data['enabled'] == false) {
-          return status = KikoeruWritebackStatus.disabled;
-        }
-      } else if (const [200, 401, 403, 404].contains(policy.statusCode)) {
-        authentication = 'legacy';
-      } else {
-        return status = KikoeruWritebackStatus.failed;
-      }
-      final probe = await send(http.Request('HEAD', endpoint));
-      if (probe.statusCode == 204 &&
-          probe.headers['x-kikoeru-lyrics-writeback'] == '2') {
-        return status = KikoeruWritebackStatus.allowed;
-      }
-      if (probe.statusCode == 204) {
+      if (shared.statusCode != 200) return status = failure(shared);
+      final policy = _writebackPolicy(shared.body);
+      if (policy == null) return status = KikoeruWritebackStatus.unsupported;
+      final enabled = policy['enabled'];
+      final auth = policy['authentication'];
+      if (enabled is! bool || auth is! String) {
         return status = KikoeruWritebackStatus.unsupported;
       }
-      return status = failure(probe);
+      if (!enabled) return status = KikoeruWritebackStatus.disabled;
+      if (!const {
+        'none',
+        'account',
+        'account_and_key',
+      }.contains(auth)) {
+        return status = KikoeruWritebackStatus.unsupported;
+      }
+      authentication = auth;
+      // 站点未开启用户验证时，任何能访问服务器的客户端都能回写
+      if (authentication == 'none') {
+        return status = KikoeruWritebackStatus.allowed;
+      }
+      return status = await _probe();
     } on Exception {
       return status = KikoeruWritebackStatus.networkError;
     }
   }
 
-  KikoeruWritebackStatus failure(http.Response response) {
-    String? code;
+  Map? _writebackPolicy(String body) {
     try {
-      final data = jsonDecode(response.body);
-      if (data is Map && data['code'] is String) code = data['code'] as String;
+      final decoded = jsonDecode(body);
+      if (decoded is Map) {
+        final shared = decoded['sharedConfig'];
+        if (shared is Map && shared['kikoetaWriteback'] is Map) {
+          return shared['kikoetaWriteback'] as Map;
+        }
+      }
     } on FormatException {
-      /* Legacy responses do not carry a reason. */
+      /* 老服务端可能返回 HTML */
     }
-    // HEAD has no body, so the server also exposes its reason in a header.
-    code ??= response.headers['x-kikoeru-writeback-error'];
+    return null;
+  }
+
+  /// 用不存在的 workId=0 探测权限：服务端先鉴权再查作品，
+  /// 因此 401/403 说明权限不足，其余响应说明鉴权已通过。
+  Future<KikoeruWritebackStatus> _probe() async {
+    final request = http.Request('POST', _uri('/api/media/save-lrc/0'))
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({
+        'writePath': 'probe.kikoeta.lrc',
+        'content': 'probe',
+      });
+    final response = await send(request);
+    if (response.statusCode == 401) {
+      return KikoeruWritebackStatus.loginRequired;
+    }
+    if (response.statusCode == 403) return failure(response);
+    final code = _code(response.body);
+    switch (code) {
+      case 'writeback_disabled':
+        return KikoeruWritebackStatus.disabled;
+      case 'writeback_unconfigured':
+        return KikoeruWritebackStatus.unconfigured;
+      case 'role_forbidden':
+        return KikoeruWritebackStatus.roleForbidden;
+      case 'key_invalid':
+        return credentials().key.isEmpty
+            ? KikoeruWritebackStatus.keyRequired
+            : KikoeruWritebackStatus.keyInvalid;
+      case 'source_unavailable':
+      case 'lyrics_conflict':
+      case 'directory_unwritable':
+        return KikoeruWritebackStatus.allowed;
+    }
+    if (response.statusCode == 200 || response.statusCode == 404) {
+      return KikoeruWritebackStatus.allowed;
+    }
+    if (response.statusCode >= 500) {
+      // 探测请求本身缺少作品行，权限已经通过
+      return KikoeruWritebackStatus.allowed;
+    }
+    return failure(response);
+  }
+
+  String? _code(String body) {
+    try {
+      final data = jsonDecode(body);
+      if (data is Map && data['code'] is String) return data['code'] as String;
+    } on FormatException {
+      /* 老服务端返回纯文本 */
+    }
+    return null;
+  }
+
+  KikoeruWritebackStatus failure(http.Response response) {
+    final code =
+        _code(response.body) ?? response.headers['x-kikoeru-writeback-error'];
     if (response.statusCode == 401) return KikoeruWritebackStatus.loginRequired;
     return switch (code) {
       'writeback_disabled' => KikoeruWritebackStatus.disabled,
@@ -154,10 +204,7 @@ class KikoeruWritebackAccess {
       'lyrics_conflict' => KikoeruWritebackStatus.conflict,
       _ => switch (response.statusCode) {
         403 => KikoeruWritebackStatus.failed,
-        404 =>
-          authentication == 'legacy'
-              ? KikoeruWritebackStatus.unsupported
-              : KikoeruWritebackStatus.disabled,
+        404 => KikoeruWritebackStatus.unsupported,
         409 => KikoeruWritebackStatus.conflict,
         _ => KikoeruWritebackStatus.failed,
       },
