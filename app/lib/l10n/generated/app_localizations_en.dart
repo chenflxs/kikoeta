@@ -3373,6 +3373,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictationTranslationPageConsoleHideKey => 'Hide API Key';
 
   @override
+  String get dictationTranslationPageConsoleEmptyHint =>
+      'Leave empty to use the configuration saved in KT';
+
+  @override
+  String dictationTranslationPageConsolePartialConfig(String model) {
+    return 'To change the base URL or API Key of $model, fill in the base URL, model name, and API Key together';
+  }
+
+  @override
+  String get dictationTranslationPageConsoleIndexNeedsModel =>
+      'Configure the translation model fully before enabling Index compatibility';
+
+  @override
   String workPageResumePlayback(String time) {
     return 'Resume $time';
   }

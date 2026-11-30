@@ -58,6 +58,7 @@ dependencies:
   cookie_jar: ^4.0.9
   flutter_secure_storage: ^10.0.0
   html: ^0.15.6
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_test:

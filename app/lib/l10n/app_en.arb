@@ -948,6 +948,9 @@
   "dictationTranslationPageConsoleSaved": "Console settings saved",
   "dictationTranslationPageConsoleShowKey": "Show API Key",
   "dictationTranslationPageConsoleHideKey": "Hide API Key",
+  "dictationTranslationPageConsoleEmptyHint": "Leave empty to use the configuration saved in KT",
+  "dictationTranslationPageConsolePartialConfig": "To change the base URL or API Key of {model}, fill in the base URL, model name, and API Key together",
+  "dictationTranslationPageConsoleIndexNeedsModel": "Configure the translation model fully before enabling Index compatibility",
   "workPageResumePlayback": "Resume {time}",
   "homePageSortLabelsTotalDuration": "Total length"
 }

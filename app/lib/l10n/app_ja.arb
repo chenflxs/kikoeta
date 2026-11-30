@@ -947,6 +947,9 @@
   "dictationTranslationPageConsoleSaved": "コンソール設定を保存しました",
   "dictationTranslationPageConsoleShowKey": "API Key を表示",
   "dictationTranslationPageConsoleHideKey": "API Key を非表示",
+  "dictationTranslationPageConsoleEmptyHint": "空欄の場合は KT に保存された設定を使用します",
+  "dictationTranslationPageConsolePartialConfig": "{model} の接続先または API Key を変更するには、接続先・モデル名・API Key をすべて入力してください",
+  "dictationTranslationPageConsoleIndexNeedsModel": "Index 互換モードを有効にする前に、翻訳モデルを完全に設定してください",
   "workPageResumePlayback": "続きから再生 {time}",
   "homePageSortLabelsTotalDuration": "合計時間"
 }

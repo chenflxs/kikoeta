@@ -3396,6 +3396,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dictationTranslationPageConsoleHideKey => 'Скрыть API Key';
 
   @override
+  String get dictationTranslationPageConsoleEmptyHint =>
+      'Оставьте поле пустым, чтобы использовать настройки, сохранённые в KT';
+
+  @override
+  String dictationTranslationPageConsolePartialConfig(String model) {
+    return 'Чтобы изменить адрес API или API Key для $model, заполните адрес, имя модели и API Key';
+  }
+
+  @override
+  String get dictationTranslationPageConsoleIndexNeedsModel =>
+      'Перед включением режима совместимости Index полностью настройте модель перевода';
+
+  @override
   String workPageResumePlayback(String time) {
     return 'Продолжить $time';
   }

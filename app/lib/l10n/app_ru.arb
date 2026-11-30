@@ -947,6 +947,9 @@
   "dictationTranslationPageConsoleSaved": "Настройки консоли сохранены",
   "dictationTranslationPageConsoleShowKey": "Показать API Key",
   "dictationTranslationPageConsoleHideKey": "Скрыть API Key",
+  "dictationTranslationPageConsoleEmptyHint": "Оставьте поле пустым, чтобы использовать настройки, сохранённые в KT",
+  "dictationTranslationPageConsolePartialConfig": "Чтобы изменить адрес API или API Key для {model}, заполните адрес, имя модели и API Key",
+  "dictationTranslationPageConsoleIndexNeedsModel": "Перед включением режима совместимости Index полностью настройте модель перевода",
   "workPageResumePlayback": "Продолжить {time}",
   "homePageSortLabelsTotalDuration": "Общая длительность"
 }

@@ -5812,6 +5812,24 @@ abstract class AppLocalizations {
   /// **'隐藏 API Key'**
   String get dictationTranslationPageConsoleHideKey;
 
+  /// No description provided for @dictationTranslationPageConsoleEmptyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空则使用 KT 已保存的配置'**
+  String get dictationTranslationPageConsoleEmptyHint;
+
+  /// No description provided for @dictationTranslationPageConsolePartialConfig.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改{model}的接口地址或 API Key 时，需要同时填写接口地址、模型名称和 API Key'**
+  String dictationTranslationPageConsolePartialConfig(String model);
+
+  /// No description provided for @dictationTranslationPageConsoleIndexNeedsModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用 Index 兼容模式前，请先完整配置翻译模型'**
+  String get dictationTranslationPageConsoleIndexNeedsModel;
+
   /// pages/work_page.dart: 继续上次播放进度
   ///
   /// In zh, this message translates to:

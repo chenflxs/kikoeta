@@ -3170,6 +3170,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dictationTranslationPageConsoleHideKey => '隐藏 API Key';
 
   @override
+  String get dictationTranslationPageConsoleEmptyHint => '留空则使用 KT 已保存的配置';
+
+  @override
+  String dictationTranslationPageConsolePartialConfig(String model) {
+    return '修改$model的接口地址或 API Key 时，需要同时填写接口地址、模型名称和 API Key';
+  }
+
+  @override
+  String get dictationTranslationPageConsoleIndexNeedsModel =>
+      '启用 Index 兼容模式前，请先完整配置翻译模型';
+
+  @override
   String workPageResumePlayback(String time) {
     return '继续播放 $time';
   }
@@ -6348,6 +6360,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get dictationTranslationPageConsoleHideKey => '隱藏 API Key';
+
+  @override
+  String get dictationTranslationPageConsoleEmptyHint => '留空則使用 KT 已儲存的設定';
+
+  @override
+  String dictationTranslationPageConsolePartialConfig(String model) {
+    return '修改$model的介面位址或 API Key 時，需要同時填寫介面位址、模型名稱和 API Key';
+  }
+
+  @override
+  String get dictationTranslationPageConsoleIndexNeedsModel =>
+      '啟用 Index 相容模式前，請先完整設定翻譯模型';
 
   @override
   String workPageResumePlayback(String time) {

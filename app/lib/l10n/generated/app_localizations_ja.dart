@@ -3224,6 +3224,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dictationTranslationPageConsoleHideKey => 'API Key を非表示';
 
   @override
+  String get dictationTranslationPageConsoleEmptyHint =>
+      '空欄の場合は KT に保存された設定を使用します';
+
+  @override
+  String dictationTranslationPageConsolePartialConfig(String model) {
+    return '$model の接続先または API Key を変更するには、接続先・モデル名・API Key をすべて入力してください';
+  }
+
+  @override
+  String get dictationTranslationPageConsoleIndexNeedsModel =>
+      'Index 互換モードを有効にする前に、翻訳モデルを完全に設定してください';
+
+  @override
   String workPageResumePlayback(String time) {
     return '続きから再生 $time';
   }

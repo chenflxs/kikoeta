@@ -947,6 +947,9 @@
   "dictationTranslationPageConsoleSaved": "控制台設定已儲存",
   "dictationTranslationPageConsoleShowKey": "顯示 API Key",
   "dictationTranslationPageConsoleHideKey": "隱藏 API Key",
+  "dictationTranslationPageConsoleEmptyHint": "留空則使用 KT 已儲存的設定",
+  "dictationTranslationPageConsolePartialConfig": "修改{model}的介面位址或 API Key 時，需要同時填寫介面位址、模型名稱和 API Key",
+  "dictationTranslationPageConsoleIndexNeedsModel": "啟用 Index 相容模式前，請先完整設定翻譯模型",
   "workPageResumePlayback": "繼續播放 {time}",
   "homePageSortLabelsTotalDuration": "總時長"
 }
