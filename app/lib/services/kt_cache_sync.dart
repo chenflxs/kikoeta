@@ -122,10 +122,19 @@ class KtCacheSync {
               report.writebackFailed(KikoeruWritebackStatus.sourceUnavailable);
               continue;
             }
-            final index = await metadata.putIfAbsent(
-              '$base|$id',
-              () => loadTracks(base, id).then(_indexTracks),
-            );
+            final trackKey = '$base|$id';
+            final Map<String, List<MediaNode>> index;
+            try {
+              index = await metadata.putIfAbsent(
+                trackKey,
+                () => loadTracks(base, id).then(_indexTracks),
+              );
+            } catch (_) {
+              // 作品不在该站点（或曲目接口失败）时按来源不可用处理，避免误报为保存失败
+              metadata.remove(trackKey);
+              report.writebackFailed(KikoeruWritebackStatus.sourceUnavailable);
+              continue;
+            }
             final matches =
                 index[file.trackPath.replaceAll('\\', '/')] ?? const [];
             if (matches.length != 1) {
