@@ -38,7 +38,7 @@ class KikoeruWritebackCredentials {
 ///
 /// Kikoeru 服务端的回写复用现成的歌词保存接口：
 /// - 能力：`GET /api/config/shared` 的 `sharedConfig.kikoetaWriteback`；
-/// - 写入：`POST /api/media/save-lrc/:workId`，`writePath` 指向 `<音轨>.kikoeta.lrc`。
+/// - 写入：`POST /api/media/save-lrc/:workId`，`writePath` 指向 `kikoeta.lrc/<源文件名>.kikoeta.lrc`。
 class KikoeruWritebackAccess {
   final Uri base;
   final KikoeruWritebackCredentials Function() credentials;
@@ -142,7 +142,7 @@ class KikoeruWritebackAccess {
     final request = http.Request('POST', _uri('/api/media/save-lrc/0'))
       ..headers['Content-Type'] = 'application/json'
       ..body = jsonEncode({
-        'writePath': 'probe.kikoeta.lrc',
+        'writePath': 'kikoeta.lrc/probe.kikoeta.lrc',
         'content': 'probe',
       });
     final response = await send(request);
