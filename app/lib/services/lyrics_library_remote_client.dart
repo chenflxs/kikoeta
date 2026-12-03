@@ -4,6 +4,7 @@ import 'dart:io' show HttpClient;
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import '../l10n/strings.dart';
+import 'lyrics_library_client_id.dart';
 
 const lyricsLibraryApiPath = 'api/lyrics-library/v1';
 
@@ -55,6 +56,10 @@ class RemoteLibraryFile {
 class LyricsLibraryRemoteClient {
   LyricsLibraryRemoteClient._();
 
+  /// Sent on every remote request. Self-hosted servers ignore it; the public
+  /// service uses it for per-installation daily quotas.
+  static const clientIdHeader = 'x-kikoeta-client-id';
+
   static http.Client _newClient() =>
       IOClient(HttpClient()..connectionTimeout = const Duration(seconds: 10));
 
@@ -88,7 +93,8 @@ class LyricsLibraryRemoteClient {
     final activeClient = client ?? _newClient();
     try {
       final request = http.Request('GET', uri)
-        ..headers['accept'] = 'application/json';
+        ..headers['accept'] = 'application/json'
+        ..headers[clientIdHeader] = LyricsLibraryClientId.value;
       final response = await activeClient.send(request).timeout(timeout);
       if (response.statusCode != 200) {
         throw HttpException(

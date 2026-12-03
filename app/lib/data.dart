@@ -376,6 +376,7 @@ class AppState extends ChangeNotifier {
       ..addAll(next);
     notifyListeners();
   }
+
   final List<String> history = [];
   final Map<String, List<PlaylistEntry>> playlists = {};
   final List<Map<String, dynamic>> playHistory = []; // {rj,title,circle,at}
@@ -1345,9 +1346,12 @@ class AppState extends ChangeNotifier {
     if (recommenderUuid != null && recommenderUuid.isNotEmpty) {
       this.recommenderUuid = recommenderUuid;
     } else {
-      this.recommenderUuid = _newRecommenderUuid();
+      this.recommenderUuid = newUuidV4();
       SettingsStore.set('recommender_uuid', this.recommenderUuid);
     }
+    // Create the remote lyrics library identity on first startup so its daily
+    // quota stays stable before the first request.
+    LyricsLibraryClientId.ensure();
     final volume = SettingsStore.get('volume');
     if (volume != null) {
       this.volume = (double.tryParse(volume) ?? 100)
@@ -2573,20 +2577,6 @@ class AppState extends ChangeNotifier {
   void _persistServer() {
     SettingsStore.set('server_custom', customServer ? '1' : '0');
     SettingsStore.set('server_idx', '$customServerIdx');
-  }
-
-  static String _newRecommenderUuid() {
-    final random = Random.secure();
-    String group(int length) {
-      const hex = '0123456789abcdef';
-      return List.generate(
-        length,
-        (_) => hex[random.nextInt(hex.length)],
-      ).join();
-    }
-
-    return '${group(8)}-${group(4)}-4${group(3)}-'
-        '${const ['8', '9', 'a', 'b'][random.nextInt(4)]}${group(3)}-${group(12)}';
   }
 
   void setEngine(String e) {

@@ -61,6 +61,15 @@ class SettingsStore {
 
   /// 清空全部设置（含 token）——「完全重置」用
   static void clearAll() {
+    // 安装级标识不属于用户设置：保留它，避免完全重置后公益歌词库配额被重置。
+    final preserved = <String, String>{};
+    for (final key in const {'lyrics_library_client_id'}) {
+      final value = get(key);
+      if (value != null && value.isNotEmpty) preserved[key] = value;
+    }
     clearAllSettings();
+    for (final entry in preserved.entries) {
+      set(entry.key, entry.value);
+    }
   }
 }
