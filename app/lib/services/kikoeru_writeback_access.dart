@@ -83,7 +83,11 @@ class KikoeruWritebackAccess {
         KikoeruWritebackStatus.unsupported,
         KikoeruWritebackStatus.networkError,
       }.contains(status) &&
-      authentication == 'account_and_key';
+      (authentication == 'account_and_key' || authentication == 'key');
+
+  /// 是否需要站点账号：未开启用户验证的站点只校验回写密钥
+  bool get needsLogin =>
+      authentication == 'account' || authentication == 'account_and_key';
 
   Future<KikoeruWritebackStatus> check() async {
     status = KikoeruWritebackStatus.unknown;
@@ -107,14 +111,16 @@ class KikoeruWritebackAccess {
         'none',
         'account',
         'account_and_key',
+        'key',
       }.contains(auth)) {
         return status = KikoeruWritebackStatus.unsupported;
       }
       authentication = auth;
-      // 站点未开启用户验证时，任何能访问服务器的客户端都能回写
+      // 旧服务在未开启用户验证时会返回 none（不校验任何凭据）
       if (authentication == 'none') {
         return status = KikoeruWritebackStatus.allowed;
       }
+      // key 模式只校验回写密钥，探测请求不携带账号也能通过
       return status = await _probe();
     } on Exception {
       return status = KikoeruWritebackStatus.networkError;

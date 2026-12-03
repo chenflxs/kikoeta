@@ -74,6 +74,7 @@ class _KikoeruWritebackSettingsState extends State<KikoeruWritebackSettings> {
           : await access.check();
       if (login &&
           access != null &&
+          access.needsLogin &&
           !const {
             KikoeruWritebackStatus.disabled,
             KikoeruWritebackStatus.unsupported,
