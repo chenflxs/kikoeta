@@ -1082,7 +1082,10 @@ class _WorkPageState extends State<WorkPage> {
       return;
     }
     final selectedExt = selected == null ? null : _ext(selected.title);
-    final audio = _collectAudio(files)
+    // 只收录传入列表里的同级文件。siblings 还包含同级的子目录，
+    // 递归展开会把 mp3/seなし/ 这类子目录的音频一起入队。
+    final audio = files
+        .where((item) => !item.isDir && _isAudio(item))
         .where((item) => selectedExt == null || _ext(item.title) == selectedExt)
         .toList();
     if (audio.isEmpty) {
