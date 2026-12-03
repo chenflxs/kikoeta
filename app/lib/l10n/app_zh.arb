@@ -2637,6 +2637,10 @@
   "@workPageShowTextViewerTooltip": {
     "description": "pages/work_page.dart: _showTextViewer"
   },
+  "workPageTextViewerShowOriginal": "显示原文",
+  "@workPageTextViewerShowOriginal": {
+    "description": "pages/work_page.dart: _showTextViewer"
+  },
   "workPageBuildText4": "我的评论",
   "@workPageBuildText4": {
     "description": "pages/work_page.dart: build"

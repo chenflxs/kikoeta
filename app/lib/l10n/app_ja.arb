@@ -639,6 +639,7 @@
   "workPageConfirmedText2": "作品を削除",
   "workPageRefreshWorkToast2": "更新に失敗しました",
   "workPageShowTextViewerTooltip": "文字コードを変更",
+  "workPageTextViewerShowOriginal": "原文を表示",
   "workPageBuildText4": "自分のレビュー",
   "workPageAddToPlaylistText": "確認",
   "workPageBuildHintText": "レビューを入力…",

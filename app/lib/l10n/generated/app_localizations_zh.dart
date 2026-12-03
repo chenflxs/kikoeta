@@ -2126,6 +2126,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get workPageShowTextViewerTooltip => '切换编码';
 
   @override
+  String get workPageTextViewerShowOriginal => '显示原文';
+
+  @override
   String get workPageBuildText4 => '我的评论';
 
   @override
@@ -5315,6 +5318,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get workPageShowTextViewerTooltip => '切換編碼';
+
+  @override
+  String get workPageTextViewerShowOriginal => '顯示原文';
 
   @override
   String get workPageBuildText4 => '我的評論';

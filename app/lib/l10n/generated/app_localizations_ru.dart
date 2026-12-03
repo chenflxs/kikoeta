@@ -2267,6 +2267,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get workPageShowTextViewerTooltip => 'Сменить кодировку';
 
   @override
+  String get workPageTextViewerShowOriginal => 'Показать оригинал';
+
+  @override
   String get workPageBuildText4 => 'Мой отзыв';
 
   @override

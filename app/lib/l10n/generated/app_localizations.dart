@@ -3961,6 +3961,12 @@ abstract class AppLocalizations {
   /// **'切换编码'**
   String get workPageShowTextViewerTooltip;
 
+  /// pages/work_page.dart: _showTextViewer
+  ///
+  /// In zh, this message translates to:
+  /// **'显示原文'**
+  String get workPageTextViewerShowOriginal;
+
   /// pages/work_page.dart: build
   ///
   /// In zh, this message translates to:

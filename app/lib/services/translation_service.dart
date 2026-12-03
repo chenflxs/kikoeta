@@ -134,6 +134,68 @@ class TranslationService {
     Error.throwWithStackTrace(lastError, lastStack);
   }
 
+  /// Translate plain text while keeping the original line breaks. Blank lines
+  /// are copied through and identical lines are requested only once.
+  Future<String> translateLines(
+    String text, {
+    bool Function()? isCurrent,
+  }) async {
+    if (text.trim().isEmpty) return text;
+    final sourceLines = text.replaceAll('\r\n', '\n').split('\n');
+    final unique = <String>{
+      for (final line in sourceLines)
+        if (line.trim().isNotEmpty) line,
+    };
+    final pending = unique.toList();
+    final translations = <String, String>{};
+    final maxLines = isAi ? 10 : 1;
+    final maxUnits = isAi ? 1600 : 800;
+
+    Future<void> translateBatch(List<String> batch) async {
+      if (isCurrent?.call() == false) return;
+      final output = await translate(
+        batch.join('\n'),
+        lyrics: true,
+        isCurrent: isCurrent,
+      );
+      if (isCurrent?.call() == false) return;
+      final lines = isAi
+          ? output.replaceAll('\r\n', '\n').trim().split('\n')
+          : [output.replaceAll(RegExp(r'\s*[\r\n]+\s*'), ' ').trim()];
+      if (lines.length != batch.length ||
+          lines.any((line) => line.trim().isEmpty)) {
+        if (batch.length == 1) {
+          throw FormatException(appL10n.workPageTranslateTitlesFormatException);
+        }
+        final middle = batch.length ~/ 2;
+        await translateBatch(batch.sublist(0, middle));
+        await translateBatch(batch.sublist(middle));
+        return;
+      }
+      for (var i = 0; i < batch.length; i++) {
+        translations[batch[i]] = lines[i].trim();
+      }
+    }
+
+    for (var start = 0; start < pending.length;) {
+      var end = start;
+      var units = 0;
+      while (end < pending.length && end - start < maxLines) {
+        final size = pending[end].length + (end == start ? 0 : 1);
+        if (end > start && units + size > maxUnits) break;
+        units += size;
+        end++;
+      }
+      await translateBatch(pending.sublist(start, end));
+      start = end;
+    }
+    if (isCurrent?.call() == false) return '';
+    return [
+      for (final line in sourceLines)
+        line.trim().isEmpty ? line : (translations[line] ?? line),
+    ].join('\n');
+  }
+
   Future<String> _request(
     String provider,
     String text, {

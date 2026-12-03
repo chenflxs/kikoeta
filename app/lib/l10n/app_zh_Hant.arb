@@ -639,6 +639,7 @@
   "workPageConfirmedText2": "刪除作品",
   "workPageRefreshWorkToast2": "重新整理失敗",
   "workPageShowTextViewerTooltip": "切換編碼",
+  "workPageTextViewerShowOriginal": "顯示原文",
   "workPageBuildText4": "我的評論",
   "workPageAddToPlaylistText": "確認新增",
   "workPageBuildHintText": "寫評論…",

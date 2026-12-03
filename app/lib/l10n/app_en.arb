@@ -640,6 +640,7 @@
   "workPageConfirmedText2": "Delete work",
   "workPageRefreshWorkToast2": "Refresh failed",
   "workPageShowTextViewerTooltip": "Change encoding",
+  "workPageTextViewerShowOriginal": "Show original",
   "workPageBuildText4": "My review",
   "workPageAddToPlaylistText": "Confirm",
   "workPageBuildHintText": "Write a review…",

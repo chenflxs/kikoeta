@@ -2157,6 +2157,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get workPageShowTextViewerTooltip => '文字コードを変更';
 
   @override
+  String get workPageTextViewerShowOriginal => '原文を表示';
+
+  @override
   String get workPageBuildText4 => '自分のレビュー';
 
   @override

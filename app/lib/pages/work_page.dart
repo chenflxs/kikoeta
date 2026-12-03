@@ -1414,6 +1414,10 @@ class _WorkPageState extends State<WorkPage> {
       encoding = 'UTF-8';
     }
     if (!mounted) return;
+    String? translated;
+    bool showingTranslation = false;
+    bool translating = false;
+    var translationRequest = 0;
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
@@ -1430,9 +1434,60 @@ class _WorkPageState extends State<WorkPage> {
                   setState(() {
                     encoding = r.encoding;
                     text = r.text;
+                    translationRequest++;
+                    translated = null;
+                    showingTranslation = false;
+                    translating = false;
                   });
                 } catch (e) {
                   _toast(l10n.workPageApplyEncodingToast((e).toString()));
+                }
+              }
+
+              Future<void> toggleTranslation() async {
+                if (translating) return;
+                if (translated != null) {
+                  setState(() => showingTranslation = !showingTranslation);
+                  return;
+                }
+                final translator = TranslationService.fromApp(
+                  app,
+                  onFallback: (fallback) {
+                    if (mounted) {
+                      _toast(
+                        fallback.message(l10n),
+                        duration: const Duration(seconds: 4),
+                      );
+                    }
+                  },
+                );
+                if (translator.configurationError(l10n) case final error?) {
+                  _toast(error);
+                  return;
+                }
+                final request = ++translationRequest;
+                final source = text;
+                setState(() => translating = true);
+                try {
+                  final result = await translator.translateLines(
+                    source,
+                    isCurrent: () =>
+                        ctx2.mounted && request == translationRequest,
+                  );
+                  if (!ctx2.mounted || request != translationRequest) return;
+                  if (result.trim().isEmpty) return;
+                  setState(() {
+                    translated = result;
+                    showingTranslation = true;
+                  });
+                } catch (e) {
+                  if (ctx2.mounted && request == translationRequest) {
+                    _toast(l10n.workPageTranslateTitlesToast3(e.toString()));
+                  }
+                } finally {
+                  if (ctx2.mounted && request == translationRequest) {
+                    setState(() => translating = false);
+                  }
                 }
               }
 
@@ -1454,6 +1509,25 @@ class _WorkPageState extends State<WorkPage> {
                           ),
                         ),
                         const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: showingTranslation
+                              ? l10n.workPageTextViewerShowOriginal
+                              : l10n.translate,
+                          onPressed: translating ? null : toggleTranslation,
+                          icon: translating
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.translate,
+                                  size: 19,
+                                  color: showingTranslation ? p.accent : p.dim,
+                                ),
+                        ),
                         PopupMenuButton<String>(
                           initialValue: encoding,
                           tooltip: l10n.workPageShowTextViewerTooltip,
@@ -1495,7 +1569,7 @@ class _WorkPageState extends State<WorkPage> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.translate,
+                                  Icons.text_fields,
                                   size: 14,
                                   color: p.accent,
                                 ),
@@ -1525,7 +1599,7 @@ class _WorkPageState extends State<WorkPage> {
                     child: SmoothSingleChildScrollView(
                       padding: const EdgeInsets.all(16),
                       child: SelectableText(
-                        text,
+                        showingTranslation ? translated! : text,
                         style: const TextStyle(fontSize: 13, height: 1.6),
                       ),
                     ),

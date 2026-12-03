@@ -2251,6 +2251,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workPageShowTextViewerTooltip => 'Change encoding';
 
   @override
+  String get workPageTextViewerShowOriginal => 'Show original';
+
+  @override
   String get workPageBuildText4 => 'My review';
 
   @override
