@@ -290,6 +290,9 @@ class _WorkPageState extends State<WorkPage> {
   int? _resumeIndex;
   int? _resumeSeconds;
   String? _resumeHash;
+
+  /// 本机续播记录里的曲目标识（音轨 URL 或本地路径），用于不依赖服务端时定位。
+  String? _resumeTrack;
   List<Work> _similarWorks = const [];
   WorksPageBuffer? _similarPages;
   int _similarTotal = 0;
@@ -319,6 +322,7 @@ class _WorkPageState extends State<WorkPage> {
     _pageScroll.addListener(_onPageScroll);
     if (downloadItem == null) _loadTracks();
     _ratingAverage = work.rating;
+    _restoreLocalResume();
     _loadWorkDetails();
     if (!app.isDlsite) _loadSimilarWorks();
   }
@@ -514,6 +518,19 @@ class _WorkPageState extends State<WorkPage> {
     }
   }
 
+  /// one 站与 DLsite 没有服务端播放进度，用本机记录显示续播入口。
+  void _restoreLocalResume() {
+    // 当前正在播放的作品不显示续播，避免与播放器里的实际进度冲突。
+    if (app.currentWork?.rj == work.rj) return;
+    final local = app.localResumeFor(work.rj);
+    if (local == null) return;
+    final seconds = (local['seconds'] as num?)?.toInt() ?? 0;
+    if (seconds <= 0) return;
+    _resumeSeconds = seconds;
+    _resumeIndex = (local['index'] as num?)?.toInt();
+    _resumeTrack = local['track'] as String?;
+  }
+
   Future<void> _loadWorkDetails() async {
     final id = work.apiId;
     if (id == null) return;
@@ -549,16 +566,18 @@ class _WorkPageState extends State<WorkPage> {
           final resume = app.currentWork?.rj == work.rj
               ? null
               : ApiService.workPlaybackState(app, id);
-          _resumeIndex = resume?.index;
-          _resumeSeconds = resume?.seconds;
-          final savedIndex = resume?.index ?? -1;
-          final savedHashes = resume?.hashes;
-          _resumeHash =
-              savedHashes != null &&
-                  savedIndex >= 0 &&
-                  savedIndex < savedHashes.length
-              ? savedHashes[savedIndex]
-              : null;
+          // 自建站有 state 时以服务端为准；没有时保留 initState 里的本机记录。
+          if (resume != null) {
+            final savedIndex = resume.index;
+            final savedHashes = resume.hashes;
+            _resumeIndex = savedIndex;
+            _resumeSeconds = resume.seconds;
+            _resumeTrack = null;
+            _resumeHash =
+                savedIndex >= 0 && savedIndex < savedHashes.length
+                ? savedHashes[savedIndex]
+                : null;
+          }
         });
       }
     } catch (_) {
@@ -1005,8 +1024,8 @@ class _WorkPageState extends State<WorkPage> {
     return h > 0 ? '$h:$mm:$ss' : '$mm:$ss';
   }
 
-  /// 从自建站保存的进度继续播放（网页端与客户端共用同一份 state）。
-  Future<void> _resumeRemotePlayback() async {
+  /// 从保存的进度继续播放：自建站用服务端 state，one 站/DLsite 用本机记录。
+  Future<void> _resumePlayback() async {
     final seconds = _resumeSeconds;
     if (seconds == null || seconds <= 0) return;
     if (app.sfwMode && work.age != Age.all) {
@@ -1028,12 +1047,20 @@ class _WorkPageState extends State<WorkPage> {
     if (audio.isEmpty) return;
     var index = (_resumeIndex ?? 0).clamp(0, audio.length - 1);
     // 优先按保存的曲目标识定位：网页端队列与本地音频列表的排序可能不同，
-    // 直接用下标会恢复到另一首音轨。
+    // 直接用下标会恢复到另一首音轨。自建站用 hash，本机记录用音轨地址。
     final hash = _resumeHash;
+    final track = _resumeTrack;
     if (hash != null) {
       final id = work.apiId;
       for (var i = 0; i < audio.length; i++) {
         if (ApiService.trackHashFromUrl(audio[i].url, id) == hash) {
+          index = i;
+          break;
+        }
+      }
+    } else if (track != null) {
+      for (var i = 0; i < audio.length; i++) {
+        if ((audio[i].url ?? audio[i].path) == track) {
           index = i;
           break;
         }
@@ -2355,29 +2382,6 @@ class _WorkPageState extends State<WorkPage> {
                       ],
                     ),
                     const SizedBox(height: 9),
-                    if (_resumeSeconds case final seconds? when seconds > 0) ...[
-                      OutlinedButton.icon(
-                        onPressed: _resumeRemotePlayback,
-                        icon: Icon(
-                          Icons.play_circle_outline,
-                          size: 17,
-                          color: p.accent,
-                        ),
-                        label: Text(
-                          context.l10n.workPageResumePlayback(_fmtResume(seconds)),
-                          style: TextStyle(fontSize: 13, color: p.accent),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: p.accent,
-                          side: BorderSide(color: p.accent.withValues(alpha: .5)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          minimumSize: const Size.fromHeight(38),
-                        ),
-                      ),
-                      const SizedBox(height: 9),
-                    ],
                     Row(
                       children: [
                         Expanded(
@@ -2386,7 +2390,7 @@ class _WorkPageState extends State<WorkPage> {
                             icon: const Icon(Icons.playlist_add, size: 17),
                             label: Text(
                               context.l10n.workPageBuildText6,
-                              style: TextStyle(fontSize: 13),
+                              style: const TextStyle(fontSize: 13),
                             ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: p.text,
@@ -2404,7 +2408,7 @@ class _WorkPageState extends State<WorkPage> {
                             icon: const Icon(Icons.download_outlined, size: 17),
                             label: Text(
                               context.l10n.workPageBuildText7,
-                              style: TextStyle(fontSize: 13),
+                              style: const TextStyle(fontSize: 13),
                             ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: p.text,
@@ -2417,6 +2421,34 @@ class _WorkPageState extends State<WorkPage> {
                         ),
                       ],
                     ),
+                    // 续播独占第三行，避免与歌单、下载按钮并排后互相挤压。
+                    if (_resumeSeconds case final seconds? when seconds > 0) ...[
+                      const SizedBox(height: 9),
+                      OutlinedButton.icon(
+                        onPressed: _resumePlayback,
+                        icon: Icon(
+                          Icons.play_circle_outline,
+                          size: 17,
+                          color: p.accent,
+                        ),
+                        label: Text(
+                          context.l10n.workPageResumePlayback(
+                            _fmtResume(seconds),
+                          ),
+                          style: TextStyle(fontSize: 13, color: p.accent),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: p.accent,
+                          side: BorderSide(
+                            color: p.accent.withValues(alpha: .5),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          minimumSize: const Size.fromHeight(38),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 14),
                     Wrap(
                       spacing: 7,

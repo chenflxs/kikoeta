@@ -14,9 +14,11 @@ import 'services/dictation_queue.dart';
 import 'l10n/app_language.dart';
 import 'l10n/translation_language.dart';
 import 'l10n/tag_names.dart';
+import 'services/lyrics_library_client_id.dart';
 import 'services/media_title_order.dart';
 import 'services/player_service.dart';
 import 'services/settings_store.dart';
+import 'services/uuid.dart';
 
 enum Age { all, r15, r18 }
 
@@ -336,6 +338,13 @@ class AppState extends ChangeNotifier {
   int trackIdx = 0;
   bool playing = false;
   int resumePosition = 0; // 上次播放位置（秒），重启恢复用（默认暂停）
+
+  /// 本机按作品记录的续播位置：`rj -> {track, index, seconds, at}`。
+  ///
+  /// one 站与 DLsite 没有服务端播放进度接口，用它给作品页提供「继续播放」
+  /// 入口；自建站仍以服务端 state 为准。最多保留 [localResumeLimit] 部作品。
+  final Map<String, Map<String, dynamic>> localResume = {};
+  static const int localResumeLimit = 60;
 
   bool get hasNextTrack => trackIdx >= 0 && trackIdx + 1 < queue.length;
   bool get hasPreviousTrack => trackIdx > 0 && trackIdx < queue.length;
@@ -757,7 +766,62 @@ class AppState extends ChangeNotifier {
     if (!force && (position - _lastPlaybackPositionTick).abs() < 5) return;
     _lastPlaybackPositionTick = position;
     resumePosition = max(0, position);
+    recordLocalResume(position, force: force);
     savePlayPosition();
+  }
+
+  /// 按作品记录本次播放位置，供作品页的本机续播使用。
+  ///
+  /// 播放中每 15 秒最多写一次，暂停、切页等 [force] 场景立即落盘。
+  void recordLocalResume(int position, {bool force = false}) {
+    if (doNotRememberPlaybackProgress) return;
+    final w = currentWork;
+    if (w == null || queue.isEmpty || position <= 0) return;
+    final index = trackIdx.clamp(0, queue.length - 1).toInt();
+    final node = queue[index];
+    final previousSeconds =
+        (localResume[w.rj]?['seconds'] as num?)?.toInt() ?? -1;
+    if (!force && (position - previousSeconds).abs() < 15) return;
+    localResume[w.rj] = {
+      'site': resumeScope,
+      'track': node.url ?? node.path,
+      'index': index,
+      'seconds': position,
+      'at': DateTime.now().millisecondsSinceEpoch,
+    };
+    while (localResume.length > localResumeLimit) {
+      String? oldestKey;
+      var oldestAt = 1 << 62;
+      localResume.forEach((key, value) {
+        final at = (value['at'] as num?)?.toInt() ?? 0;
+        if (at < oldestAt) {
+          oldestAt = at;
+          oldestKey = key;
+        }
+      });
+      if (oldestKey == null) break;
+      localResume.remove(oldestKey);
+    }
+    _saveLocalResume();
+  }
+
+  void _saveLocalResume() =>
+      SettingsStore.set('local_resume', jsonEncode(localResume));
+
+  /// 本机续播的作用域：one 站、DLsite 与不同自建站地址互不共用进度。
+  String get resumeScope {
+    if (isDlsite) return 'dlsite';
+    if (!customServer) return 'one';
+    if (customSites.isEmpty) return 'custom';
+    final index = customServerIdx.clamp(0, customSites.length - 1).toInt();
+    return 'custom:${customSites[index].url}';
+  }
+
+  /// 作品页读取本机续播记录；没有记录或不属于当前站点时返回 null。
+  Map<String, dynamic>? localResumeFor(String rj) {
+    final record = localResume[rj];
+    if (record == null || record['site'] != resumeScope) return null;
+    return record;
   }
 
   void _rememberSavedPlayback(String? stateId) {
@@ -1442,6 +1506,18 @@ class AppState extends ChangeNotifier {
           ..addAll((jsonDecode(ph) as List).cast<Map<String, dynamic>>());
       } catch (_) {}
     }
+    final lr = SettingsStore.get('local_resume');
+    if (lr != null && lr.isNotEmpty) {
+      try {
+        final raw = jsonDecode(lr) as Map<String, dynamic>;
+        localResume.clear();
+        raw.forEach((rj, value) {
+          if (value is Map) {
+            localResume[rj] = Map<String, dynamic>.from(value);
+          }
+        });
+      } catch (_) {}
+    }
     final pl = SettingsStore.get('playlists');
     if (pl != null && pl.isNotEmpty) {
       try {
@@ -1762,6 +1838,11 @@ class AppState extends ChangeNotifier {
     }
     doNotRememberPlaybackProgress = value;
     SettingsStore.set('do_not_remember_playback_progress', value ? '1' : '0');
+    // 不记进度开启时一并清除本机续播记录，避免旧位置继续出现在作品页。
+    if (value && localResume.isNotEmpty) {
+      localResume.clear();
+      _saveLocalResume();
+    }
     // 不记进度开启时也清除结构快照的回退位置，避免旧记录残留进度。
     savePlayState(forceStructure: value);
     notifyListeners();
@@ -2399,6 +2480,7 @@ class AppState extends ChangeNotifier {
     history.clear();
     playlists.clear();
     playHistory.clear();
+    localResume.clear();
     blacklist.clear();
     translated.clear();
     eqOn = true;
