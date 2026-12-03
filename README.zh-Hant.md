@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [繁體中文](README.zh-Hant.md) | [English](README.en.md) | [日本語](README.ja.md) | [Русский](README.ru.md)
 
-> 專為 ASMR 音聲設計的本機聆聽用戶端。支援 asmr.one、DLsite Play 與基於 kikoeru-express 的自架站點，在 Windows 和 Android 上提供瀏覽、播放、歌詞與本機資料管理體驗。
+專為 ASMR 音聲設計的本機聆聽用戶端，支援 **asmr.one**、**DLsite Play** 與基於 **kikoeru-express** 的自架站點，在 Windows 和 Android 上提供瀏覽、播放、同步歌詞、聽寫翻譯聯動與跨裝置資料管理。
 
 [![GitHub release](https://img.shields.io/github/v/release/chenflxs/kikoeta?display_name=tag&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC)](https://github.com/chenflxs/kikoeta/releases) [![License](https://img.shields.io/github/license/chenflxs/kikoeta)](LICENSE) [![Flutter](https://img.shields.io/badge/Flutter-Material%203-02569B?logo=flutter)](https://flutter.dev/) [![Rust](https://img.shields.io/badge/Rust-Core-000000?logo=rust)](https://www.rust-lang.org/) [![下載量](https://img.shields.io/github/downloads/chenflxs/kikoeta/total?label=%E4%B8%8B%E8%BC%89%E9%87%8F)](https://github.com/chenflxs/kikoeta/releases)
 
@@ -10,6 +10,15 @@
 > 本專案為非官方個人專案，僅供學習與個人聆聽使用。伺服器 API 及其可用性可能隨時變動，請遵守相關服務的使用規則。
 
 [下載使用](#下載使用) · [功能](#功能) · [聽寫翻譯](#使用聽寫翻譯) · [遠端歌詞庫](#使用遠端歌詞庫) · [開發說明](#開發說明)
+
+## 核心特色
+
+如果你正在挑選音聲用戶端，Kikoeta 主要圍繞以下幾個場景設計：
+
+- **支援 DLsite Play 直連**：可直接登入正版 DLsite Play 帳號瀏覽、搜尋和播放已購作品，並管理收藏與清單，不需要先手動下載再自架媒體庫。
+- **生肉聽寫翻譯 + 遠端歌詞庫閉環**：除翻譯既有字幕外，還可連接外部 [kikoeta-transl](https://github.com/chenflxs/kikoeta-transl) 服務，從詳細頁一鍵提交無字幕音訊進行聽寫與翻譯並自動入庫（支援優先匹配無效果音音軌，並在聽寫翻譯頁內建 KT 簡易控制台遠端調整設定）；配合 [kikoeta-LLS](https://github.com/chenflxs/kikoeta-LLS) 或用戶端自帶的區域網路歌詞庫廣播，多裝置按需拉取歌詞，無需在手機本機存放大型歌詞包。
+- **面向音聲聽感的播放控制**：內建 10 段等化器、兩級響度增強、聲道翻轉與單聲道合併、跳過歌詞空行、自訂快進／快退步長（5s–60s）、Android 忽略音訊焦點以及弱網斷線自動重連續播。
+- **輕量與跨端同步**：採用 Flutter + Rust 核心，在老舊裝置與可攜式播放器上保持較低資源佔用；收藏、歌單、黑名單、歷史與偏好支援本機備份匯出及 WebDAV 雲端同步。
 
 ## 介面預覽
 
@@ -71,80 +80,77 @@
 
 ### 找到想聽的作品
 
-- 分頁作品列表與搜尋：支援標題、標籤、社團、聲優搜尋，以及熱門、推薦、排序、年齡分級和字幕篩選。
-- 更清爽的瀏覽體驗：支援 SFW 模式、黑名單篩選和搜尋紀錄；複製 RJ 編號後可直接搜尋。
-- 在作品詳細頁可以一次調整作品所屬的多個播放清單。登入 asmr.one 後，還可以新增標籤、為標籤按讚或倒讚。
-- 多伺服器：可在 asmr.one、DLsite Play 與自架 kikoeru-express 站點間切換，支援帳號登入和 HTTP 代理。
+- **多伺服器切換**：支援 asmr.one、DLsite Play 與自架 `kikoeru-express` 站點，支援帳號登入（自架站帳密可選）與 HTTP 網路代理。
+- **瀏覽與篩選**：支援標題、標籤、社團、聲優搜尋與 `$` 進階搜尋聯想（適配桌面鍵盤操作），支援熱門、推薦、隨機排序、年齡分級、字幕篩選及相似作品發現。
+- **減少干擾**：支援 SFW 模式、黑名單篩選、搜尋歷史，以及複製 RJ 編號後直接發起搜尋。
+- **收藏與社群互動**：支援作品評分與標記評論、收藏頁關鍵字搜尋與年齡分級篩選、一次將作品加入多個播放清單（並標識已存在清單）；登入 asmr.one 後支援新增灰色標籤及按讚／倒讚。
 
-### 專為聆聽設計
+### 圍繞聆聽設計
 
-- 曲目樹支援音訊格式偏好、播放佇列、進度記憶，以及圖片、文字、影片等附件的預覽或外部開啟。
-- 播放器提供播放模式、音量、倍速、聲道切換、兩級響度增強、10 段等化器與迷你播放器。播放有歌詞的曲目時，迷你播放器會顯示當前這句歌詞和曲目名稱，暫停時切回曲目名稱和作品名稱。
-- 歌詞支援線上自動比對、手動選擇本機／線上歌詞、時間偏移和簡繁轉換；橫向顯示時可同時查看播放控制與歌詞。
-- 睡眠計時器支援倒數、指定時間與播放完畢；桌面版到時結束程式，行動版停止播放。
+- **曲目與離線播放**：曲目樹支援音訊類型偏好、播放佇列、拖曳排序、斷點續傳下載與播放進度記憶（含已下載作品），並支援圖片、文字、影片等附件預覽或外部開啟。
+- **音訊調校**：提供播放模式、音量、倍速播放（可在設定中開啟入口）、聲道翻轉／合併、兩級響度增強、10 段等化器、自訂快進／快退步長（5s–60s）與弱網斷線自動重連。
+- **迷你播放器與同步歌詞**：播放帶歌詞曲目時，迷你播放器即時顯示目前歌詞與曲目名稱，暫停時切回曲目名稱與作品名稱；歌詞支援線上自動匹配、手動選擇本機／線上歌詞、跳過空行、時間偏移與簡繁轉換，手機橫向可同時檢視播放控制與歌詞。
+- **睡眠計時器**：支援倒數、指定時間與目前曲目播放完畢後停止（桌面版到時結束程式，行動版停止播放）。
 
 ### 本機資料與平台體驗
 
-- 在本機儲存收藏、播放／搜尋紀錄、播放清單、黑名單、翻譯快取與播放進度。
-- 收藏、播放清單、黑名單、紀錄和偏好可以匯出備份，也可以透過 WebDAV 在裝置間同步。下載檔案、歌詞庫和帳號憑證不在備份裡。
-- 作品標題、曲目名稱和既有歌詞都可以翻譯，支援 Google、Microsoft、DeepL、Index-Translate 和 OpenAI 相容服務。選用 Google 或 Microsoft 時，遇到翻譯失敗或漏行，會自動換引擎重試這一批。
-- 支援連接外部 [kikoeta-transl](https://github.com/chenflxs/kikoeta-transl) 服務：從作品詳細頁選擇音訊即可建立聽寫翻譯任務，完成後將產生的 LRC 自動寫入本機歌詞庫。
-- Windows 提供可鎖定、可調整字級與配色的桌面歌詞，長句會橫向捲動，視窗也會記住上次拖放的位置。預設用 `Ctrl+Alt+K` 顯示或隱藏桌面歌詞，也可以在快捷鍵設定裡更改。系統匣可控制播放。
-- Android 提供可拖曳／鎖定的懸浮歌詞、鎖定畫面和通知列媒體控制、音訊焦點、拔除耳機時暫停與電池最佳化設定。
+- **本機儲存與 WebDAV 同步**：本機儲存收藏、播放／搜尋歷史、歌單、黑名單、翻譯快取與播放進度；收藏、歌單、黑名單、歷史與偏好支援匯出備份及 WebDAV 跨裝置同步（下載檔案、歌詞庫與帳號憑證不包含在同步備份內）。
+- **多引擎翻譯與自動兜底**：作品標題、曲目名稱、自架源播放清單與既有歌詞均可翻譯，支援 Google、Microsoft、DeepL、Index-Translate 和 OpenAI 相容服務；使用 Google 或 Microsoft 遇到失敗或漏行時自動切換引擎重試。
+- **Windows 桌面體驗**：提供可鎖定與**點擊穿透**、可調字級／透明度／配色並跟隨系統字型的桌面歌詞（單行模式支援長句橫向捲動，自動記憶視窗位置），預設使用 `Ctrl+Alt+K` 開關桌面歌詞（可自訂快速鍵）；支援系統匣控制與滑鼠右鍵觸發長按操作。
+- **Android 行動體驗**：提供可拖曳、鎖定與**觸控穿透**的懸浮歌詞、鎖定畫面與通知列媒體控制（Jetpack Media3）、音訊焦點管理（支援忽略音訊焦點與其他應用程式混音）、耳機拔出暫停、電池最佳化引導與執行日誌匯出。
 
 ## 支援平台
 
 | 平台 | 狀態 | 發佈檔案 |
-| --- | --- | --- |
-| Windows x64 | 支援 | 安裝程式 |
+| :--- | :--- | :--- |
+| Windows x64 | 支援 | 安裝程式（`.exe`） |
 | Android arm64-v8a | 支援 | APK |
 | Linux / macOS | 規劃中 | - |
-| iOS | 暫無計畫 | 建議使用 [kikoeru-app](https://number17.online/docs/kikoeru-app) |
+| iOS | 暫無計畫 | 建議使用 [kikoeru-app](https://number17.online/docs/kikoeru-app) 或 [KikoFlu](https://github.com/pa-jesusf/KikoFlu) |
 
 ## 快速開始
 
 ### 下載使用
 
-從 [GitHub Releases](https://github.com/chenflxs/kikoeta/releases) 下載對應平台的最新版本。
+前往 [GitHub Releases](https://github.com/chenflxs/kikoeta/releases) 下載對應平台的最新版本：
 
-- Windows：執行安裝程式完成安裝。
-- Android：下載並安裝 `arm64-v8a` APK。
+- **Windows**：執行 `windows-x64-setup.exe` 完成安裝。
+- **Android**：下載並安裝 `arm64-v8a` APK。
 
 ### 使用 DLsite Play
 
-在登入頁面選擇「使用 DLsite Play 登入」，也可以在首頁點選目前的伺服器名稱，選擇「DLsite Play」並按「套用」。登入後可瀏覽、搜尋和播放帳號內的已購作品，也能管理收藏和清單。使用 Cookie 登入的步驟請見 [DLsite Play 登入指引](docs/dlsite%20play%E7%99%BB%E5%BD%95%E6%8C%87%E5%BC%95.md)（簡體中文）。
+在登入頁面選擇「使用 DLsite Play 登入」，也可以在首頁點選目前的伺服器名稱，切換至「DLsite Play」並套用。登入後即可瀏覽、搜尋、播放帳號內的已購作品，並管理收藏與清單。使用 Cookie 登入的詳細步驟請見 [DLsite Play 登入指引](docs/dlsite%20play%E7%99%BB%E5%BD%95%E6%8C%87%E5%BC%95.md)（簡體中文）。
 
 ### 翻譯現有歌詞
 
-在「設定 → 語言與翻譯」選擇翻譯引擎、來源語言和目標語言。目標語言可選俄語，也能透過「自訂語言」輸入 `fr`、`pt-BR` 等所選引擎支援的語言代碼。
+在「設定 → 語言與翻譯」中選擇翻譯引擎、來源語言（可選）和目標語言，也支援透過「自訂語言」輸入所選引擎支援的語言代碼（如 `fr`、`pt-BR` 等）。
 
-播放時開啟「歌詞設定 → 翻譯歌詞」。目前曲目的歌詞會分批翻譯，可查看進度或取消。完成後，譯文會以 LRC 儲存至歌詞庫的 `RJ編號-目標語言/` 目錄（例如 `RJ123-en/` 或 `RJ123-zh-CN/`），保留原本的時間軸和曲目子目錄。原始歌詞檔案會保留。可在歌詞庫用 **TL** 篩選譯文。
+播放時開啟「歌詞設定 → 翻譯歌詞」，目前曲目歌詞將分批翻譯並顯示進度。完成後譯文以 LRC 格式儲存到歌詞庫的 `RJ編號-目標語言/` 目錄（例如 `RJ123-zh-CN/`），保留原時間軸、曲目子目錄與原歌詞檔案，在歌詞庫中可透過 **TL** 標記篩選譯文。
 
 ### 使用聽寫翻譯
 
-聽寫翻譯依賴獨立的 [kikoeta-transl](https://github.com/chenflxs/kikoeta-transl) 服務；該服務**不隨 Kikoeta 提供**，請自行下載、部署並啟動。Kikoeta 負責提交曲目、顯示進度，並將產生的 LRC 儲存到歌詞庫。
+聽寫翻譯依賴獨立的 [kikoeta-transl](https://github.com/chenflxs/kikoeta-transl) 服務（需另行下載、部署並啟動），Kikoeta 負責提交任務、顯示進度，並將產生的 LRC 自動寫入本機歌詞庫：
 
-1. 在 Windows 上下載並啟動 `kikoeta-transl`，然後在「更多 → 聽寫翻譯」中選擇「本機連線」（預設位址為 `127.0.0.1:2370`）；也可填入已部署服務的 `IP／網域:連接埠`。
-2. 在 Android 上請選擇網路連線，並確保裝置能存取該服務。
-3. 開啟作品詳細頁，勾選要處理的音訊，在右上角「更多」中選擇「聽寫翻譯」，測試連線後開始任務。想處理整部作品時，可以不勾選，讓 Kikoeta 按[聽寫媒體匹配規則](docs/听写媒体匹配规则.md)選曲。
-
-服務連線資訊會儲存在本機。任務完成後，回到作品的歌詞選擇器即可使用自動匯入的歌詞。支援歌詞寫回的自架站點還可以把歌詞存回原曲目旁邊。寫回失敗時可以單獨重試，不用重新聽寫。
+1. 在 Windows 上啟動 `kikoeta-transl` 後，在「更多 → 聽寫翻譯」中選擇「本機連線」（預設 `127.0.0.1:2370`），或填入遠端服務的 `IP／網域:連接埠`；Android 端請選擇網路連線並確保區域網路／網路可達。
+2. 聽寫翻譯頁內建 **KT 簡易控制台**，連線後可直接在用戶端內調整 `kikoeta-transl` 的常用設定，無需反覆切回服務端修改。
+3. 在作品詳細頁勾選要處理的音訊（支援全選／反選／滑動選取），點擊右上角「更多 → 聽寫翻譯」，測試連線後即可加入佇列；不勾選時將按[智慧媒體匹配規則](docs/听写媒体匹配规则.md)自動選曲（優先匹配無效果音版本）。
+4. 任務完成後回到歌詞選擇器即可使用自動匯入的歌詞；對接支援歌詞寫回的自架站時可將歌詞存回原曲目旁，寫回失敗可單獨重試而無需重新聽寫。
 
 ### 使用遠端歌詞庫
 
-想將歌詞放在電腦或伺服器上統一管理，可以使用 [kikoeta-LLS](https://github.com/chenflxs/kikoeta-LLS)。它是獨立的遠端歌詞庫，支援網頁管理、歌詞檔案／ZIP 匯入，也能接收 kikoeta-transl 產生的歌詞。
+如需在電腦或伺服器上集中管理歌詞，可部署獨立的 [kikoeta-LLS](https://github.com/chenflxs/kikoeta-LLS) 遠端歌詞庫（支援網頁管理、歌詞檔案／ZIP 匯入，以及接收 `kikoeta-transl` 自動上傳）。管理、讀取與上傳均統一透過 **`2377` 連接埠**提供服務：
 
-1. 下載並啟動 `kikoeta-LLS`，在瀏覽器開啟 `http://伺服器位址:2376` 管理歌詞；安裝和部署方法請見它的 [README](https://github.com/chenflxs/kikoeta-LLS#readme)。
-2. 在 Kikoeta 的「歌詞庫 → 匯入 → 遠端庫」中填入 `http://伺服器位址:2377`。同一台電腦可使用 `127.0.0.1`，手機連線時填入電腦的區域網路 IP。
-3. 匯入後會先同步作品索引，播放比對時再下載歌詞。若要讓 Transl 自動上傳，請在 Transl 的「輸出」頁設定 LLS 的 `2378` 連接埠和上傳憑證。
+1. 啟動 `kikoeta-LLS` 後，在瀏覽器存取 `http://伺服器位址:2377` 管理歌詞；安裝與部署方法請見它的 [README](https://github.com/chenflxs/kikoeta-LLS#readme)。
+2. 在 Kikoeta 的「歌詞庫 → 匯入 → 遠端庫」中填入 `http://伺服器位址:2377`（本機填 `127.0.0.1`，手機填電腦區域網路 IP）；匯入後先同步作品索引，播放匹配時再按需下載歌詞。
+3. 如需 `kikoeta-transl` 自動上傳，在 Transl 的「輸出」頁設定 `http://伺服器位址:2377` 與上傳憑證即可。
 
-三個連接埠分別為：**2376 管理、2377 讀取、2378 上傳**。也可以直接開啟 Kikoeta 內建的歌詞庫廣播，供其他裝置使用。介面細節請見 [網路介面](docs/%E7%BD%91%E7%BB%9C%E6%8E%A5%E5%8F%A3.md)（簡體中文）。
+舊版管理位址 `2376` 與上傳位址 `2378` 仍會轉發到 `2377`。如果不部署獨立服務，也可直接在「設定 → 歌詞與桌面歌詞」中開啟 Kikoeta 自帶的**歌詞庫廣播**（`2377` 連接埠）供區域網路內其他裝置連線。介面細節請見 [網路介面](docs/%E7%BD%91%E7%BB%9C%E6%8E%A5%E5%8F%A3.md)（簡體中文）。
 
 ## 開發說明
 
 ### 從原始碼執行
 
-環境需求：Flutter stable、Rust stable；建置 Android 還需 Android SDK，建置 Windows 還需 Flutter 官方要求的 Visual Studio C++ 桌面開發工具鏈。
+環境需求：Flutter stable、Rust stable；建置 Android 需 Android SDK，建置 Windows 需 Visual Studio C++ 桌面開發工具鏈。
 
 ```bash
 cd app
@@ -174,44 +180,49 @@ flutter build apk --release --split-per-abi \
 ### 技術架構
 
 | 模組 | 方案 |
-| --- | --- |
+| :--- | :--- |
 | UI | Flutter + Material 3 |
-| 核心邏輯 | Rust + flutter_rust_bridge v2 |
-| 音訊 | media_kit（基於 libmpv） |
-| 本機儲存 | SQLite（rusqlite） |
+| 核心邏輯 | Rust + `flutter_rust_bridge` v2 |
+| 音訊播放 | `media_kit`（基於 libmpv） |
+| 本機儲存 | SQLite（`rusqlite`） |
 | Android 媒體控制 | Jetpack Media3 前景服務 |
+
+**為什麼用 Rust**：倒不是為了 Rust 而 Rust，主要出於兩個現實需求：一是核心邏輯寫一份給雙端共用，省得 Windows 和 Android 各維護一套；二是不少人的主力聽音聲裝置還是帶 3.5mm 孔的老手機或可攜式播放器，規格不高，Rust 做底層解析和儲存開銷夠小，老機器也跑得動。
 
 ### 專案結構
 
 ```text
 kikoeta/
-├── app/                    Flutter 應用程式與 Rust 核心
-│   ├── lib/                頁面、服務與狀態管理
-│   ├── rust/               API、翻譯、文字處理、代理與 SQLite 儲存
-│   ├── android/            Android 原生媒體控制與懸浮歌詞
-│   └── windows/            Windows 桌面外殼
-├── docs/                   文件與介面截圖
-└── README*.md              各語言版本的專案說明
+├── app/            # Flutter 應用程式與 Rust 核心
+│   ├── lib/        # 頁面、服務與狀態管理
+│   ├── rust/       # API、翻譯、文字處理、代理與 SQLite 儲存
+│   ├── android/    # Android 原生媒體控制與懸浮歌詞
+│   └── windows/    # Windows 桌面外殼
+├── docs/           # 文件與介面截圖
+└── README*.md      # 各語言版本的專案說明
 ```
 
 詳細原始碼位置請見 [檔案功能索引](docs/文件功能索引.md)（簡體中文）。
 
 ## 開發計畫
 
+- [x] 基於 `kikoeta-transl` 的聽寫翻譯佇列、智慧媒體匹配與 KT 簡易控制台
+- [x] 獨立遠端歌詞庫（`kikoeta-LLS`，單一連接埠 2377）與用戶端歌詞庫廣播
+- [x] 本機資料備份與 WebDAV 雲端同步
+- [x] 作品下載與斷點續傳
+- [x] DLsite Play 登入與已購作品收聽
+- [ ] 自架站（`kikoeru-express`）翻譯歌詞寫回正式上線
 - [ ] Linux 與 macOS 用戶端
-- [x] 基於 [kikoeta-transl](https://github.com/chenflxs/kikoeta-transl) 的聽寫翻譯與歌詞庫匯入
-- [x] 音聲下載功能 ~~（*短期內無計畫*）~~
-- [ ] ...
 
 ## 致謝
 
-- 本專案參考了 [Kikoeru](https://github.com/loli-ball/KikoeruRelease) 的設計與實作。
+- 參考了 [Kikoeru](https://github.com/kikoeru-project) 的設計與實作。
 - 感謝 [asmr.one](https://asmr.one) 長期提供音聲作品的線上聆聽與下載服務。
-- 感謝 [kikoeru-express](https://github.com/Number178/kikoeru-express) 及維護者，為自架串流媒體生態提供開放後端。
+- 感謝 [kikoeru-express](https://github.com/Number178/kikoeru-express) 及社群維護者，為自架串流媒體生態提供開放後端。
 
 ## 其他
 
-本專案處於早期測試階段；如需更穩定的跨平台用戶端，可參考 [KikoFlu](https://github.com/pa-jesusf/KikoFlu)。
+本專案目前處於 `0.x.x` 活躍迭代與打磨階段。如果你需要 iOS / macOS / Linux 全平台支援，或更看重成熟穩定的開箱即用體驗，也可以了解社群專案 [KikoFlu](https://github.com/pa-jesusf/KikoFlu)。
 
 ## Star History
 

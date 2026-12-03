@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [繁體中文](README.zh-Hant.md) | [English](README.en.md) | [日本語](README.ja.md) | [Русский](README.ru.md)
 
-> An ASMR listening client. Browse and play works from asmr.one, DLsite Play, and self-hosted kikoeru-express servers on Windows and Android, with lyrics and local library management.
+A local listening client for ASMR audio works, supporting **asmr.one**, **DLsite Play**, and self-hosted sites based on **kikoeru-express**. It brings browsing, playback, synchronized lyrics, transcription and translation integration, and cross-device data management to Windows and Android.
 
 [![GitHub release](https://img.shields.io/github/v/release/chenflxs/kikoeta?display_name=tag&label=Latest%20release)](https://github.com/chenflxs/kikoeta/releases) [![License](https://img.shields.io/github/license/chenflxs/kikoeta)](LICENSE) [![Flutter](https://img.shields.io/badge/Flutter-Material%203-02569B?logo=flutter)](https://flutter.dev/) [![Rust](https://img.shields.io/badge/Rust-Core-000000?logo=rust)](https://www.rust-lang.org/) [![Downloads](https://img.shields.io/github/downloads/chenflxs/kikoeta/total?label=Downloads)](https://github.com/chenflxs/kikoeta/releases)
 
@@ -10,6 +10,15 @@
 > This is an unofficial personal project for learning and personal listening. Server APIs and their availability may change at any time. Please follow the rules of the services you use.
 
 [Download](#download) · [Features](#features) · [Transcription and translation](#transcription-and-translation) · [Remote lyrics library](#remote-lyrics-library) · [Development](#development)
+
+## Highlights
+
+If you are choosing an ASMR client, Kikoeta is designed around these scenarios:
+
+- **Direct DLsite Play support**: sign in with a licensed DLsite Play account to browse, search, and play purchased works, and manage favorites and lists — no need to download everything first and build a local library.
+- **Transcription and translation for unsubtitled audio, plus a remote lyrics loop**: beyond translating existing subtitles, connect an external [kikoeta-transl](https://github.com/chenflxs/kikoeta-transl) service to submit unsubtitled audio for transcription and translation from the work page and import the result automatically (with priority matching for tracks without sound effects, and a simple KT console built into the transcription page for remote configuration); with [kikoeta-LLS](https://github.com/chenflxs/kikoeta-LLS) or the client's built-in LAN lyrics library broadcast, multiple devices fetch lyrics on demand without storing large lyric packs on the phone.
+- **Playback controls tuned for ASMR**: a 10-band equalizer, two levels of loudness boost, channel swap and mono merge, skipping blank lyric lines, custom seek steps (5s–60s), an Android option to ignore audio focus, and automatic reconnect and resume on weak networks.
+- **Lightweight and cross-device sync**: built on Flutter + a Rust core, keeping resource usage low on older devices and portable players; favorites, playlists, blacklists, history, and preferences support local backup export and WebDAV sync.
 
 ## Screenshots
 
@@ -71,74 +80,71 @@
 
 ### Find something to listen to
 
-- Paginated browsing and search by title, tag, circle, or voice actor, with popular and recommended works, sorting, age ratings, and subtitle filters.
-- SFW mode, blacklist filtering, and search history. Copy an RJ ID to search for it directly.
-- On a work’s detail page, you can change its membership in multiple playlists at once. After signing in to asmr.one, you can also add tags and vote tags up or down.
-- Switch between asmr.one, DLsite Play, and self-hosted kikoeru-express servers, with account sign-in and HTTP proxy support.
+- **Multiple servers**: asmr.one, DLsite Play, and self-hosted `kikoeru-express` sites, with account sign-in (credentials optional for self-hosted servers) and HTTP proxy support.
+- **Browsing and filtering**: search by title, tag, circle, or voice actor, plus `$` advanced search suggestions (designed for desktop keyboards), popular, recommended, and random sorting, age ratings, subtitle filters, and similar-work discovery.
+- **Less noise**: SFW mode, blacklist filtering, search history, and starting a search directly after copying an RJ ID.
+- **Favorites and community**: rate works and flag comments, search favorites by keyword and filter by age rating, add a work to multiple playlists at once (with existing playlists marked); after signing in to asmr.one, add grey tags and vote tags up or down.
 
 ### Built for listening
 
-- Track trees with audio format preferences, playback queues, saved progress, and attachment previews or external opening for images, text, and video.
-- Playback modes, volume control, playback speed, channel selection, two levels of loudness boost, a 10-band equalizer, and a mini player. When a track has lyrics, the mini player shows the current line and track title during playback. Pause to see the track and work titles again.
-- Automatic online lyrics matching, manual selection of local or online lyrics, timing offsets, and Simplified/Traditional Chinese conversion. Landscape mode can show playback controls and lyrics together.
-- Sleep timers with a countdown, a scheduled time, or an end-of-playback option. The desktop app exits when the timer finishes; the mobile app stops playback.
+- **Tracks and offline playback**: track trees with audio type preferences, playback queue, drag reordering, resumable downloads, and playback progress memory (including downloaded works), plus preview or external opening for images, text, video, and other attachments.
+- **Audio tuning**: playback modes, volume, playback speed (the entry can be enabled in settings), channel swap/merge, two levels of loudness boost, a 10-band equalizer, custom seek steps (5s–60s), and automatic reconnect on weak networks.
+- **Mini player and synchronized lyrics**: with a track that has lyrics, the mini player shows the current line and track title in real time, and switches back to the track and work titles when paused; lyrics support automatic online matching, manual selection of local or online lyrics, skipping blank lines, timing offset, and Simplified/Traditional Chinese conversion; phone landscape mode shows playback controls and lyrics together.
+- **Sleep timer**: countdown, a specific time, or stop after the current track finishes (the desktop app exits when it fires; the mobile app stops playback).
 
-### Local data and platform features
+### Local data and platform experience
 
-- Store favorites, playback and search history, playlists, blacklists, translation caches, and playback progress locally.
-- Export favorites, playlists, blacklists, history, and preferences as a backup, or sync them between devices through WebDAV. Downloads, the lyrics library, and account credentials are excluded from backups.
-- Translate work titles, track names, and existing lyrics using Google, Microsoft, DeepL, Index-Translate, or an OpenAI-compatible service. When Google or Microsoft fails or omits lines, the app automatically retries that batch with another engine.
-- Connect to an external [kikoeta-transl](https://github.com/chenflxs/kikoeta-transl) service. Select audio on a work's detail page to create transcription and translation tasks; completed LRC files are automatically imported into the local lyrics library.
-- Windows: desktop lyrics with locking, adjustable font size and colors, horizontal scrolling for long lines, and a remembered position after dragging. Show or hide them with `Ctrl+Alt+K` by default, or change the shortcut in settings. System tray controls are also available.
-- Android: draggable and lockable floating lyrics, lock-screen and notification media controls, audio focus handling, pause on headphone disconnect, and battery optimization settings.
+- **Local storage and WebDAV sync**: keep favorites, playback and search history, playlists, blacklists, translation caches, and playback progress locally; export favorites, playlists, blacklists, history, and preferences as a backup, or sync them across devices via WebDAV (downloads, the lyrics library, and account credentials are not included in synced backups).
+- **Multi-engine translation with automatic fallback**: translate work titles, track names, self-hosted playlist names, and existing lyrics with Google, Microsoft, DeepL, Index-Translate, and OpenAI-compatible services; when Google or Microsoft fails or misses lines, the app automatically retries with another engine.
+- **Windows desktop experience**: desktop lyrics that can be locked and made **click-through**, with adjustable font size, opacity, and colors plus system font following (single-line mode scrolls long lines horizontally and remembers the window position); `Ctrl+Alt+K` toggles desktop lyrics by default (the shortcut is customizable); system tray controls and right-click-to-long-press are supported.
+- **Android experience**: draggable, lockable, and **touch-through** floating lyrics, lock-screen and notification media controls (Jetpack Media3), audio focus management (including ignoring audio focus to mix with other apps), pause on headphone unplug, battery optimization guidance, and log export.
 
 ## Supported platforms
 
 | Platform | Status | Release artifact |
-| --- | --- | --- |
-| Windows x64 | Supported | Installer |
+| :--- | :--- | :--- |
+| Windows x64 | Supported | Installer (`.exe`) |
 | Android arm64-v8a | Supported | APK |
 | Linux / macOS | Planned | - |
-| iOS | Not planned | Consider [kikoeru-app](https://number17.online/docs/kikoeru-app) |
+| iOS | Not planned | Consider [kikoeru-app](https://number17.online/docs/kikoeru-app) or [KikoFlu](https://github.com/pa-jesusf/KikoFlu) |
 
 ## Quick start
 
 ### Download
 
-Download the latest version for your platform from [GitHub Releases](https://github.com/chenflxs/kikoeta/releases).
+Get the latest version for your platform from [GitHub Releases](https://github.com/chenflxs/kikoeta/releases):
 
-- Windows: run the installer.
-- Android: download and install the `arm64-v8a` APK.
+- **Windows**: run `windows-x64-setup.exe` to install.
+- **Android**: download and install the `arm64-v8a` APK.
 
 ### DLsite Play
 
-Choose **Sign in with DLsite Play** on the sign-in screen, or select **DLsite Play** from the server picker on the home screen and choose **Apply**. Once signed in, you can browse, search, and play purchased works and manage favorites and lists. For Cookie sign-in, see the [DLsite Play sign-in guide](docs/dlsite%20play%E7%99%BB%E5%BD%95%E6%8C%87%E5%BC%95.md) (Simplified Chinese).
+Choose **Sign in with DLsite Play** on the sign-in screen, or click the current server name on the home screen, switch to **DLsite Play**, and apply. Once signed in, you can browse, search, and play purchased works and manage favorites and lists. For Cookie sign-in steps, see the [DLsite Play sign-in guide](docs/dlsite%20play%E7%99%BB%E5%BD%95%E6%8C%87%E5%BC%95.md) (Simplified Chinese).
 
 ### Translate existing lyrics
 
-Under **Settings → Language and translation**, choose a translation engine, source language, and target language. You can select Russian or use **Custom language** to enter a code your engine supports, such as `fr` or `pt-BR`.
+Under **Settings → Language and translation**, choose a translation engine, source language (optional), and target language. You can also use **Custom language** to enter a code supported by the chosen engine (such as `fr` or `pt-BR`).
 
-During playback, open **Lyrics settings → Translate lyrics**. You can follow progress or cancel while the current track's lyrics are translated in batches. The app saves the translation as LRC under `RJ ID-target language/` in the lyrics library (for example, `RJ123-en/` or `RJ123-zh-CN/`), retaining the original timing and track subfolders. The source file stays in place. Use the **TL** filter to find translations in the lyrics library.
+During playback, open **Lyrics settings → Translate lyrics**. The current track's lyrics are translated in batches with progress shown. Completed translations are saved as LRC under `RJ ID-target language/` in the lyrics library (for example `RJ123-zh-CN/`), keeping the original timing, track subfolders, and original lyrics file; filter translations with the **TL** mark in the lyrics library.
 
 ### Transcription and translation
 
-This feature requires the separate [kikoeta-transl](https://github.com/chenflxs/kikoeta-transl) service, which is **not bundled with Kikoeta**. Download, deploy, and start it yourself. Kikoeta submits tracks, displays task progress, and saves the generated LRC files to the lyrics library.
+Transcription and translation relies on the separate [kikoeta-transl](https://github.com/chenflxs/kikoeta-transl) service (download, deploy, and start it separately). Kikoeta submits tasks, shows progress, and writes the generated LRC into the local lyrics library automatically:
 
-1. Download and start `kikoeta-transl` on Windows, then select the local connection option under **More → Transcription and translation** (default address: `127.0.0.1:2370`). You can also enter the `IP/domain:port` of a deployed service.
-2. On Android, select a network connection and make sure the device can reach the service.
-3. Open a work's detail page, select the audio to process, and choose **Transcription and translation** from the menu in the upper-right corner. Test the connection, then start the task. To process an entire work, leave the selection empty and let Kikoeta select tracks using the [transcription media matching rules](docs/听写媒体匹配规则.md) (Simplified Chinese).
-
-Connection settings are saved locally. Once the task is complete, open the work's lyrics selector to use the automatically imported lyrics. Self-hosted servers that support lyrics writeback can also save the lyrics alongside the original tracks. Failed writebacks can be retried separately without repeating transcription.
+1. Start `kikoeta-transl` on Windows, then choose **Local connection** under **More → Transcription and translation** (default `127.0.0.1:2370`), or enter the `IP/domain:port` of a remote service. On Android, choose a network connection and make sure the LAN/network can reach it.
+2. The transcription page includes a simple **KT console**; once connected, adjust common `kikoeta-transl` settings right in the client without switching back to the service.
+3. On a work's detail page, select the audio to process (select all/invert/slide-select), then choose **More → Transcription and translation** in the upper-right corner, test the connection, and add the task to the queue; with nothing selected, Kikoeta picks tracks using the [transcription media matching rules](docs/听写媒体匹配规则.md) (preferring versions without sound effects).
+4. When a task finishes, open the lyrics selector to use the automatically imported lyrics; on self-hosted sites that support lyrics writeback, save lyrics next to the original track, and retry a failed writeback separately without repeating transcription.
 
 ### Remote lyrics library
 
-Use [kikoeta-LLS](https://github.com/chenflxs/kikoeta-LLS) to manage lyrics centrally on a computer or server. It is a separate remote lyrics library with a web interface, lyrics file / ZIP import, and support for receiving lyrics generated by kikoeta-transl.
+To manage lyrics centrally on a computer or server, deploy the separate [kikoeta-LLS](https://github.com/chenflxs/kikoeta-LLS) remote lyrics library (web management, lyrics file / ZIP import, and receiving automatic uploads from `kikoeta-transl`). Management, reading, and upload all use port **`2377`**:
 
-1. Download and start `kikoeta-LLS`, then open `http://server-address:2376` in a browser to manage lyrics. See its [README](https://github.com/chenflxs/kikoeta-LLS#readme) for installation and deployment instructions.
-2. In Kikoeta, go to **Lyrics library → Import → Remote library** and enter `http://server-address:2377`. Use `127.0.0.1` on the same computer, or the computer's LAN IP when connecting from a phone.
-3. Importing first synchronizes the work index; lyrics are downloaded when matched during playback. To upload automatically from Transl, configure the LLS address on port `2378` and upload credentials on Transl's **Output** page.
+1. Start `kikoeta-LLS`, then open `http://server-address:2377` in a browser to manage lyrics; see its [README](https://github.com/chenflxs/kikoeta-LLS#readme) for installation and deployment.
+2. In Kikoeta, go to **Lyrics library → Import → Remote library** and enter `http://server-address:2377` (use `127.0.0.1` on the same machine, or the computer's LAN IP from a phone); after importing, synchronize the work index first, and lyrics are downloaded on demand when matched during playback.
+3. To let `kikoeta-transl` upload automatically, configure `http://server-address:2377` and upload credentials on Transl's **Output** page.
 
-The three ports are **2376 for management, 2377 for reading, and 2378 for uploads**. You can also enable Kikoeta's built-in lyrics library broadcast to share lyrics with other devices. See [Network interfaces](docs/%E7%BD%91%E7%BB%9C%E6%8E%A5%E5%8F%A3.md) (Chinese) for API details.
+The legacy management address `2376` and upload address `2378` still forward to `2377`. If you prefer not to deploy a separate service, enable Kikoeta's built-in **lyrics library broadcast** (port `2377`) under **Settings → Lyrics and desktop lyrics** for other devices on the LAN. See [Network interfaces](docs/%E7%BD%91%E7%BB%9C%E6%8E%A5%E5%8F%A3.md) for API details (Simplified Chinese).
 
 ## Development
 
@@ -174,44 +180,49 @@ flutter build apk --release --split-per-abi \
 ### Technology stack
 
 | Component | Technology |
-| --- | --- |
+| :--- | :--- |
 | UI | Flutter + Material 3 |
-| Core logic | Rust + flutter_rust_bridge v2 |
-| Audio | media_kit (based on libmpv) |
-| Local storage | SQLite (rusqlite) |
+| Core logic | Rust + `flutter_rust_bridge` v2 |
+| Audio playback | `media_kit` (based on libmpv) |
+| Local storage | SQLite (`rusqlite`) |
 | Android media controls | Jetpack Media3 foreground service |
+
+**Why Rust**: Not for Rust's own sake. There are two practical reasons. First, one shared core for both platforms, so Windows and Android don't each maintain their own version. Second, many people still listen on old phones with a 3.5 mm jack or on portable players with modest specs, and Rust keeps low-level parsing and storage cheap enough to run on that hardware.
 
 ### Project structure
 
 ```text
 kikoeta/
-├── app/                    Flutter application and Rust core
-│   ├── lib/                Pages, services, and state management
-│   ├── rust/               APIs, translation, text processing, proxy, and SQLite storage
-│   ├── android/            Native Android media controls and floating lyrics
-│   └── windows/            Windows desktop shell
-├── docs/                   Documentation and screenshots
-└── README*.md              Project READMEs in each language
+├── app/            # Flutter application and Rust core
+│   ├── lib/        # Pages, services, and state management
+│   ├── rust/       # APIs, translation, text processing, proxy, and SQLite storage
+│   ├── android/    # Native Android media controls and floating lyrics
+│   └── windows/    # Windows desktop shell
+├── docs/           # Documentation and screenshots
+└── README*.md      # Project READMEs in each language
 ```
 
 See the [Source file index](docs/文件功能索引.md) (Chinese) for a detailed guide to the codebase.
 
 ## Roadmap
 
+- [x] Transcription and translation queue, smart media matching, and the simple KT console based on `kikoeta-transl`
+- [x] Standalone remote lyrics library (`kikoeta-LLS`, single port 2377) and client lyrics library broadcast
+- [x] Local data backup and WebDAV cloud sync
+- [x] Work downloads and resumable transfers
+- [x] DLsite Play sign-in and listening to purchased works
+- [ ] Official release of translation lyrics writeback for self-hosted `kikoeru-express` sites
 - [ ] Linux and macOS clients
-- [x] Transcription, translation, and lyrics library import using [kikoeta-transl](https://github.com/chenflxs/kikoeta-transl)
-- [x] Audio downloads ~~( *not planned in the short term* )~~
-- [ ] ...
 
 ## Acknowledgments
 
-- This project draws on the design and implementation of [Kikoeru](https://github.com/loli-ball/KikoeruRelease).
+- Inspired by the design and implementation of [Kikoeru](https://github.com/kikoeru-project).
 - Thanks to [asmr.one](https://asmr.one) for providing online listening and downloads for ASMR works.
 - Thanks to [kikoeru-express](https://github.com/Number178/kikoeru-express) and its maintainers for providing an open backend for self-hosted streaming.
 
-## Other clients
+## Other
 
-This project is in early testing. For a more stable cross-platform client, take a look at [KikoFlu](https://github.com/pa-jesusf/KikoFlu).
+The project is currently in an active `0.x.x` iteration and polish phase. If you need iOS / macOS / Linux support across the board, or prefer a mature, stable out-of-the-box experience, you may also want to look at the community project [KikoFlu](https://github.com/pa-jesusf/KikoFlu).
 
 ## Star History
 
