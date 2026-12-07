@@ -13,8 +13,37 @@ class SleepTimer {
   SleepTimer._();
 
   static bool _fired = false;
+  static bool _fading = false;
+
+  /// 渐弱只缩放播放器输出增益，不改写用户保存的音量。
+  static void tick(AppState app) {
+    final end = app.sleepEndAt;
+    final fade = Duration(seconds: app.sleepFadeSeconds);
+    if (end == null || !app.playing || fade == Duration.zero) {
+      resetFade(app);
+      return;
+    }
+    final remaining = end.difference(DateTime.now());
+    if (remaining <= Duration.zero || remaining > fade) {
+      resetFade(app);
+      return;
+    }
+    final progress =
+        (fade.inMilliseconds - remaining.inMilliseconds) / fade.inMilliseconds;
+    final gain = 1 - progress.clamp(0.0, 1.0);
+    _fading = true;
+    AppPlayer.instance.player.setVolume(app.volume * gain);
+  }
+
+  /// 定时取消、暂停或离开渐弱区间时恢复用户当前音量。
+  static void resetFade(AppState app) {
+    if (!_fading) return;
+    _fading = false;
+    AppPlayer.instance.player.setVolume(app.volume);
+  }
 
   static void check(AppState app) {
+    tick(app);
     final end = app.sleepEndAt;
     if (end == null) {
       _fired = false;
@@ -27,6 +56,7 @@ class SleepTimer {
     final wasPlaying = app.playing;
     app.playing = false;
     app.clearSleep();
+    resetFade(app);
     if (!wasPlaying) return; // 手册：到点时若未播放则不动作
     AppPlayer.instance.stop();
     app.notify();
@@ -59,6 +89,7 @@ class SleepTimer {
     final wasPlaying = app.playing;
     app.playing = false;
     app.clearSleep();
+    resetFade(app);
     app.disarmPlayEnd();
     if (!wasPlaying) return; // 手册：到点时若未播放则不动作
     AppPlayer.instance.stop();

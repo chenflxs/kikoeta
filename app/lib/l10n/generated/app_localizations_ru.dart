@@ -9,6 +9,56 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
+  String get playerLoopLabel => 'Повтор A-B';
+
+  @override
+  String get playerLoopStart => 'Установить точку A';
+
+  @override
+  String get playerLoopEnd => 'Установить точку B';
+
+  @override
+  String get playerLoopClear => 'Сбросить повтор';
+
+  @override
+  String get playerLoopStartPlayback => 'Начать повтор';
+
+  @override
+  String get playerLoopInvalid => 'Точка B должна быть позже точки A';
+
+  @override
+  String get playerLimiterLabel => 'Защита от пиков';
+
+  @override
+  String get playerLimiterHint =>
+      'Ограничивает максимальную громкость и отключает усиление, чтобы сгладить резкие пики.';
+
+  @override
+  String get audioTools => 'Аудио';
+
+  @override
+  String get audioToolsSub => 'Каналы, защита от пиков и повтор A-B';
+
+  @override
+  String get playerKeepScreenOn => 'Не выключать экран';
+
+  @override
+  String get playerKeepScreenOnHint =>
+      'Экран включён только во время воспроизведения и отключается при паузе или выходе из плеера.';
+
+  @override
+  String get playerLyricsSearch => 'Поиск по тексту';
+
+  @override
+  String get playerLyricsSearchHint => 'Поиск по всему тексту';
+
+  @override
+  String get sleepFadeLabel => 'Плавное затухание перед остановкой';
+
+  @override
+  String get sleepFadeOff => 'Выкл.';
+
+  @override
   String get desktopLyricsShortcutScope => 'Действует глобально';
 
   @override

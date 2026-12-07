@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'data.dart';
@@ -8,6 +10,7 @@ import 'services/kikoeru_lyrics_writeback.dart';
 import 'widgets/kikoeru_writeback_settings.dart';
 import 'widgets/form_sheet.dart';
 import 'services/player_service.dart';
+import 'services/sleep_timer.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'l10n/strings.dart';
@@ -715,48 +718,182 @@ Future<void> showPlaybackSpeedSheet(BuildContext context, AppState app) {
   );
 }
 
-Future<void> showAudioChannelSheet(BuildContext context, AppState app) {
+Future<void> showAudioToolsSheet(
+  BuildContext context,
+  AppState app, {
+  int? loopStartMs,
+  int? loopEndMs,
+  int? Function(String point)? onSetLoop,
+  VoidCallback? onStartLoop,
+  VoidCallback? onClearLoop,
+}) {
+  var start = loopStartMs;
+  var end = loopEndMs;
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    builder: (ctx) => ListenableBuilder(
-      listenable: app,
-      builder: (ctx, _) => formSheet(
-        context: ctx,
-        title: ctx.l10n.audioChannels,
-        sub: ctx.l10n.audioChannelsDescription,
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final mode in AudioChannelMode.values)
-                Pill(
-                  label: switch (mode) {
-                    AudioChannelMode.stereo => ctx.l10n.audioChannelsOriginal,
-                    AudioChannelMode.swap => ctx.l10n.audioChannelsSwap,
-                    AudioChannelMode.mono => ctx.l10n.audioChannelsMerge,
-                  },
-                  selected: app.audioChannelMode == mode,
-                  onTap: () => app.setAudioChannelMode(mode),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setSheet) {
+        final p = _p(ctx);
+        final a = start;
+        final b = end;
+        final hasPoints = a != null && b != null;
+        final invalidRange = hasPoints && b <= a;
+        return formSheet(
+          context: ctx,
+          title: ctx.l10n.audioTools,
+          sub: ctx.l10n.audioToolsSub,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final mode in AudioChannelMode.values)
+                  Pill(
+                    label: switch (mode) {
+                      AudioChannelMode.stereo => ctx.l10n.audioChannelsOriginal,
+                      AudioChannelMode.swap => ctx.l10n.audioChannelsSwap,
+                      AudioChannelMode.mono => ctx.l10n.audioChannelsMerge,
+                    },
+                    selected: app.audioChannelMode == mode,
+                    onTap: () {
+                      app.setAudioChannelMode(mode);
+                      setSheet(() {});
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Icon(Icons.shield_outlined, size: 17, color: p.accent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ctx.l10n.playerLimiterLabel,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        ctx.l10n.playerLimiterHint,
+                        style: TextStyle(fontSize: 11, color: p.dim),
+                      ),
+                    ],
+                  ),
                 ),
+                Switch(
+                  value: app.limiterOn,
+                  activeTrackColor: p.accent,
+                  onChanged: (v) {
+                    app.setLimiterOn(v);
+                    unawaited(AppPlayer.instance.setVolumeMax(app.volumeMax));
+                    unawaited(AppPlayer.instance.player.setVolume(app.volume));
+                    setSheet(() {});
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Icon(Icons.repeat, size: 17, color: p.accent),
+                const SizedBox(width: 8),
+                Text(
+                  ctx.l10n.playerLoopLabel,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                const Spacer(),
+                Text(
+                  '${a == null ? '--:--' : _fmtMs(a)} – '
+                  '${b == null ? '--:--' : _fmtMs(b)}',
+                  style: TextStyle(fontSize: 12, color: p.dim),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Pill(
+                  label: ctx.l10n.playerLoopStart,
+                  selected: false,
+                  onTap: () {
+                    final value = onSetLoop?.call('a');
+                    if (value != null) start = value;
+                    setSheet(() {});
+                  },
+                ),
+                Pill(
+                  label: ctx.l10n.playerLoopEnd,
+                  selected: false,
+                  onTap: () {
+                    final value = onSetLoop?.call('b');
+                    if (value != null) end = value;
+                    setSheet(() {});
+                  },
+                ),
+                Pill(
+                  label: ctx.l10n.playerLoopClear,
+                  selected: false,
+                  onTap: () {
+                    onClearLoop?.call();
+                    start = null;
+                    end = null;
+                    setSheet(() {});
+                  },
+                ),
+              ],
+            ),
+            if (invalidRange) ...[
+              const SizedBox(height: 8),
+              Text(
+                ctx.l10n.playerLoopInvalid,
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+              ),
             ],
-          ),
-        ],
-      ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: hasPoints && !invalidRange ? onStartLoop : null,
+                style: formSheetActionStyle(p),
+                icon: const Icon(Icons.play_arrow, size: 18),
+                label: Text(ctx.l10n.playerLoopStartPlayback),
+              ),
+            ),
+          ],
+        );
+      },
     ),
   );
+}
+
+String _fmtMs(int ms) {
+  final seconds = ms ~/ 1000;
+  return '${(seconds ~/ 60).toString().padLeft(2, '0')}:'
+      '${(seconds % 60).toString().padLeft(2, '0')}';
 }
 
 // ---------------- 定时关闭 ----------------
 Future<void> showSleepSheet(BuildContext context, AppState app) {
   final p = _p(context);
   final minCtrl = TextEditingController();
+  Timer? refreshTimer;
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSheet) {
+        refreshTimer ??= Timer.periodic(
+          const Duration(seconds: 1),
+          (_) => setSheet(() {}),
+        );
         final remain = app.sleepEndAt?.difference(DateTime.now()).inSeconds;
         return formSheet(
           context: ctx,
@@ -924,6 +1061,29 @@ Future<void> showSleepSheet(BuildContext context, AppState app) {
               ),
             ],
             const SizedBox(height: 12),
+            Text(
+              context.l10n.sleepFadeLabel,
+              style: TextStyle(fontSize: 12, color: p.muted),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              children: [0, 15, 30, 60]
+                  .map(
+                    (seconds) => Pill(
+                      label: seconds == 0
+                          ? context.l10n.sleepFadeOff
+                          : '${seconds}s',
+                      selected: app.sleepFadeSeconds == seconds,
+                      onTap: () {
+                        app.setSleepFadeSeconds(seconds);
+                        setSheet(() {});
+                      },
+                    ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () {
                 if (app.sleepMode == 'end') {
@@ -971,6 +1131,7 @@ Future<void> showSleepSheet(BuildContext context, AppState app) {
             OutlinedButton(
               onPressed: () {
                 app.clearSleep();
+                SleepTimer.resetFade(app);
                 app.disarmPlayEnd();
                 Navigator.pop(ctx);
               },
@@ -990,7 +1151,10 @@ Future<void> showSleepSheet(BuildContext context, AppState app) {
         );
       },
     ),
-  ).whenComplete(minCtrl.dispose);
+  ).whenComplete(() {
+    refreshTimer?.cancel();
+    minCtrl.dispose();
+  });
 }
 
 Widget _timePicker(BuildContext context, AppState app, StateSetter setSheet) {

@@ -37,6 +37,7 @@ class PlayerPage extends StatefulWidget {
 }
 
 class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
+  static const _screenOnChannel = MethodChannel('kikoeta/screen_on');
   final PageController _pageCtrl = PageController();
   List<LyricLine> get _lyrics => LyricsHub.instance.lyrics;
   final List<StreamSubscription> _subs = [];
@@ -48,11 +49,16 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   int _dur = 0;
   final ScrollController _lyricScroll = ScrollController();
   final Map<int, GlobalKey> _lyricKeys = {};
+  final TextEditingController _lyricSearchCtrl = TextEditingController();
+  bool _lyricSearchOpen = false;
+  int _lyricSearchIndex = 0;
   Timer? _lyricFollowTimer;
   bool _lyricAutoFollow = true;
   int _lyricScrollToken = 0;
   int _lastAutoIdx = -1;
   int _lrcOffsetMs = 0; // 字幕偏移（毫秒，正数延后显示）
+  int? _loopStartMs;
+  int? _loopEndMs;
   String? get _lyricSourceName => LyricsHub.instance.sourceName;
   Size _lyricViewportSize = Size.zero;
   bool? _lyricViewportIsWide;
@@ -68,6 +74,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   bool _buffering = false; // 缓冲中
   bool _reconnecting = false; // 网络流自动重连中
   Future<void>? _restoreFuture;
+
   /// 首次进入播放器时需要恢复的秒数；只消费一次，避免后续切歌串到别的音轨。
   int _pendingResumeSeconds = 0;
   bool _wideLayoutActive = false;
@@ -99,6 +106,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _lastAppPlaying = app.playing;
     _lastTrack = _selectedTrack;
     _lastUiStateSig = _uiStateSig;
+    _setKeepScreenOn();
     _syncPlayerSnapshot();
     _reconnecting = AppPlayer.instance.isReconnecting;
     app.addListener(_onAppStateChanged);
@@ -224,6 +232,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       _lyricKeys.clear();
       _convCache.clear();
       _lastAutoIdx = -1;
+      _lyricSearchIndex = 0;
       ++_lyricScrollToken;
     });
     _requestLyricAlignment();
@@ -237,6 +246,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     app.removeListener(_onAppStateChanged);
     LyricsHub.instance.removeListener(_onLyricsChanged);
     app.setDesktopLyricsTemporarilyHidden(false);
+    unawaited(_screenOnChannel.invokeMethod<void>('setEnabled', false));
     for (final s in _subs) {
       s.cancel();
     }
@@ -244,6 +254,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _wideChromeTimer?.cancel();
     _wideCoverMenuTimer?.cancel();
     _lyricFollowTimer?.cancel();
+    _lyricSearchCtrl.dispose();
     _lyricScroll.dispose();
     _pageCtrl.dispose();
     // 离开播放器页时保存播放位置（重启可恢复）
@@ -256,11 +267,15 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   void _onAppStateChanged() {
+    _setKeepScreenOn();
     final playingChanged = app.playing != _lastAppPlaying;
     _lastAppPlaying = app.playing;
     var needsRebuild = playingChanged;
     final selectedTrack = _selectedTrack;
     if (!identical(selectedTrack, _lastTrack)) {
+      unawaited(AppPlayer.instance.clearLoop());
+      _loopStartMs = null;
+      _loopEndMs = null;
       _openRequest++;
       _lastTrack = selectedTrack;
       // 歌词由全局中枢随曲目变化更新。
@@ -287,7 +302,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       '${app.playbackSeekBackwardSeconds}|${app.playbackSeekForwardSeconds}|'
       '${app.playbackSpeedEnabled}|${app.playbackRate}|'
       '${app.trackIdx}|${app.queue.length}|${app.playWork?.rj ?? ''}|'
-      '${app.lyricsLibraryAuto}|'
+      '${app.lyricsLibraryAuto}|${app.limiterOn}|${app.keepScreenOn}|'
       '${app.playWork?.ageKnown}|${app.playWork?.age}';
 
   void _syncPlayerSnapshot({bool rebuild = false}) {
@@ -564,10 +579,48 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
 
   void _checkSleep() {
     final end = app.sleepEndAt;
-    if (end == null || !DateTime.now().isAfter(end)) return;
+    if (end == null) return;
+    if (DateTime.now().isAfter(end)) {
+      SleepTimer.check(app);
+      if (mounted) {
+        setState(() {});
+        _toast(context.l10n.playerPageCheckSleepToast);
+      }
+      return;
+    }
     SleepTimer.check(app);
     if (mounted) setState(() {});
-    _toast(context.l10n.playerPageCheckSleepToast);
+  }
+
+  int? _setLoopPoint(String point) {
+    if (!_opened) return null;
+    final ms = _positionMs;
+    if (point == 'a') {
+      _loopStartMs = ms;
+    } else {
+      _loopEndMs = ms;
+    }
+    setState(() {});
+    return ms;
+  }
+
+  void _clearLoop() {
+    _loopStartMs = null;
+    _loopEndMs = null;
+    unawaited(AppPlayer.instance.clearLoop());
+    setState(() {});
+  }
+
+  void _startLoop() {
+    final start = _loopStartMs;
+    final end = _loopEndMs;
+    if (start == null || end == null || end <= start) return;
+    unawaited(
+      AppPlayer.instance.startLoop(
+        start: Duration(milliseconds: start),
+        end: Duration(milliseconds: end),
+      ),
+    );
   }
 
   String _fmt(int s) =>
@@ -703,6 +756,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appInForeground = state == AppLifecycleState.resumed;
+    _setKeepScreenOn();
     _syncWideAndroidDesktopLyrics();
   }
 
@@ -1052,9 +1106,17 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         () => showSleepSheet(context, app),
       ),
       (
-        Icons.swap_horiz,
-        context.l10n.audioChannels,
-        () => showAudioChannelSheet(context, app),
+        Icons.graphic_eq,
+        context.l10n.audioTools,
+        () => showAudioToolsSheet(
+          context,
+          app,
+          loopStartMs: _loopStartMs,
+          loopEndMs: _loopEndMs,
+          onSetLoop: _setLoopPoint,
+          onStartLoop: _startLoop,
+          onClearLoop: _clearLoop,
+        ),
       ),
       if (app.playbackSpeedEnabled)
         (
@@ -1231,35 +1293,45 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         ),
       );
     }
-    return LayoutBuilder(
-      builder: (context, c) {
-        _trackLyricViewport(Size(c.maxWidth, c.maxHeight), isWide: true);
-        return ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (bounds) => const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.transparent,
-                Colors.transparent,
-                Color(0x40FFFFFF),
-                Colors.white,
-                Colors.white,
-                Color(0x40FFFFFF),
-                Colors.transparent,
-                Colors.transparent,
-              ],
-              stops: [0, .06, .18, .34, .66, .82, .94, 1],
-            ).createShader(bounds),
-            child: _buildLyricScrollView(
-              viewportHeight: c.maxHeight,
-              isWide: true,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_lyricSearchOpen) _lyricSearchBar(),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, c) {
+              _trackLyricViewport(Size(c.maxWidth, c.maxHeight), isWide: true);
+              return ScrollConfiguration(
+                behavior: ScrollConfiguration.of(
+                  context,
+                ).copyWith(scrollbars: false),
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) => const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.transparent,
+                      Color(0x40FFFFFF),
+                      Colors.white,
+                      Colors.white,
+                      Color(0x40FFFFFF),
+                      Colors.transparent,
+                      Colors.transparent,
+                    ],
+                    stops: [0, .06, .18, .34, .66, .82, .94, 1],
+                  ).createShader(bounds),
+                  child: _buildLyricScrollView(
+                    viewportHeight: c.maxHeight,
+                    isWide: true,
+                  ),
+                ),
+              );
+            },
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 
@@ -1268,6 +1340,11 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     required bool isWide,
   }) {
     final currentIdx = _currentLyricIdx();
+    final query = _lyricSearchCtrl.text.trim().toLowerCase();
+    final matches = _lyricSearchMatches;
+    final activeIdx = matches.isEmpty
+        ? -1
+        : matches[_lyricSearchIndex.clamp(0, matches.length - 1)];
     final edgeSpace = math.max(viewportHeight * .5, 40.0);
     return NotificationListener<ScrollNotification>(
       onNotification: _handleLyricScrollNotification,
@@ -1289,7 +1366,10 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
-                  child: Padding(
+                  child: Container(
+                    color: i == activeIdx
+                        ? p.accent.withValues(alpha: .10)
+                        : Colors.transparent,
                     padding: EdgeInsets.symmetric(
                       vertical: 7,
                       horizontal: isWide ? 0 : 20,
@@ -1298,6 +1378,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
                       _displayLyric(_lyrics[i]),
                       current: i == currentIdx,
                       isWide: isWide,
+                      highlight: query,
                     ),
                   ),
                 ),
@@ -1309,10 +1390,116 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     );
   }
 
+  List<int> get _lyricSearchMatches {
+    final query = _lyricSearchCtrl.text.trim().toLowerCase();
+    if (query.isEmpty) return const [];
+    return [
+      for (var i = 0; i < _lyrics.length; i++)
+        if (_displayLyric(_lyrics[i]).toLowerCase().contains(query)) i,
+    ];
+  }
+
+  void _onLyricSearchChanged(String _) {
+    final matches = _lyricSearchMatches;
+    setState(() => _lyricSearchIndex = 0);
+    if (matches.isNotEmpty) _scrollToLyricIndex(matches.first);
+  }
+
+  void _stepLyricSearch(int delta) {
+    final matches = _lyricSearchMatches;
+    if (matches.isEmpty) return;
+    final next = (_lyricSearchIndex + delta) % matches.length;
+    final index = next < 0 ? next + matches.length : next;
+    setState(() => _lyricSearchIndex = index);
+    _scrollToLyricIndex(matches[index]);
+  }
+
+  void _closeLyricSearch() {
+    _lyricSearchCtrl.clear();
+    _lyricSearchIndex = 0;
+    _lyricAutoFollow = true;
+    _lyricFollowTimer?.cancel();
+    _lastAutoIdx = -1;
+    _requestLyricAlignment(force: true);
+  }
+
+  /// 搜索跳转只手动画布，不改变播放进度；返回播放时自动跟随恢复。
+  void _scrollToLyricIndex(int index) {
+    _lyricAutoFollow = false;
+    _lyricFollowTimer?.cancel();
+    ++_lyricScrollToken;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final target = _renderedLyricTarget(index);
+      if (target != null) unawaited(_animateLyricTo(target));
+    });
+  }
+
+  Widget _lyricSearchBar() {
+    final matches = _lyricSearchMatches;
+    final total = matches.length;
+    final current = total == 0 ? 0 : _lyricSearchIndex.clamp(0, total - 1) + 1;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+      child: Container(
+        height: 40,
+        padding: const EdgeInsets.only(left: 10),
+        decoration: BoxDecoration(
+          color: p.surface2,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: p.line),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.search, size: 16, color: p.dim),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _lyricSearchCtrl,
+                autofocus: true,
+                onChanged: _onLyricSearchChanged,
+                style: TextStyle(fontSize: 13, color: p.text),
+                decoration: InputDecoration(
+                  hintText: context.l10n.playerLyricsSearchHint,
+                  hintStyle: TextStyle(fontSize: 12, color: p.dim),
+                  border: InputBorder.none,
+                  isDense: true,
+                ),
+              ),
+            ),
+            Text(
+              '$current/$total',
+              style: TextStyle(fontSize: 11.5, color: p.dim),
+            ),
+            IconButton(
+              onPressed: total == 0 ? null : () => _stepLyricSearch(-1),
+              icon: const Icon(Icons.keyboard_arrow_up, size: 18),
+              visualDensity: VisualDensity.compact,
+            ),
+            IconButton(
+              onPressed: total == 0 ? null : () => _stepLyricSearch(1),
+              icon: const Icon(Icons.keyboard_arrow_down, size: 18),
+              visualDensity: VisualDensity.compact,
+            ),
+            IconButton(
+              onPressed: () => setState(() {
+                _lyricSearchOpen = false;
+                _closeLyricSearch();
+              }),
+              icon: const Icon(Icons.close, size: 17),
+              visualDensity: VisualDensity.compact,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildLyricLineText(
     String text, {
     required bool current,
     required bool isWide,
+    String highlight = '',
   }) {
     final alignment = isWide ? Alignment.centerLeft : Alignment.center;
     final textAlign = isWide ? TextAlign.start : TextAlign.center;
@@ -1328,6 +1515,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       fontWeight: FontWeight.normal,
       color: p.dim,
     );
+    final lineStyle = current ? activeStyle : inactiveStyle;
     return Stack(
       alignment: alignment,
       children: [
@@ -1341,11 +1529,45 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         AnimatedDefaultTextStyle(
           duration: const Duration(milliseconds: 320),
           curve: Curves.easeOutCubic,
-          style: current ? activeStyle : inactiveStyle,
-          child: Text(text, textAlign: textAlign),
+          style: lineStyle,
+          child: Text.rich(
+            TextSpan(children: _highlightSpans(text, highlight, lineStyle)),
+            textAlign: textAlign,
+          ),
         ),
       ],
     );
+  }
+
+  List<TextSpan> _highlightSpans(String text, String query, TextStyle style) {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return [TextSpan(text: text)];
+    final lower = text.toLowerCase();
+    final spans = <TextSpan>[];
+    var start = 0;
+    while (true) {
+      final hit = lower.indexOf(needle, start);
+      if (hit < 0) {
+        if (start < text.length) {
+          spans.add(TextSpan(text: text.substring(start)));
+        }
+        break;
+      }
+      if (hit > start) {
+        spans.add(TextSpan(text: text.substring(start, hit)));
+      }
+      spans.add(
+        TextSpan(
+          text: text.substring(hit, hit + needle.length),
+          style: style.copyWith(
+            color: p.text,
+            backgroundColor: p.accent.withValues(alpha: .28),
+          ),
+        ),
+      );
+      start = hit + needle.length;
+    }
+    return spans;
   }
 
   bool _handleLyricScrollNotification(ScrollNotification notification) {
@@ -1421,6 +1643,18 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  IconButton(
+                    onPressed: () => setState(() {
+                      _lyricSearchOpen = !_lyricSearchOpen;
+                      if (_lyricSearchOpen) {
+                        _lyricSearchIndex = 0;
+                      } else {
+                        _closeLyricSearch();
+                      }
+                    }),
+                    tooltip: context.l10n.playerLyricsSearch,
+                    icon: const Icon(Icons.search, size: 21),
+                  ),
                   IconButton(
                     onPressed: _toggleDesktopLyrics,
                     tooltip: context.l10n.desktopLyrics,
@@ -1718,7 +1952,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         ),
         const SizedBox(width: 8),
         IconButton(
-          onPressed: _toggleBoost,
+          onPressed: app.limiterOn ? null : _toggleBoost,
           tooltip: app.volumeBoostLevel == 2
               ? context.l10n.playerPageVolumeControlTooltip3
               : app.volumeBoostLevel == 1
@@ -1809,9 +2043,17 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           () => showEqSheet(context, app),
         ),
         _util(
-          Icons.swap_horiz,
-          context.l10n.audioChannels,
-          () => showAudioChannelSheet(context, app),
+          Icons.tune,
+          context.l10n.audioTools,
+          () => showAudioToolsSheet(
+            context,
+            app,
+            loopStartMs: _loopStartMs,
+            loopEndMs: _loopEndMs,
+            onSetLoop: _setLoopPoint,
+            onStartLoop: _startLoop,
+            onClearLoop: _clearLoop,
+          ),
         ),
         if (app.playbackSpeedEnabled)
           _util(
@@ -1827,6 +2069,16 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
           () => showSleepSheet(context, app),
         ),
       ],
+    );
+  }
+
+  void _setKeepScreenOn() {
+    if (!Platform.isAndroid) return;
+    unawaited(
+      _screenOnChannel.invokeMethod<void>(
+        'setEnabled',
+        app.keepScreenOn && app.playing && _appInForeground,
+      ),
     );
   }
 
@@ -1848,6 +2100,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     return Column(
       children: [
         if (showTopBar) _topBar(showControls: true, showFileName: true),
+        if (_lyricSearchOpen) _lyricSearchBar(),
         Expanded(
           child: _lyrics.isEmpty
               ? Center(
@@ -2656,7 +2909,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _lyricAutoFollow = false;
     _lyricFollowTimer?.cancel();
     _lyricFollowTimer = Timer(const Duration(seconds: 3), () {
-      if (!mounted) return;
+      if (!mounted || _lyricSearchOpen) return;
       _lyricAutoFollow = true;
       _lastAutoIdx = -1;
       _requestLyricAlignment(force: true);

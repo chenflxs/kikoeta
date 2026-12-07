@@ -104,6 +104,102 @@ abstract class AppLocalizations {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ];
 
+  /// No description provided for @playerLoopLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'A-B 循环'**
+  String get playerLoopLabel;
+
+  /// No description provided for @playerLoopStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'设为 A 点'**
+  String get playerLoopStart;
+
+  /// No description provided for @playerLoopEnd.
+  ///
+  /// In zh, this message translates to:
+  /// **'设为 B 点'**
+  String get playerLoopEnd;
+
+  /// No description provided for @playerLoopClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除循环'**
+  String get playerLoopClear;
+
+  /// No description provided for @playerLoopStartPlayback.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始循环'**
+  String get playerLoopStartPlayback;
+
+  /// No description provided for @playerLoopInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'B 点必须晚于 A 点'**
+  String get playerLoopInvalid;
+
+  /// No description provided for @playerLimiterLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'防炸耳保护'**
+  String get playerLimiterLabel;
+
+  /// No description provided for @playerLimiterHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'限制最大音量并关闭响度提升，避免突发高音过大。'**
+  String get playerLimiterHint;
+
+  /// No description provided for @audioTools.
+  ///
+  /// In zh, this message translates to:
+  /// **'音频'**
+  String get audioTools;
+
+  /// No description provided for @audioToolsSub.
+  ///
+  /// In zh, this message translates to:
+  /// **'声道、防炸耳保护与 A-B 循环'**
+  String get audioToolsSub;
+
+  /// No description provided for @playerKeepScreenOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放时常亮'**
+  String get playerKeepScreenOn;
+
+  /// No description provided for @playerKeepScreenOnHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在播放时保持屏幕点亮，暂停或离开播放页后自动关闭。'**
+  String get playerKeepScreenOnHint;
+
+  /// No description provided for @playerLyricsSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索歌词'**
+  String get playerLyricsSearch;
+
+  /// No description provided for @playerLyricsSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索歌词全文'**
+  String get playerLyricsSearchHint;
+
+  /// No description provided for @sleepFadeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'结束前渐弱'**
+  String get sleepFadeLabel;
+
+  /// No description provided for @sleepFadeOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get sleepFadeOff;
+
   /// No description provided for @desktopLyricsShortcutScope.
   ///
   /// In zh, this message translates to:

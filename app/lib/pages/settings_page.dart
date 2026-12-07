@@ -920,6 +920,13 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   if (Platform.isAndroid) ...[
                     _switchRow(
+                      Icons.light_mode_outlined,
+                      context.l10n.playerKeepScreenOn,
+                      context.l10n.playerKeepScreenOnHint,
+                      app.keepScreenOn,
+                      app.setKeepScreenOn,
+                    ),
+                    _switchRow(
                       Icons.headphones_outlined,
                       context.l10n.settingsPageSectionsSwitchRow8,
                       context.l10n.settingsPageSectionsSwitchRow18,

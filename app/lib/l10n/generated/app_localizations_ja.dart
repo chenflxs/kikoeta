@@ -9,6 +9,54 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get playerLoopLabel => 'A-B リピート';
+
+  @override
+  String get playerLoopStart => 'A点を設定';
+
+  @override
+  String get playerLoopEnd => 'B点を設定';
+
+  @override
+  String get playerLoopClear => 'リピートを解除';
+
+  @override
+  String get playerLoopStartPlayback => 'リピートを開始';
+
+  @override
+  String get playerLoopInvalid => 'B点はA点より後に設定してください';
+
+  @override
+  String get playerLimiterLabel => '音量ピーク保護';
+
+  @override
+  String get playerLimiterHint => '最大音量を制限し、ラウドネスブーストを無効にして突然の大音量を抑えます。';
+
+  @override
+  String get audioTools => 'オーディオ';
+
+  @override
+  String get audioToolsSub => '声道・音量ピーク保護・A-B リピート';
+
+  @override
+  String get playerKeepScreenOn => '画面を常にオン';
+
+  @override
+  String get playerKeepScreenOnHint => '再生中のみ画面を点灯し、一時停止またはプレイヤーを離れると解除します。';
+
+  @override
+  String get playerLyricsSearch => '歌詞を検索';
+
+  @override
+  String get playerLyricsSearchHint => '歌詞全文を検索';
+
+  @override
+  String get sleepFadeLabel => '停止前にフェードアウト';
+
+  @override
+  String get sleepFadeOff => 'オフ';
+
+  @override
   String get desktopLyricsShortcutScope => 'グローバルで有効';
 
   @override

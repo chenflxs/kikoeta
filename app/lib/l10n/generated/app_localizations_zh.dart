@@ -9,6 +9,54 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get playerLoopLabel => 'A-B 循环';
+
+  @override
+  String get playerLoopStart => '设为 A 点';
+
+  @override
+  String get playerLoopEnd => '设为 B 点';
+
+  @override
+  String get playerLoopClear => '清除循环';
+
+  @override
+  String get playerLoopStartPlayback => '开始循环';
+
+  @override
+  String get playerLoopInvalid => 'B 点必须晚于 A 点';
+
+  @override
+  String get playerLimiterLabel => '防炸耳保护';
+
+  @override
+  String get playerLimiterHint => '限制最大音量并关闭响度提升，避免突发高音过大。';
+
+  @override
+  String get audioTools => '音频';
+
+  @override
+  String get audioToolsSub => '声道、防炸耳保护与 A-B 循环';
+
+  @override
+  String get playerKeepScreenOn => '播放时常亮';
+
+  @override
+  String get playerKeepScreenOnHint => '仅在播放时保持屏幕点亮，暂停或离开播放页后自动关闭。';
+
+  @override
+  String get playerLyricsSearch => '搜索歌词';
+
+  @override
+  String get playerLyricsSearchHint => '搜索歌词全文';
+
+  @override
+  String get sleepFadeLabel => '结束前渐弱';
+
+  @override
+  String get sleepFadeOff => '关闭';
+
+  @override
   String get desktopLyricsShortcutScope => '全局生效';
 
   @override
@@ -3213,11 +3261,107 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, as used in China (`zh_CN`).
 class AppLocalizationsZhCn extends AppLocalizationsZh {
   AppLocalizationsZhCn() : super('zh_CN');
+
+  @override
+  String get playerLoopLabel => 'A-B 循环';
+
+  @override
+  String get playerLoopStart => '设为 A 点';
+
+  @override
+  String get playerLoopEnd => '设为 B 点';
+
+  @override
+  String get playerLoopClear => '清除循环';
+
+  @override
+  String get playerLoopStartPlayback => '开始循环';
+
+  @override
+  String get playerLoopInvalid => 'B 点必须晚于 A 点';
+
+  @override
+  String get playerLimiterLabel => '防炸耳保护';
+
+  @override
+  String get playerLimiterHint => '限制最大音量并关闭响度提升，避免突发高音过大。';
+
+  @override
+  String get audioTools => '音频';
+
+  @override
+  String get audioToolsSub => '声道、防炸耳保护与 A-B 循环';
+
+  @override
+  String get playerKeepScreenOn => '播放时常亮';
+
+  @override
+  String get playerKeepScreenOnHint => '仅在播放时保持屏幕点亮，暂停或离开播放页后自动关闭。';
+
+  @override
+  String get playerLyricsSearch => '搜索歌词';
+
+  @override
+  String get playerLyricsSearchHint => '搜索歌词全文';
+
+  @override
+  String get sleepFadeLabel => '结束前渐弱';
+
+  @override
+  String get sleepFadeOff => '关闭';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get playerLoopLabel => 'A-B 循環';
+
+  @override
+  String get playerLoopStart => '設為 A 點';
+
+  @override
+  String get playerLoopEnd => '設為 B 點';
+
+  @override
+  String get playerLoopClear => '清除循環';
+
+  @override
+  String get playerLoopStartPlayback => '開始循環';
+
+  @override
+  String get playerLoopInvalid => 'B 點必須晚於 A 點';
+
+  @override
+  String get playerLimiterLabel => '防爆音保護';
+
+  @override
+  String get playerLimiterHint => '限制最大音量並關閉響度提升，避免突發高音過大。';
+
+  @override
+  String get audioTools => '音訊';
+
+  @override
+  String get audioToolsSub => '聲道、防爆音保護與 A-B 循環';
+
+  @override
+  String get playerKeepScreenOn => '播放時保持螢幕開啟';
+
+  @override
+  String get playerKeepScreenOnHint => '僅在播放時保持螢幕點亮，暫停或離開播放頁後自動關閉。';
+
+  @override
+  String get playerLyricsSearch => '搜尋歌詞';
+
+  @override
+  String get playerLyricsSearchHint => '搜尋歌詞全文';
+
+  @override
+  String get sleepFadeLabel => '結束前漸弱';
+
+  @override
+  String get sleepFadeOff => '關閉';
 
   @override
   String get desktopLyricsShortcutScope => '全域生效';

@@ -679,6 +679,54 @@ class AppPlayer {
     return _applyAudioFilters();
   }
 
+  Future<void> setVolumeMax(int max) async {
+    final platform = player.platform;
+    if (platform is! NativePlayer) return;
+    try {
+      await platform.setProperty('volume-max', '$max');
+    } catch (_) {}
+  }
+
+  Future<void> clearLoop() => _enqueueMediaOperation(() async {
+    final platform = player.platform;
+    if (platform is! NativePlayer) return;
+    try {
+      await _clearLoopProperties(platform);
+    } catch (error, stack) {
+      AppLog.recordError('clear A-B loop', error, stack);
+    }
+  });
+
+  Future<void> startLoop({required Duration start, required Duration end}) {
+    final generation = _mediaGeneration;
+    final platform = player.platform;
+    if (platform is! NativePlayer) return Future<void>.value();
+    return _enqueueMediaOperation(() async {
+      if (generation != _mediaGeneration || !opened) return;
+      try {
+        await platform.setProperty(
+          'ab-loop-a',
+          '${start.inMilliseconds / 1000}',
+        );
+        await platform.setProperty('ab-loop-b', '${end.inMilliseconds / 1000}');
+        await player.seek(start);
+      } catch (error, stack) {
+        try {
+          await _clearLoopProperties(platform);
+        } catch (clearError, clearStack) {
+          AppLog.recordError('clear A-B loop', clearError, clearStack);
+        }
+        AppLog.recordError('start A-B loop', error, stack);
+        _errorCtrl.add(error.toString());
+      }
+    });
+  }
+
+  Future<void> _clearLoopProperties(NativePlayer platform) async {
+    await platform.setProperty('ab-loop-a', 'no');
+    await platform.setProperty('ab-loop-b', 'no');
+  }
+
   Future<void> setPlaybackRate(double rate) =>
       player.setRate(normalizePlaybackRate(rate));
 

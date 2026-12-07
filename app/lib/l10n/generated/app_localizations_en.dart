@@ -9,6 +9,56 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get playerLoopLabel => 'A-B loop';
+
+  @override
+  String get playerLoopStart => 'Set point A';
+
+  @override
+  String get playerLoopEnd => 'Set point B';
+
+  @override
+  String get playerLoopClear => 'Clear loop';
+
+  @override
+  String get playerLoopStartPlayback => 'Start loop';
+
+  @override
+  String get playerLoopInvalid => 'Point B must be after point A';
+
+  @override
+  String get playerLimiterLabel => 'Peak protection';
+
+  @override
+  String get playerLimiterHint =>
+      'Caps the maximum volume and disables loudness boost to soften sudden peaks.';
+
+  @override
+  String get audioTools => 'Audio';
+
+  @override
+  String get audioToolsSub => 'Channels, peak protection, and A-B loop';
+
+  @override
+  String get playerKeepScreenOn => 'Keep screen on';
+
+  @override
+  String get playerKeepScreenOnHint =>
+      'Keep the screen on only while playing; released when paused or leaving the player.';
+
+  @override
+  String get playerLyricsSearch => 'Search lyrics';
+
+  @override
+  String get playerLyricsSearchHint => 'Search full lyrics';
+
+  @override
+  String get sleepFadeLabel => 'Fade out before stopping';
+
+  @override
+  String get sleepFadeOff => 'Off';
+
+  @override
   String get desktopLyricsShortcutScope => 'Works globally';
 
   @override

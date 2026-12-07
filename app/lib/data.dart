@@ -386,6 +386,8 @@ class AppState extends ChangeNotifier {
 
   bool eqOn = true;
   final List<double> eqGains = List.filled(10, 0);
+  bool limiterOn = false;
+  bool keepScreenOn = false;
   bool playbackSpeedEnabled = false;
   double playbackRate = 1.0;
   AudioChannelMode audioChannelMode = AudioChannelMode.stereo;
@@ -396,11 +398,13 @@ class AppState extends ChangeNotifier {
   double volume = 100;
   int volumeBoostLevel = 0;
   bool get volumeBoost => volumeBoostLevel > 0;
-  int get volumeMax => switch (volumeBoostLevel) {
-    1 => 120,
-    2 => 200,
-    _ => 100,
-  };
+  int get volumeMax => limiterOn
+      ? 100
+      : switch (volumeBoostLevel) {
+          1 => 120,
+          2 => 200,
+          _ => 100,
+        };
 
   // 设置开关
   bool clipboardDetect = true;
@@ -495,6 +499,7 @@ class AppState extends ChangeNotifier {
   int sleepMin = 10;
   TimeOfDay? sleepTime;
   DateTime? sleepEndAt;
+  int sleepFadeSeconds = 0;
 
   void notify() => notifyListeners();
 
@@ -1482,6 +1487,8 @@ class AppState extends ChangeNotifier {
         }
       } catch (_) {}
     }
+    limiterOn = SettingsStore.get('limiter_on') == '1';
+    keepScreenOn = SettingsStore.get('keep_screen_on') == '1';
     playbackSpeedEnabled = SettingsStore.get('playback_speed_enabled') == '1';
     playbackRate = playbackSpeedEnabled
         ? normalizePlaybackRate(
@@ -1614,6 +1621,11 @@ class AppState extends ChangeNotifier {
     }
     final sm = SettingsStore.get('sleep_mode');
     if (sm != null && sm.isNotEmpty) sleepMode = sm;
+    sleepFadeSeconds =
+        int.tryParse(
+          SettingsStore.get('sleep_fade_seconds') ?? '',
+        )?.clamp(0, 60) ??
+        0;
     final pe = SettingsStore.get('http_proxy_enabled');
     if (pe != null) httpProxyEnabled = pe == '1';
     final pu = SettingsStore.get('http_proxy');
@@ -1703,7 +1715,26 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setLimiterOn(bool value) {
+    if (limiterOn == value) return;
+    limiterOn = value;
+    if (value) {
+      volumeBoostLevel = 0;
+      if (volume > 100) volume = 100;
+    }
+    SettingsStore.set('limiter_on', value ? '1' : '0');
+    notify();
+  }
+
+  void setKeepScreenOn(bool value) {
+    if (keepScreenOn == value) return;
+    keepScreenOn = value;
+    SettingsStore.set('keep_screen_on', value ? '1' : '0');
+    notify();
+  }
+
   void cycleVolumeBoost() {
+    if (limiterOn) return;
     volumeBoostLevel = (volumeBoostLevel + 1) % 3;
     if (volumeBoostLevel == 0 && volume > 100) volume = 100;
     notifyListeners();
@@ -2230,8 +2261,15 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setSleepFadeSeconds(int value) {
+    sleepFadeSeconds = value.clamp(0, 60);
+    SettingsStore.set('sleep_fade_seconds', '$sleepFadeSeconds');
+    notify();
+  }
+
   void clearSleep() {
     sleepEndAt = null;
+    sleepFadeSeconds = 0;
     SettingsStore.set('sleep_end_at', '');
     notifyListeners();
   }
@@ -2496,6 +2534,8 @@ class AppState extends ChangeNotifier {
     playMode = 0;
     volume = 100;
     volumeBoostLevel = 0;
+    limiterOn = false;
+    keepScreenOn = false;
     clipboardDetect = true;
     lsCover = false;
     notifCover = false;

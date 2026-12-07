@@ -40,7 +40,7 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         // Only the UI channels belong to this Activity. Audio + Media3 continue
         // running on the cached engine while it has no attached window.
-        for (name in listOf("kikoeta/lyrics_overlay", "kikoeta/battery_optimization",
+        for (name in listOf("kikoeta/lyrics_overlay", "kikoeta/battery_optimization", "kikoeta/screen_on",
             "kikoeta/notification", LyricsFolderImport.CHANNEL, DownloadExport.CHANNEL)) {
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, name)
                 .setMethodCallHandler(null)
@@ -74,6 +74,21 @@ class MainActivity : FlutterActivity() {
         registerMedia3(flutterEngine)
         lyricsFolderImport = LyricsFolderImport(this).also { it.register(flutterEngine) }
         downloadExport = DownloadExport(this).also { it.register(flutterEngine) }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kikoeta/screen_on")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "setEnabled") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                runOnUiThread {
+                    if (call.arguments == true) {
+                        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                }
+                result.success(null)
+            }
         val channel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "kikoeta/lyrics_overlay",
