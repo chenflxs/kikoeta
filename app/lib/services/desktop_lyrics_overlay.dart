@@ -80,6 +80,7 @@ class DesktopLyricsOverlay {
   int _opacityPercent = 100;
   bool _followSystemFont = false;
   bool _locked = false;
+  bool? _clickThroughApplied;
   String _bundledFontFace = 'Microsoft YaHei';
   String? _systemFontFace;
   String get _fontFace => _systemFontFace ?? _bundledFontFace;
@@ -251,6 +252,7 @@ class DesktopLyricsOverlay {
       nullptr,
     );
     if (_hwnd == 0) return;
+    _clickThroughApplied = null;
     _setTopmost();
     _pump = Timer.periodic(
       const Duration(microseconds: 16667), // 60 FPS target.
@@ -386,6 +388,7 @@ class DesktopLyricsOverlay {
         _hoveredButton = button;
         _render();
       }
+      _syncClickThrough();
     } finally {
       calloc.free(pt);
       calloc.free(rc);
@@ -441,6 +444,28 @@ class DesktopLyricsOverlay {
     }
   }
 
+  /// 锁定时整窗穿透鼠标。分层窗口按像素 alpha 命中，文字像素会挡住下层
+  /// 窗口，WM_NCHITTEST 返回 HTTRANSPARENT 也无法跨进程穿透，因此改用
+  /// WS_EX_TRANSPARENT。仅当光标停在解锁按钮上时临时恢复命中，保留解锁入口。
+  void _syncClickThrough() {
+    final overUnlock =
+        _locked &&
+        _hover &&
+        _unlockRect.width > 0 &&
+        _unlockRect.contains(_cursor);
+    _applyClickThrough(_locked && !overUnlock);
+  }
+
+  void _applyClickThrough(bool enabled) {
+    if (_hwnd == 0 || _clickThroughApplied == enabled) return;
+    final style = GetWindowLongPtr(_hwnd, GWL_EXSTYLE);
+    final next = enabled
+        ? style | WS_EX_TRANSPARENT
+        : style & ~WS_EX_TRANSPARENT;
+    if (next != style) SetWindowLongPtr(_hwnd, GWL_EXSTYLE, next);
+    _clickThroughApplied = enabled;
+  }
+
   void _onClick(int hwnd, int lParam) {
     final x = (lParam & 0xFFFF).toSigned(16);
     final y = ((lParam >> 16) & 0xFFFF).toSigned(16);
@@ -453,6 +478,7 @@ class DesktopLyricsOverlay {
     if (_locked) {
       if (_unlockRect.contains(pt)) {
         _locked = false;
+        _syncClickThrough();
         _syncLockCallback?.call(false);
         _render();
       }
@@ -464,6 +490,7 @@ class DesktopLyricsOverlay {
       _syncFontSizeCallback?.call(_fontSize + 2);
     } else if (_lockRect.contains(pt)) {
       _locked = true;
+      _syncClickThrough();
       _syncLockCallback?.call(true);
       _render();
     }
@@ -1436,6 +1463,7 @@ class DesktopLyricsOverlay {
       _visible = true;
     }
     _setTopmost();
+    _syncClickThrough();
     if (onlyOpacityChanged) {
       // The window compositor blends the existing bitmap without rerasterizing text.
       _updateLayered(_dibW, _dibH);
@@ -1472,6 +1500,7 @@ class DesktopLyricsOverlay {
   void setLocked(bool locked) {
     if (_locked == locked) return;
     _locked = locked;
+    _syncClickThrough();
     _render();
   }
 
@@ -1496,6 +1525,7 @@ class DesktopLyricsOverlay {
       DestroyWindow(_hwnd);
       _hwnd = 0;
     }
+    _clickThroughApplied = null;
     _freeTarget();
     _freeTextTarget();
     _wndProc?.close();
