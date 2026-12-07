@@ -734,6 +734,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get downloadsPageBuildTooltip5 => '選択したダウンロード履歴を削除';
 
   @override
+  String get downloadExport => '選択した作品をエクスポート';
+
+  @override
+  String get downloadExportChooseFolder => 'エクスポート先を選択';
+
+  @override
+  String downloadExportDone(String count, String path) {
+    return '$count 件の作品を $path にエクスポートしました';
+  }
+
+  @override
+  String get downloadExportEmpty => '選択した作品にダウンロード済みファイルがありません';
+
+  @override
+  String get downloadExportFailed => 'エクスポートに失敗しました';
+
+  @override
   String get downloadsPageFileNameFileName => 'ダウンロード中のファイルはありません';
 
   @override

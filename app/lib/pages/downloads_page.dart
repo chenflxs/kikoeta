@@ -1,9 +1,12 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../data.dart';
 import '../routes.dart';
+import '../services/app_log.dart';
+import '../services/download_export_service.dart';
 import '../services/download_service.dart';
 import '../services/media_tree.dart';
 import '../services/player_service.dart';
@@ -26,6 +29,7 @@ class _DownloadPageState extends State<DownloadPage> {
   static const _batchSize = 50;
   bool _selecting = false;
   bool _searching = false;
+  bool _exporting = false;
   int _visibleCount = _batchSize;
   final Set<String> _selected = {};
   final TextEditingController _search = TextEditingController();
@@ -71,6 +75,65 @@ class _DownloadPageState extends State<DownloadPage> {
           ..addAll(items.map((item) => item.id));
       }
     });
+  }
+
+  /// Long press and right click start selection with the touched work, matching
+  /// the toolbar's multi-select mode.
+  void _selectWork(VoiceDownload item) {
+    setState(() {
+      _selecting = true;
+      if (!_selected.add(item.id)) _selected.remove(item.id);
+    });
+  }
+
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _exportSelected() async {
+    if (_exporting || _selected.isEmpty) return;
+    final l10n = context.l10n;
+    final works = manager.downloads
+        .where((item) => _selected.contains(item.id))
+        .toList();
+    if (works.isEmpty) return;
+
+    String? targetDirectory;
+    if (!Platform.isAndroid) {
+      targetDirectory = await FilePicker.getDirectoryPath(
+        dialogTitle: l10n.downloadExportChooseFolder,
+      );
+      if (targetDirectory == null || !mounted) return;
+    }
+
+    setState(() => _exporting = true);
+    try {
+      final outcome = await DownloadExportService.instance.exportWorks(
+        manager: manager,
+        works: works,
+        targetDirectory: targetDirectory,
+      );
+      if (!mounted) return;
+      if (outcome.exportedWorks == 0) {
+        _toast(l10n.downloadExportEmpty);
+        return;
+      }
+      _exitSelection();
+      _toast(
+        l10n.downloadExportDone(
+          outcome.exportedWorks.toString(),
+          outcome.location,
+        ),
+      );
+    } catch (error, stack) {
+      AppLog.recordError('download export', error, stack);
+      if (mounted) _toast(l10n.downloadExportFailed);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
   }
 
   void _loadMore(int total) {
@@ -127,6 +190,19 @@ class _DownloadPageState extends State<DownloadPage> {
                   onPressed: () => setState(() => _searching = true),
                 ),
               if (_selecting) ...[
+                IconButton(
+                  tooltip: context.l10n.downloadExport,
+                  icon: _exporting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.archive_outlined),
+                  onPressed: _selected.isEmpty || _exporting
+                      ? null
+                      : _exportSelected,
+                ),
                 IconButton(
                   tooltip: context.l10n.downloadsPageBuildTooltip2,
                   icon: const Icon(Icons.delete_outline),
@@ -204,6 +280,7 @@ class _DownloadPageState extends State<DownloadPage> {
                                   _selected.remove(item.id);
                                 }
                               }),
+                              onLongPress: () => _selectWork(item),
                               onTap: () => _selecting
                                   ? setState(() {
                                       if (!_selected.add(item.id)) {
@@ -410,12 +487,14 @@ class _VoiceCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onSelect;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
   const _VoiceCard({
     required this.item,
     required this.selecting,
     required this.selected,
     required this.onSelect,
     required this.onTap,
+    required this.onLongPress,
   });
 
   @override
@@ -430,65 +509,70 @@ class _VoiceCard extends StatelessWidget {
       VoiceDownloadStatus.paused => context.l10n.downloadsPageStatusStatus3,
       VoiceDownloadStatus.failed => context.l10n.downloadsPageStatusStatus4,
     };
-    return Container(
-      padding: const EdgeInsets.all(9),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: p.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              WorkCard(
-                work: item.work,
-                index: 0,
-                showBadges: true,
-                onTap: onTap,
-              ),
-              if (selecting)
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: Material(
-                    color: Colors.black45,
-                    borderRadius: BorderRadius.circular(6),
-                    child: Checkbox(
-                      value: selected,
-                      onChanged: (_) => onSelect(),
-                      activeColor: p.accent,
-                      visualDensity: VisualDensity.compact,
+    return GestureDetector(
+      onLongPress: onLongPress,
+      onSecondaryTap: onLongPress,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: p.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                WorkCard(
+                  work: item.work,
+                  index: 0,
+                  showBadges: true,
+                  onTap: onTap,
+                ),
+                if (selecting)
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Material(
+                      color: Colors.black45,
+                      borderRadius: BorderRadius.circular(6),
+                      child: Checkbox(
+                        value: selected,
+                        onChanged: (_) => onSelect(),
+                        activeColor: p.accent,
+                        visualDensity: VisualDensity.compact,
+                      ),
                     ),
                   ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Row(
+              children: [
+                Icon(
+                  item.status == VoiceDownloadStatus.failed
+                      ? Icons.error_outline
+                      : Icons.download_done_outlined,
+                  size: 14,
+                  color: item.status == VoiceDownloadStatus.failed
+                      ? p.red
+                      : p.accent,
                 ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Row(
-            children: [
-              Icon(
-                item.status == VoiceDownloadStatus.failed
-                    ? Icons.error_outline
-                    : Icons.download_done_outlined,
-                size: 14,
-                color: item.status == VoiceDownloadStatus.failed
-                    ? p.red
-                    : p.accent,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  status,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 10.5, color: p.muted),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    status,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10.5, color: p.muted),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

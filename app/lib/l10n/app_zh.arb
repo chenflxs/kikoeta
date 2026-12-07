@@ -655,6 +655,34 @@
   "@downloadsPageBuildTooltip5": {
     "description": "pages/downloads_page.dart: build"
   },
+  "downloadExport": "导出选中作品",
+  "@downloadExport": {
+    "description": "pages/downloads_page.dart: selection toolbar export"
+  },
+  "downloadExportChooseFolder": "选择导出位置",
+  "@downloadExportChooseFolder": {
+    "description": "pages/downloads_page.dart: Windows export directory picker"
+  },
+  "downloadExportDone": "已导出 {count} 个作品到 {path}",
+  "@downloadExportDone": {
+    "description": "pages/downloads_page.dart: export result",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadExportEmpty": "选中作品没有已下载文件",
+  "@downloadExportEmpty": {
+    "description": "pages/downloads_page.dart: export result"
+  },
+  "downloadExportFailed": "导出失败",
+  "@downloadExportFailed": {
+    "description": "pages/downloads_page.dart: export result"
+  },
   "downloadsPageFileNameFileName": "暂无正在下载的文件",
   "@downloadsPageFileNameFileName": {
     "description": "pages/downloads_page.dart: fileName"

@@ -1095,6 +1095,10 @@ class _DownloadCancelled implements Exception {
   const _DownloadCancelled();
 }
 
+/// Sanitizes one path segment the same way downloaded files are stored, so
+/// exported archives keep the on-disk tree.
+String downloadPathPart(String value) => _safePart(value);
+
 bool isAudioNode(MediaNode node) =>
     !node.isDir &&
     RegExp(

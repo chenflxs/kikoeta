@@ -760,6 +760,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadsPageBuildTooltip5 => 'Delete selected download records';
 
   @override
+  String get downloadExport => 'Export selected works';
+
+  @override
+  String get downloadExportChooseFolder => 'Choose export location';
+
+  @override
+  String downloadExportDone(String count, String path) {
+    return 'Exported $count works to $path';
+  }
+
+  @override
+  String get downloadExportEmpty => 'Selected works have no downloaded files';
+
+  @override
+  String get downloadExportFailed => 'Export failed';
+
+  @override
   String get downloadsPageFileNameFileName => 'No files downloading';
 
   @override

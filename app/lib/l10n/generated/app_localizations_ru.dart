@@ -765,6 +765,23 @@ class AppLocalizationsRu extends AppLocalizations {
   String get downloadsPageBuildTooltip5 => 'Удалить выбранные записи загрузок';
 
   @override
+  String get downloadExport => 'Экспорт выбранных работ';
+
+  @override
+  String get downloadExportChooseFolder => 'Выберите папку экспорта';
+
+  @override
+  String downloadExportDone(String count, String path) {
+    return 'Экспортировано работ: $count в $path';
+  }
+
+  @override
+  String get downloadExportEmpty => 'У выбранных работ нет загруженных файлов';
+
+  @override
+  String get downloadExportFailed => 'Не удалось экспортировать';
+
+  @override
   String get downloadsPageFileNameFileName => 'Нет текущих загрузок';
 
   @override

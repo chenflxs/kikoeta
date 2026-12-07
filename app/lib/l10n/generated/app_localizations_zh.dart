@@ -719,6 +719,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadsPageBuildTooltip5 => '删除选中下载记录';
 
   @override
+  String get downloadExport => '导出选中作品';
+
+  @override
+  String get downloadExportChooseFolder => '选择导出位置';
+
+  @override
+  String downloadExportDone(String count, String path) {
+    return '已导出 $count 个作品到 $path';
+  }
+
+  @override
+  String get downloadExportEmpty => '选中作品没有已下载文件';
+
+  @override
+  String get downloadExportFailed => '导出失败';
+
+  @override
   String get downloadsPageFileNameFileName => '暂无正在下载的文件';
 
   @override
@@ -3911,6 +3928,23 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get downloadsPageBuildTooltip5 => '刪除選取的下載紀錄';
+
+  @override
+  String get downloadExport => '匯出選取作品';
+
+  @override
+  String get downloadExportChooseFolder => '選擇匯出位置';
+
+  @override
+  String downloadExportDone(String count, String path) {
+    return '已匯出 $count 個作品到 $path';
+  }
+
+  @override
+  String get downloadExportEmpty => '選取作品沒有已下載檔案';
+
+  @override
+  String get downloadExportFailed => '匯出失敗';
 
   @override
   String get downloadsPageFileNameFileName => '暫無正在下載的檔案';

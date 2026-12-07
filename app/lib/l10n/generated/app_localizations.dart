@@ -1385,6 +1385,36 @@ abstract class AppLocalizations {
   /// **'删除选中下载记录'**
   String get downloadsPageBuildTooltip5;
 
+  /// pages/downloads_page.dart: selection toolbar export
+  ///
+  /// In zh, this message translates to:
+  /// **'导出选中作品'**
+  String get downloadExport;
+
+  /// pages/downloads_page.dart: Windows export directory picker
+  ///
+  /// In zh, this message translates to:
+  /// **'选择导出位置'**
+  String get downloadExportChooseFolder;
+
+  /// pages/downloads_page.dart: export result
+  ///
+  /// In zh, this message translates to:
+  /// **'已导出 {count} 个作品到 {path}'**
+  String downloadExportDone(String count, String path);
+
+  /// pages/downloads_page.dart: export result
+  ///
+  /// In zh, this message translates to:
+  /// **'选中作品没有已下载文件'**
+  String get downloadExportEmpty;
+
+  /// pages/downloads_page.dart: export result
+  ///
+  /// In zh, this message translates to:
+  /// **'导出失败'**
+  String get downloadExportFailed;
+
   /// pages/downloads_page.dart: fileName
   ///
   /// In zh, this message translates to:
