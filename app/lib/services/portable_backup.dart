@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 
 import '../l10n/translation_language.dart';
 import 'desktop_lyrics_shortcut.dart';
+import 'lyrics_library_remote_client.dart';
 
 /// Explicit portable scope. Never copy the database, tokens, credentials,
 /// downloads, lyric files/indexes, caches, or a device's active playback queue.
@@ -71,6 +72,9 @@ class PortableBackup {
     'home_age_filter': '',
     'home_sub_only': '0',
     'do_not_remember_playback_progress': '0',
+    'lyrics_library_remote_sources': '[]',
+    'lyrics_library_remote_tokens': '{}',
+    'lyrics_library_remote_last_url': '',
   };
 
   final Map<String, String> settings;
@@ -78,14 +82,64 @@ class PortableBackup {
     : settings = Map.unmodifiable(settings);
 
   factory PortableBackup.capture(String? Function(String) read) {
-    return PortableBackup._({
+    final values = <String, String>{
       for (final entry in defaults.entries)
         entry.key:
             read(entry.key) ??
             (entry.key == 'lyrics_locked_android'
                 ? _migrateAndroidLock(read)
                 : entry.value),
-    });
+    };
+    _normalizeRemoteSettings(values);
+    return PortableBackup._(values);
+  }
+
+  static void _normalizeRemoteSettings(Map<String, String> values) {
+    final sources = <String>[];
+    final seen = <String>{};
+    try {
+      final decoded = jsonDecode(values['lyrics_library_remote_sources']!);
+      if (decoded is List) {
+        for (final item in decoded) {
+          if (item is! String) continue;
+          final canonical = LyricsLibraryRemoteClient.tryNormalizeBaseUrl(
+            item,
+          )?.toString();
+          if (canonical != null && seen.add(canonical)) {
+            sources.add(canonical);
+          }
+        }
+      }
+    } catch (_) {}
+    values['lyrics_library_remote_sources'] = jsonEncode(sources);
+
+    final tokens = <String, String>{};
+    try {
+      final decoded = jsonDecode(values['lyrics_library_remote_tokens']!);
+      if (decoded is Map) {
+        for (final entry in decoded.entries) {
+          if (entry.key is! String || entry.value is! String) continue;
+          final canonical = LyricsLibraryRemoteClient.tryNormalizeBaseUrl(
+            entry.key as String,
+          )?.toString();
+          final token = LyricsLibraryRemoteClient.normalizeToken(
+            entry.value as String,
+          );
+          if (canonical != null &&
+              seen.contains(canonical) &&
+              token.isNotEmpty) {
+            tokens.putIfAbsent(canonical, () => token);
+          }
+        }
+      }
+    } catch (_) {}
+    values['lyrics_library_remote_tokens'] = jsonEncode(tokens);
+
+    final rawLast = values['lyrics_library_remote_last_url'] ?? '';
+    values['lyrics_library_remote_last_url'] = rawLast.isEmpty
+        ? ''
+        : (LyricsLibraryRemoteClient.tryNormalizeBaseUrl(rawLast)?.toString() ??
+              '');
   }
 
   static const _legacyLockKeys = {
@@ -100,6 +154,9 @@ class PortableBackup {
     'lyrics_locked_android',
     'lyrics_opacity_percent',
     'lyrics_follow_system_font',
+    'lyrics_library_remote_sources',
+    'lyrics_library_remote_tokens',
+    'lyrics_library_remote_last_url',
   };
 
   static String _migrateAndroidLock(String? Function(String) read) =>
@@ -217,6 +274,49 @@ class PortableBackup {
         playlists[name] = works.values.toList();
       }
       merged['playlists'] = jsonEncode(playlists);
+
+      final mergedRemoteUrls = <String>[];
+      final seenRemoteUrls = <String>{};
+      for (final raw in [
+        ...list(localValues, 'lyrics_library_remote_sources'),
+        ...list(cloudValues, 'lyrics_library_remote_sources'),
+      ]) {
+        final canonical = LyricsLibraryRemoteClient.tryNormalizeBaseUrl(
+          raw as String,
+        )?.toString();
+        if (canonical != null && seenRemoteUrls.add(canonical)) {
+          mergedRemoteUrls.add(canonical);
+        }
+      }
+      merged['lyrics_library_remote_sources'] = jsonEncode(mergedRemoteUrls);
+
+      final mergedRemoteTokens = <String, String>{};
+      for (final source in [localValues, cloudValues]) {
+        final map =
+            jsonDecode(source['lyrics_library_remote_tokens']!)
+                as Map<String, dynamic>;
+        for (final entry in map.entries) {
+          final canonical = LyricsLibraryRemoteClient.tryNormalizeBaseUrl(
+            entry.key,
+          )?.toString();
+          final token = LyricsLibraryRemoteClient.normalizeToken(
+            entry.value as String,
+          );
+          if (canonical != null &&
+              seenRemoteUrls.contains(canonical) &&
+              token.isNotEmpty) {
+            mergedRemoteTokens.putIfAbsent(canonical, () => token);
+          }
+        }
+      }
+      merged['lyrics_library_remote_tokens'] = jsonEncode(mergedRemoteTokens);
+
+      final localLast = localValues['lyrics_library_remote_last_url'] ?? '';
+      final cloudLast = cloudValues['lyrics_library_remote_last_url'] ?? '';
+      merged['lyrics_library_remote_last_url'] = localLast.isNotEmpty
+          ? localLast
+          : cloudLast;
+
       _validate(merged);
       return PortableBackup._(merged);
     });
@@ -419,6 +519,29 @@ class PortableBackup {
     }
     if (TranslationLanguage.normalizeSetting(values['translation_target']) ==
         null) {
+      invalid();
+    }
+    final remoteSources = decode('lyrics_library_remote_sources');
+    if (!strings(remoteSources)) invalid();
+    final seenRemoteSources = <String>{};
+    for (final raw in remoteSources as List) {
+      final canonical = LyricsLibraryRemoteClient.tryNormalizeBaseUrl(
+        raw as String,
+      )?.toString();
+      if (canonical == null || !seenRemoteSources.add(canonical)) invalid();
+    }
+    final remoteTokens = decode('lyrics_library_remote_tokens');
+    if (remoteTokens is! Map) invalid();
+    for (final entry in remoteTokens.entries) {
+      if (entry.key is! String || entry.value is! String) invalid();
+      if (LyricsLibraryRemoteClient.tryNormalizeBaseUrl(entry.key as String) ==
+          null) {
+        invalid();
+      }
+    }
+    final remoteLastUrl = values['lyrics_library_remote_last_url']!;
+    if (remoteLastUrl.isNotEmpty &&
+        LyricsLibraryRemoteClient.tryNormalizeBaseUrl(remoteLastUrl) == null) {
       invalid();
     }
   }

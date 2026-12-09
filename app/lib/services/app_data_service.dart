@@ -4,6 +4,7 @@ import '../data.dart';
 import 'android_audio.dart';
 import 'app_paths.dart';
 import 'cloud_sync_service.dart';
+import 'lyrics_library_service.dart';
 import 'player_service.dart';
 import 'portable_backup.dart';
 import 'settings_store.dart';
@@ -34,6 +35,7 @@ void initializeDataSync(
       }
       SettingsStore.importPortable(backup.settings);
       await app.loadFromRust(restorePlayback: false);
+      await LyricsLibraryService.instance.reloadRemoteConfig();
       if (Platform.isAndroid) {
         AndroidAudio.setEarPause(app.earPause);
         AndroidAudio.setIgnoreAudioFocus(app.ignoreAudioFocus);
