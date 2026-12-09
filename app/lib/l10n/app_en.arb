@@ -974,5 +974,10 @@
   "dictationTranslationPageConsolePartialConfig": "To change the base URL or API Key of {model}, fill in the base URL, model name, and API Key together",
   "dictationTranslationPageConsoleIndexNeedsModel": "Configure the translation model fully before enabling Index compatibility",
   "workPageResumePlayback": "Resume {time}",
-  "homePageSortLabelsTotalDuration": "Total length"
+  "homePageSortLabelsTotalDuration": "Total length",
+  "androidExternalDownloadsTitle": "External download storage",
+  "androidExternalDownloadsPrivateHint": "Defaults to app-private storage; when enabled, new downloads save to Documents/kikoeta",
+  "androidExternalDownloadsEnabledHint": "New downloads save to Documents/kikoeta (existing downloads stay in place)",
+  "androidExternalDownloadsPermissionMissingHint": "Storage permission was revoked; falling back to app-private storage until re-enabled",
+  "androidExternalDownloadsPermissionDenied": "Storage permission not granted; keeping app-private storage"
 }

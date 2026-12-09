@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data.dart';
 import '../services/android_battery.dart';
+import '../services/android_download_storage.dart';
 import '../services/android_lyrics_overlay.dart';
 import '../services/api_service.dart';
 import '../services/app_log.dart';
@@ -58,6 +59,8 @@ class _SettingsPageState extends State<SettingsPage> {
   final Map<String, String> _loginStatus = {};
   // 电池优化白名单状态（仅安卓）：true=已关闭省电优化 / false=未关闭 / null=未知或非安卓
   bool? _batteryIgnoring;
+  bool? _externalDownloadsPermitted;
+  bool _togglingExternalDownloads = false;
   bool _exportingLog = false;
   // 版本号彩蛋：连续点击计数（前 3 次静默，超过 3 秒未点击则重置）
   int _devTaps = 0;
@@ -96,6 +99,9 @@ class _SettingsPageState extends State<SettingsPage> {
     if (Platform.isAndroid) {
       AndroidBattery.instance.isIgnoring().then((v) {
         if (mounted) setState(() => _batteryIgnoring = v);
+      });
+      AndroidDownloadStorage.instance.hasPermission().then((v) {
+        if (mounted) setState(() => _externalDownloadsPermitted = v);
       });
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _autoCheckAll());
@@ -385,6 +391,12 @@ class _SettingsPageState extends State<SettingsPage> {
         top: false,
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final isAndroid = defaultTargetPlatform == TargetPlatform.android;
+            final isWindows = defaultTargetPlatform == TargetPlatform.windows;
+            final isDesktop =
+                isWindows ||
+                defaultTargetPlatform == TargetPlatform.macOS ||
+                defaultTargetPlatform == TargetPlatform.linux;
             final sections = <Widget>[
               _section(
                 'account',
@@ -818,8 +830,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     divisions: 8,
                     onChanged: app.setLyricsOutlineWidth,
                   ),
-                  if (defaultTargetPlatform == TargetPlatform.windows ||
-                      defaultTargetPlatform == TargetPlatform.android) ...[
+                  if (isWindows || isAndroid) ...[
                     _lyricsSliderRow(
                       icon: Icons.opacity,
                       label: context.l10n.lyricsOpacity,
@@ -838,7 +849,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       app.setLyricsFollowSystemFont,
                     ),
                   ],
-                  if (defaultTargetPlatform == TargetPlatform.android)
+                  if (isAndroid)
                     _switchRow(
                       Icons.lock_outline,
                       context.l10n.lockDesktopLyrics,
@@ -905,20 +916,25 @@ class _SettingsPageState extends State<SettingsPage> {
                       onChanged: app.setPlaybackSeekForwardSeconds,
                     ),
                   ),
-                  _row(
-                    icon: Icons.keyboard_outlined,
-                    title: context.l10n.playbackShortcuts,
-                    trailing: Icon(Icons.chevron_right, size: 20, color: p.dim),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => SettingsPage(
-                          app: app,
-                          sectionKey: 'playback_shortcuts',
+                  if (isDesktop)
+                    _row(
+                      icon: Icons.keyboard_outlined,
+                      title: context.l10n.playbackShortcuts,
+                      trailing: Icon(
+                        Icons.chevron_right,
+                        size: 20,
+                        color: p.dim,
+                      ),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => SettingsPage(
+                            app: app,
+                            sectionKey: 'playback_shortcuts',
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  if (Platform.isAndroid) ...[
+                  if (isAndroid) ...[
                     _switchRow(
                       Icons.light_mode_outlined,
                       context.l10n.playerKeepScreenOn,
@@ -940,8 +956,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       app.ignoreAudioFocus,
                       (v) => app.setIgnoreAudioFocus(v),
                     ),
-                  ],
-                  if (Platform.isAndroid)
                     _row(
                       icon: _batteryIgnoring == true
                           ? Icons.battery_saver
@@ -960,7 +974,8 @@ class _SettingsPageState extends State<SettingsPage> {
                               _requestBatteryIgnore,
                             ),
                     ),
-                  if (Platform.isWindows)
+                  ],
+                  if (isWindows)
                     _switchRow(
                       Icons.desktop_windows_outlined,
                       context.l10n.settingsPageSectionsSwitchRow10,
@@ -1013,26 +1028,29 @@ class _SettingsPageState extends State<SettingsPage> {
                 rootVisible: false,
                 rootEntry: true,
                 rootCardRadius: BorderRadius.zero,
+                // 隐私区仅安卓可见；桌面端本项紧邻底部圆角卡「数据与网络」，
+                // 由下一张卡的上边框负责分隔线，避免叠出 2px 粗线。
+                bottomDivider: isAndroid,
               ),
-              _section(
-                'privacy',
-                context.l10n.settingsPageSectionTitleText,
-                _group([
-                  _switchRow(
-                    Icons.notifications_off_outlined,
-                    context.l10n.settingsPageSectionsSwitchRow11,
-                    context.l10n.settingsPageSectionsSwitchRow20,
-                    app.lsCover,
-                    app.setLsCover,
-                  ),
-                  _switchRow(
-                    Icons.branding_watermark_outlined,
-                    context.l10n.settingsPageSectionsSwitchRow21,
-                    context.l10n.settingsPageSectionsSwitchRow26,
-                    app.notifCover,
-                    app.setNotifCover,
-                  ),
-                  if (defaultTargetPlatform == TargetPlatform.android)
+              if (isAndroid)
+                _section(
+                  'privacy',
+                  context.l10n.settingsPageSectionTitleText,
+                  _group([
+                    _switchRow(
+                      Icons.notifications_off_outlined,
+                      context.l10n.settingsPageSectionsSwitchRow11,
+                      context.l10n.settingsPageSectionsSwitchRow20,
+                      app.lsCover,
+                      app.setLsCover,
+                    ),
+                    _switchRow(
+                      Icons.branding_watermark_outlined,
+                      context.l10n.settingsPageSectionsSwitchRow21,
+                      context.l10n.settingsPageSectionsSwitchRow26,
+                      app.notifCover,
+                      app.setNotifCover,
+                    ),
                     _switchRow(
                       Icons.subtitles_off_outlined,
                       context.l10n.androidLyricsHideWhenPaused,
@@ -1040,20 +1058,22 @@ class _SettingsPageState extends State<SettingsPage> {
                       app.androidLyricsHideWhenPaused,
                       app.setAndroidLyricsHideWhenPaused,
                     ),
-                  _switchRow(
-                    Icons.privacy_tip_outlined,
-                    context.l10n.settingsPageSectionsSwitchRow12,
-                    context.l10n.settingsPageSectionsSwitchRow16,
-                    app.releaseInterface,
-                    app.setReleaseInterface,
-                    showDivider: false,
-                  ),
-                ]),
-                rootVisible: false,
-                rootCardRadius: BorderRadius.zero,
-                // 下一张卡（数据与网络）是圆角收尾卡，它自己的上边框负责这条线
-                bottomDivider: false,
-              ),
+                    _switchRow(
+                      Icons.privacy_tip_outlined,
+                      context.l10n.settingsPageSectionsSwitchRow12,
+                      context.l10n.settingsPageSectionsSwitchRow16,
+                      app.releaseInterface,
+                      app.setReleaseInterface,
+                      showDivider: false,
+                    ),
+                  ]),
+                  rootVisible: false,
+                  rootCardRadius: BorderRadius.zero,
+                  // 下一张卡（数据与网络）是圆角收尾卡，它自己的上边框负责这条线
+                  bottomDivider: false,
+                )
+              else
+                const SizedBox.shrink(),
               _section(
                 'other',
                 context.l10n.settingsPageSectionsSection2,
@@ -1065,6 +1085,29 @@ class _SettingsPageState extends State<SettingsPage> {
                       switchRowBuilder: _switchRow,
                       groupBuilder: _group,
                     ),
+                    if (isAndroid) ...[
+                      const SizedBox(height: 10),
+                      _group([
+                        _switchRow(
+                          Icons.folder_outlined,
+                          context.l10n.androidExternalDownloadsTitle,
+                          !app.androidExternalDownloads
+                              ? context.l10n.androidExternalDownloadsPrivateHint
+                              : _externalDownloadsPermitted == false
+                              ? context
+                                    .l10n
+                                    .androidExternalDownloadsPermissionMissingHint
+                              : context
+                                    .l10n
+                                    .androidExternalDownloadsEnabledHint,
+                          app.androidExternalDownloads,
+                          _togglingExternalDownloads
+                              ? null
+                              : _setAndroidExternalDownloads,
+                          showDivider: false,
+                        ),
+                      ]),
+                    ],
                     const SizedBox(height: 10),
                     _group([_proxySettings()]),
                     const SizedBox(height: 10),
@@ -1335,7 +1378,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     keyId: app.playbackSeekForwardShortcutKey,
                     onChanged: app.setPlaybackSeekForwardShortcutKey,
                   ),
-                  if (Platform.isWindows)
+                  if (isWindows)
                     _row(
                       icon: Icons.subtitles_outlined,
                       title: context.l10n.desktopLyrics,
@@ -1348,7 +1391,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   _row(
                     icon: Icons.restart_alt_outlined,
                     title: context.l10n.settingsPageSectionsTitle13,
-                    sub: Platform.isWindows
+                    sub: isWindows
                         ? '${context.l10n.settingsPageSectionsSub9} / '
                               '${_desktopLyricsShortcutLabel(DesktopLyricsShortcut.defaultValue)}'
                         : context.l10n.settingsPageSectionsSub9,
@@ -2200,6 +2243,36 @@ class _SettingsPageState extends State<SettingsPage> {
     if (mounted) setState(() => _batteryIgnoring = v);
     if (v != true && mounted) {
       _toast(l10n.settingsPageRequestBatteryIgnoreToast);
+    }
+  }
+
+  /// 切换安卓端下载作品外置存储（默认私有目录，开启时申请权限并写入 Documents/kikoeta）
+  Future<void> _setAndroidExternalDownloads(bool enabled) async {
+    if (_togglingExternalDownloads) return;
+    if (!enabled) {
+      app.setAndroidExternalDownloads(false);
+      return;
+    }
+    final l10n = context.l10n;
+    setState(() => _togglingExternalDownloads = true);
+    try {
+      var granted = await AndroidDownloadStorage.instance.hasPermission();
+      if (!granted) {
+        granted = await AndroidDownloadStorage.instance.requestPermission();
+      }
+      final writable =
+          granted &&
+          await AndroidDownloadStorage.instance.resolveExternalVoiceDir() !=
+              null;
+      if (!mounted) return;
+      setState(() => _externalDownloadsPermitted = writable);
+      if (!writable) {
+        _toast(l10n.androidExternalDownloadsPermissionDenied);
+        return;
+      }
+      app.setAndroidExternalDownloads(true);
+    } finally {
+      if (mounted) setState(() => _togglingExternalDownloads = false);
     }
   }
 

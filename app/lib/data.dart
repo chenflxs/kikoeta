@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'services/android_audio.dart';
+import 'services/android_download_storage.dart';
 import 'services/app_log.dart';
 import 'services/audio_effects.dart';
 import 'services/desktop_lyrics_shortcut.dart';
@@ -411,6 +412,7 @@ class AppState extends ChangeNotifier {
   bool lsCover = false; // 不显示通知栏媒体卡片（隐私）
   bool notifCover = false; // 通知栏封面显示项目 logo（隐私）
   bool androidLyricsHideWhenPaused = false;
+  bool androidExternalDownloads = false;
   bool releaseInterface = true;
   bool doNotRememberPlaybackProgress = false;
   // 安卓音频（默认关闭）
@@ -1371,6 +1373,8 @@ class AppState extends ChangeNotifier {
     if (notifCoverSetting != null) notifCover = notifCoverSetting == '1';
     androidLyricsHideWhenPaused =
         SettingsStore.get('android_lyrics_hide_when_paused') == '1';
+    androidExternalDownloads =
+        SettingsStore.get(AndroidDownloadStorage.settingKey) == '1';
     final releaseInterfaceSetting = SettingsStore.get('release_interface');
     if (releaseInterfaceSetting != null) {
       releaseInterface = releaseInterfaceSetting == '1';
@@ -1984,6 +1988,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setAndroidExternalDownloads(bool value) {
+    if (androidExternalDownloads == value) return;
+    androidExternalDownloads = value;
+    SettingsStore.set(AndroidDownloadStorage.settingKey, value ? '1' : '0');
+    notifyListeners();
+  }
+
   void setReleaseInterface(bool v) {
     releaseInterface = v;
     SettingsStore.set('release_interface', v ? '1' : '0');
@@ -2540,6 +2551,7 @@ class AppState extends ChangeNotifier {
     lsCover = false;
     notifCover = false;
     androidLyricsHideWhenPaused = false;
+    androidExternalDownloads = false;
     releaseInterface = true;
     doNotRememberPlaybackProgress = false;
     earPause = false;

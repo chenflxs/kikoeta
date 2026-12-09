@@ -5973,6 +5973,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'总时长'**
   String get homePageSortLabelsTotalDuration;
+
+  /// pages/settings_page.dart: 安卓端下载作品外置到 Documents/kikoeta 开关标题
+  ///
+  /// In zh, this message translates to:
+  /// **'下载作品外置存储'**
+  String get androidExternalDownloadsTitle;
+
+  /// pages/settings_page.dart: 安卓外置下载关闭时的说明
+  ///
+  /// In zh, this message translates to:
+  /// **'默认保存在软件私有目录；开启后新下载的作品将保存到 Documents/kikoeta'**
+  String get androidExternalDownloadsPrivateHint;
+
+  /// pages/settings_page.dart: 安卓外置下载开启且权限有效时的说明
+  ///
+  /// In zh, this message translates to:
+  /// **'新下载的作品将保存到 Documents/kikoeta（已下载作品保留在原位置）'**
+  String get androidExternalDownloadsEnabledHint;
+
+  /// pages/settings_page.dart: 安卓外置下载开启但权限失效时的说明
+  ///
+  /// In zh, this message translates to:
+  /// **'存储权限已失效，当前回退到软件私有目录；关闭后重新开启可再次授权'**
+  String get androidExternalDownloadsPermissionMissingHint;
+
+  /// pages/settings_page.dart: 安卓外置下载授权失败提示
+  ///
+  /// In zh, this message translates to:
+  /// **'未授予外部存储权限，仍使用软件私有目录'**
+  String get androidExternalDownloadsPermissionDenied;
 }
 
 class _AppLocalizationsDelegate

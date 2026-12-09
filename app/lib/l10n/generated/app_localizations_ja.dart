@@ -3311,4 +3311,23 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get homePageSortLabelsTotalDuration => '合計時間';
+
+  @override
+  String get androidExternalDownloadsTitle => 'ダウンロード作品を外部ストレージに保存';
+
+  @override
+  String get androidExternalDownloadsPrivateHint =>
+      '既定はアプリ専用ストレージに保存します。有効にすると新規ダウンロードを Documents/kikoeta に保存します';
+
+  @override
+  String get androidExternalDownloadsEnabledHint =>
+      '新規ダウンロードを Documents/kikoeta に保存します（既存のダウンロードは元の場所に残ります）';
+
+  @override
+  String get androidExternalDownloadsPermissionMissingHint =>
+      'ストレージ権限が無効なためアプリ専用ストレージにフォールバック中です。再度オンにして許可してください';
+
+  @override
+  String get androidExternalDownloadsPermissionDenied =>
+      '外部ストレージの権限が許可されなかったため、アプリ専用ストレージのままにします';
 }

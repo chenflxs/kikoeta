@@ -192,9 +192,12 @@ class DownloadManager extends ChangeNotifier {
             if (download.status == VoiceDownloadStatus.downloading) {
               download.status = VoiceDownloadStatus.queued;
             }
-            await _moveToCurrentVoiceRoot(download, root);
+            final useCurrentRoot = await _moveToCurrentVoiceRoot(
+              download,
+              root,
+            );
             _normalizeItemPaths(download);
-            download.voiceRoot = root;
+            if (useCurrentRoot) download.voiceRoot = root;
             await _refreshCompletedFiles(download);
             if (download.status == VoiceDownloadStatus.completed) {
               final missing = selectedFiles(download)
@@ -220,7 +223,13 @@ class DownloadManager extends ChangeNotifier {
     _pump();
   }
 
-  Future<void> _moveToCurrentVoiceRoot(
+  /// Reconciles a work's directory with [currentRoot].
+  ///
+  /// Returns `true` when the work should use [currentRoot], or `false` when
+  /// its existing files still reside in `item.voiceRoot` (for example after
+  /// switching Android's optional external download storage setting, or when
+  /// a legacy folder could not be moved).
+  Future<bool> _moveToCurrentVoiceRoot(
     VoiceDownload item,
     String currentRoot,
   ) async {
@@ -230,15 +239,26 @@ class DownloadManager extends ChangeNotifier {
       final oldDir = Directory(
         '${item.voiceRoot}${Platform.pathSeparator}$folder',
       );
-      if (await oldDir.exists() && !await newDir.exists()) {
+      final oldExists = await oldDir.exists();
+      final newExists = await newDir.exists();
+      if (oldExists && !newExists) {
+        if (Platform.isAndroid) {
+          // On Android, private and external storage may coexist across
+          // setting changes without forcing cross-volume copies at startup.
+          await _flattenLegacyTreeRoot(item, oldDir);
+          return false;
+        }
         try {
           await oldDir.rename(newDir.path);
         } catch (_) {
-          // A locked old directory should not prevent the library from loading.
+          // Keep the original root when a directory cannot be moved.
+          await _flattenLegacyTreeRoot(item, oldDir);
+          return false;
         }
       }
     }
     await _flattenLegacyTreeRoot(item, newDir);
+    return true;
   }
 
   Future<void> _flattenLegacyTreeRoot(

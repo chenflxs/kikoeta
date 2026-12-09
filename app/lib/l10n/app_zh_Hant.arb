@@ -973,5 +973,10 @@
   "dictationTranslationPageConsolePartialConfig": "修改{model}的介面位址或 API Key 時，需要同時填寫介面位址、模型名稱和 API Key",
   "dictationTranslationPageConsoleIndexNeedsModel": "啟用 Index 相容模式前，請先完整設定翻譯模型",
   "workPageResumePlayback": "繼續播放 {time}",
-  "homePageSortLabelsTotalDuration": "總時長"
+  "homePageSortLabelsTotalDuration": "總時長",
+  "androidExternalDownloadsTitle": "下載作品外置儲存",
+  "androidExternalDownloadsPrivateHint": "預設儲存在軟體私有目錄；開啟後新下載的作品將儲存到 Documents/kikoeta",
+  "androidExternalDownloadsEnabledHint": "新下載的作品將儲存到 Documents/kikoeta（已下載作品保留在原位置）",
+  "androidExternalDownloadsPermissionMissingHint": "儲存權限已失效，目前回退到軟體私有目錄；關閉後重新開啟可再次授權",
+  "androidExternalDownloadsPermissionDenied": "未授予外部儲存權限，仍使用軟體私有目錄"
 }

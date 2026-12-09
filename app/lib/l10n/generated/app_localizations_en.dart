@@ -3462,4 +3462,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homePageSortLabelsTotalDuration => 'Total length';
+
+  @override
+  String get androidExternalDownloadsTitle => 'External download storage';
+
+  @override
+  String get androidExternalDownloadsPrivateHint =>
+      'Defaults to app-private storage; when enabled, new downloads save to Documents/kikoeta';
+
+  @override
+  String get androidExternalDownloadsEnabledHint =>
+      'New downloads save to Documents/kikoeta (existing downloads stay in place)';
+
+  @override
+  String get androidExternalDownloadsPermissionMissingHint =>
+      'Storage permission was revoked; falling back to app-private storage until re-enabled';
+
+  @override
+  String get androidExternalDownloadsPermissionDenied =>
+      'Storage permission not granted; keeping app-private storage';
 }

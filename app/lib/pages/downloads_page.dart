@@ -198,7 +198,7 @@ class _DownloadPageState extends State<DownloadPage> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.archive_outlined),
+                      : const Icon(Icons.file_upload_outlined),
                   onPressed: _selected.isEmpty || _exporting
                       ? null
                       : _exportSelected,

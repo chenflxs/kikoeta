@@ -3485,4 +3485,23 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get homePageSortLabelsTotalDuration => 'Общая длительность';
+
+  @override
+  String get androidExternalDownloadsTitle => 'Внешнее хранилище загрузок';
+
+  @override
+  String get androidExternalDownloadsPrivateHint =>
+      'По умолчанию файлы хранятся в приватной папке приложения; при включении новые загрузки сохраняются в Documents/kikoeta';
+
+  @override
+  String get androidExternalDownloadsEnabledHint =>
+      'Новые загрузки сохраняются в Documents/kikoeta (существующие остаются на месте)';
+
+  @override
+  String get androidExternalDownloadsPermissionMissingHint =>
+      'Доступ к хранилищу отозван; используется приватная папка приложения до повторного включения';
+
+  @override
+  String get androidExternalDownloadsPermissionDenied =>
+      'Доступ к внешнему хранилищу не предоставлен; сохранена приватная папка приложения';
 }

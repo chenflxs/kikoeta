@@ -4006,5 +4006,25 @@
       }
     }
   },
-  "homePageSortLabelsTotalDuration": "总时长"
+  "homePageSortLabelsTotalDuration": "总时长",
+  "androidExternalDownloadsTitle": "下载作品外置存储",
+  "@androidExternalDownloadsTitle": {
+    "description": "pages/settings_page.dart: 安卓端下载作品外置到 Documents/kikoeta 开关标题"
+  },
+  "androidExternalDownloadsPrivateHint": "默认保存在软件私有目录；开启后新下载的作品将保存到 Documents/kikoeta",
+  "@androidExternalDownloadsPrivateHint": {
+    "description": "pages/settings_page.dart: 安卓外置下载关闭时的说明"
+  },
+  "androidExternalDownloadsEnabledHint": "新下载的作品将保存到 Documents/kikoeta（已下载作品保留在原位置）",
+  "@androidExternalDownloadsEnabledHint": {
+    "description": "pages/settings_page.dart: 安卓外置下载开启且权限有效时的说明"
+  },
+  "androidExternalDownloadsPermissionMissingHint": "存储权限已失效，当前回退到软件私有目录；关闭后重新开启可再次授权",
+  "@androidExternalDownloadsPermissionMissingHint": {
+    "description": "pages/settings_page.dart: 安卓外置下载开启但权限失效时的说明"
+  },
+  "androidExternalDownloadsPermissionDenied": "未授予外部存储权限，仍使用软件私有目录",
+  "@androidExternalDownloadsPermissionDenied": {
+    "description": "pages/settings_page.dart: 安卓外置下载授权失败提示"
+  }
 }

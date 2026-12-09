@@ -3256,6 +3256,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homePageSortLabelsTotalDuration => '总时长';
+
+  @override
+  String get androidExternalDownloadsTitle => '下载作品外置存储';
+
+  @override
+  String get androidExternalDownloadsPrivateHint =>
+      '默认保存在软件私有目录；开启后新下载的作品将保存到 Documents/kikoeta';
+
+  @override
+  String get androidExternalDownloadsEnabledHint =>
+      '新下载的作品将保存到 Documents/kikoeta（已下载作品保留在原位置）';
+
+  @override
+  String get androidExternalDownloadsPermissionMissingHint =>
+      '存储权限已失效，当前回退到软件私有目录；关闭后重新开启可再次授权';
+
+  @override
+  String get androidExternalDownloadsPermissionDenied => '未授予外部存储权限，仍使用软件私有目录';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -6564,4 +6582,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get homePageSortLabelsTotalDuration => '總時長';
+
+  @override
+  String get androidExternalDownloadsTitle => '下載作品外置儲存';
+
+  @override
+  String get androidExternalDownloadsPrivateHint =>
+      '預設儲存在軟體私有目錄；開啟後新下載的作品將儲存到 Documents/kikoeta';
+
+  @override
+  String get androidExternalDownloadsEnabledHint =>
+      '新下載的作品將儲存到 Documents/kikoeta（已下載作品保留在原位置）';
+
+  @override
+  String get androidExternalDownloadsPermissionMissingHint =>
+      '儲存權限已失效，目前回退到軟體私有目錄；關閉後重新開啟可再次授權';
+
+  @override
+  String get androidExternalDownloadsPermissionDenied => '未授予外部儲存權限，仍使用軟體私有目錄';
 }

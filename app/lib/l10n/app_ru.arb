@@ -973,5 +973,10 @@
   "dictationTranslationPageConsolePartialConfig": "Чтобы изменить адрес API или API Key для {model}, заполните адрес, имя модели и API Key",
   "dictationTranslationPageConsoleIndexNeedsModel": "Перед включением режима совместимости Index полностью настройте модель перевода",
   "workPageResumePlayback": "Продолжить {time}",
-  "homePageSortLabelsTotalDuration": "Общая длительность"
+  "homePageSortLabelsTotalDuration": "Общая длительность",
+  "androidExternalDownloadsTitle": "Внешнее хранилище загрузок",
+  "androidExternalDownloadsPrivateHint": "По умолчанию файлы хранятся в приватной папке приложения; при включении новые загрузки сохраняются в Documents/kikoeta",
+  "androidExternalDownloadsEnabledHint": "Новые загрузки сохраняются в Documents/kikoeta (существующие остаются на месте)",
+  "androidExternalDownloadsPermissionMissingHint": "Доступ к хранилищу отозван; используется приватная папка приложения до повторного включения",
+  "androidExternalDownloadsPermissionDenied": "Доступ к внешнему хранилищу не предоставлен; сохранена приватная папка приложения"
 }

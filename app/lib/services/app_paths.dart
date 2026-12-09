@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'android_download_storage.dart';
+import 'settings_store.dart';
+
 /// 应用数据目录解析（便携优先）：
 /// - Windows：可执行文件旁的 `kikoeta_data/` 目录（绿色/便携布局），
 ///   不污染 AppData/Temp；注意不能叫 `data/`——那是 Flutter Windows
@@ -25,9 +28,17 @@ class AppPaths {
     return dir;
   }
 
-  /// Persistent downloaded files live beside the app, in the root `voice`
-  /// directory. Non-file work metadata stays in the database.
+  /// Persistent downloaded files live beside the app on Windows (`voice/`), or
+  /// in app-private storage by default on Android. When Android external
+  /// storage is enabled and permitted, new downloads go to `Documents/kikoeta`
+  /// and fall back to app-private storage if permission was revoked.
   static Future<String> voiceDir() async {
+    if (Platform.isAndroid &&
+        SettingsStore.get(AndroidDownloadStorage.settingKey) == '1') {
+      final external = await AndroidDownloadStorage.instance
+          .resolveExternalVoiceDir();
+      if (external != null) return external;
+    }
     final root = Platform.isWindows
         ? File(Platform.resolvedExecutable).parent.path
         : await dataDir();

@@ -16,6 +16,7 @@ class MainActivity : FlutterActivity() {
     private var overlay: LyricsOverlay? = null
     private var lyricsFolderImport: LyricsFolderImport? = null
     private var downloadExport: DownloadExport? = null
+    private var downloadStorage: DownloadStorage? = null
 
     // Playback outlives the Activity. Reuse its Dart isolate and mpv owner on
     // re-entry instead of leaving the native player behind in a destroyed engine.
@@ -41,7 +42,7 @@ class MainActivity : FlutterActivity() {
         // Only the UI channels belong to this Activity. Audio + Media3 continue
         // running on the cached engine while it has no attached window.
         for (name in listOf("kikoeta/lyrics_overlay", "kikoeta/battery_optimization", "kikoeta/screen_on",
-            "kikoeta/notification", LyricsFolderImport.CHANNEL, DownloadExport.CHANNEL)) {
+            "kikoeta/notification", LyricsFolderImport.CHANNEL, DownloadExport.CHANNEL, DownloadStorage.CHANNEL)) {
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, name)
                 .setMethodCallHandler(null)
         }
@@ -50,9 +51,13 @@ class MainActivity : FlutterActivity() {
 
     /** SAF 文件夹选择结果（歌词库文件夹导入）。 */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (lyricsFolderImport?.onActivityResult(requestCode, resultCode, data) != true) {
-            super.onActivityResult(requestCode, resultCode, data)
+        if (lyricsFolderImport?.onActivityResult(requestCode, resultCode, data) == true) {
+            return
         }
+        if (downloadStorage?.onActivityResult(requestCode) == true) {
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     /** 旧版 Android 导出所需的存储写权限结果。 */
@@ -61,9 +66,13 @@ class MainActivity : FlutterActivity() {
         permissions: Array<String>,
         grantResults: IntArray,
     ) {
-        if (downloadExport?.onRequestPermissionsResult(requestCode, grantResults) != true) {
-            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (downloadExport?.onRequestPermissionsResult(requestCode, grantResults) == true) {
+            return
         }
+        if (downloadStorage?.onRequestPermissionsResult(requestCode) == true) {
+            return
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -74,6 +83,7 @@ class MainActivity : FlutterActivity() {
         registerMedia3(flutterEngine)
         lyricsFolderImport = LyricsFolderImport(this).also { it.register(flutterEngine) }
         downloadExport = DownloadExport(this).also { it.register(flutterEngine) }
+        downloadStorage = DownloadStorage(this).also { it.register(flutterEngine) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kikoeta/screen_on")
             .setMethodCallHandler { call, result ->
                 if (call.method != "setEnabled") {
