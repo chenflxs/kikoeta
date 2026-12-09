@@ -3258,6 +3258,91 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homePageSortLabelsTotalDuration => '总时长';
 
   @override
+  String get lyricsLibraryImportFolderDesc => '导入包含 RJ / VJ / BJ 作品目录的本地文件夹';
+
+  @override
+  String get lyricsLibraryImportZipDesc => '支持多选 ZIP 压缩包并自动解析嵌套结构';
+
+  @override
+  String get lyricsLibraryRemoteTokenLabel => '访问令牌（可选）';
+
+  @override
+  String get lyricsLibraryRemoteTokenHint => '留空表示无需认证，自动附加 Bearer 头';
+
+  @override
+  String get lyricsLibraryRemoteShowToken => '显示令牌';
+
+  @override
+  String get lyricsLibraryRemoteHideToken => '隐藏令牌';
+
+  @override
+  String get lyricsLibraryRemoteTokenConfigured => '已设令牌';
+
+  @override
+  String get lyricsLibraryRemoteTokenEditTitle => '配置访问令牌';
+
+  @override
+  String get lyricsLibraryRemoteTokenEditHint => '留空并保存可清除当前令牌';
+
+  @override
+  String get lyricsLibraryRemoteTokenSaveAndRefresh => '保存并刷新';
+
+  @override
+  String lyricsLibraryRemoteTokenUpdateFailed(String url, String error) {
+    return '更新 $url 令牌失败：$error';
+  }
+
+  @override
+  String get lyricsLibraryRemoteRefreshAll => '全部刷新';
+
+  @override
+  String lyricsLibraryRemoteRefreshAllFailed(String error) {
+    return '刷新全部远程库失败：$error';
+  }
+
+  @override
+  String lyricsLibraryRemoteWorkCount(String count) {
+    return '$count 部作品';
+  }
+
+  @override
+  String get lyricsLibraryRemoteMoveUp => '上移优先级';
+
+  @override
+  String get lyricsLibraryRemoteMoveDown => '下移优先级';
+
+  @override
+  String get lyricsLibraryRemoteCopyUrl => '复制地址';
+
+  @override
+  String get lyricsLibraryRemoteUrlCopied => '已复制远程库地址';
+
+  @override
+  String get lyricsLibraryRemoteMoreActions => '更多操作';
+
+  @override
+  String get lyricsLibraryRemoteDailyQuota => '每日额度';
+
+  @override
+  String lyricsLibraryRemoteQuotaUsedPercent(String percent) {
+    return '已用 $percent%';
+  }
+
+  @override
+  String get lyricsLibraryRemoteQuotaUnlimited => '不限额度';
+
+  @override
+  String lyricsLibraryRemoteQuotaTooltip(
+    String usedPercent,
+    String remainingPercent,
+  ) {
+    return '今日已用 $usedPercent%，剩余 $remainingPercent%（每日 00:00 UTC+8 重置）';
+  }
+
+  @override
+  String get lyricsLibraryRemoteDuplicateUrl => '该远程歌词库地址已存在，相同地址只能保存一个';
+
+  @override
   String get androidExternalDownloadsTitle => '下载作品外置存储';
 
   @override
@@ -6582,6 +6667,91 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get homePageSortLabelsTotalDuration => '總時長';
+
+  @override
+  String get lyricsLibraryImportFolderDesc => '匯入包含 RJ / VJ / BJ 作品目錄的本機資料夾';
+
+  @override
+  String get lyricsLibraryImportZipDesc => '支援多選 ZIP 壓縮檔並自動解析巢狀結構';
+
+  @override
+  String get lyricsLibraryRemoteTokenLabel => '存取權杖（選填）';
+
+  @override
+  String get lyricsLibraryRemoteTokenHint => '留空表示無需驗證，自動附加 Bearer 標頭';
+
+  @override
+  String get lyricsLibraryRemoteShowToken => '顯示權杖';
+
+  @override
+  String get lyricsLibraryRemoteHideToken => '隱藏權杖';
+
+  @override
+  String get lyricsLibraryRemoteTokenConfigured => '已設權杖';
+
+  @override
+  String get lyricsLibraryRemoteTokenEditTitle => '設定存取權杖';
+
+  @override
+  String get lyricsLibraryRemoteTokenEditHint => '留空並儲存可清除目前權杖';
+
+  @override
+  String get lyricsLibraryRemoteTokenSaveAndRefresh => '儲存並重新整理';
+
+  @override
+  String lyricsLibraryRemoteTokenUpdateFailed(String url, String error) {
+    return '更新 $url 權杖失敗：$error';
+  }
+
+  @override
+  String get lyricsLibraryRemoteRefreshAll => '全部重新整理';
+
+  @override
+  String lyricsLibraryRemoteRefreshAllFailed(String error) {
+    return '重新整理全部遠端庫失敗：$error';
+  }
+
+  @override
+  String lyricsLibraryRemoteWorkCount(String count) {
+    return '$count 部作品';
+  }
+
+  @override
+  String get lyricsLibraryRemoteMoveUp => '上移優先順序';
+
+  @override
+  String get lyricsLibraryRemoteMoveDown => '下移優先順序';
+
+  @override
+  String get lyricsLibraryRemoteCopyUrl => '複製位址';
+
+  @override
+  String get lyricsLibraryRemoteUrlCopied => '已複製遠端庫位址';
+
+  @override
+  String get lyricsLibraryRemoteMoreActions => '更多操作';
+
+  @override
+  String get lyricsLibraryRemoteDailyQuota => '每日額度';
+
+  @override
+  String lyricsLibraryRemoteQuotaUsedPercent(String percent) {
+    return '已用 $percent%';
+  }
+
+  @override
+  String get lyricsLibraryRemoteQuotaUnlimited => '不限額度';
+
+  @override
+  String lyricsLibraryRemoteQuotaTooltip(
+    String usedPercent,
+    String remainingPercent,
+  ) {
+    return '今日已用 $usedPercent%，剩餘 $remainingPercent%（每日 00:00 UTC+8 重置）';
+  }
+
+  @override
+  String get lyricsLibraryRemoteDuplicateUrl => '該遠端歌詞庫位址已存在，相同位址只能儲存一個';
 
   @override
   String get androidExternalDownloadsTitle => '下載作品外置儲存';

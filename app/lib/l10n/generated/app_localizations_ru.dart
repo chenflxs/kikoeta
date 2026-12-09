@@ -3487,6 +3487,97 @@ class AppLocalizationsRu extends AppLocalizations {
   String get homePageSortLabelsTotalDuration => 'Общая длительность';
 
   @override
+  String get lyricsLibraryImportFolderDesc =>
+      'Импортировать локальную папку с каталогами RJ / VJ / BJ';
+
+  @override
+  String get lyricsLibraryImportZipDesc =>
+      'Поддержка нескольких ZIP-архивов и вложенных папок';
+
+  @override
+  String get lyricsLibraryRemoteTokenLabel => 'Токен доступа (необязательно)';
+
+  @override
+  String get lyricsLibraryRemoteTokenHint =>
+      'Оставьте пустым, если авторизация не требуется (отправляется как Bearer)';
+
+  @override
+  String get lyricsLibraryRemoteShowToken => 'Показать токен';
+
+  @override
+  String get lyricsLibraryRemoteHideToken => 'Скрыть токен';
+
+  @override
+  String get lyricsLibraryRemoteTokenConfigured => 'Токен';
+
+  @override
+  String get lyricsLibraryRemoteTokenEditTitle => 'Настроить токен доступа';
+
+  @override
+  String get lyricsLibraryRemoteTokenEditHint =>
+      'Оставьте поле пустым и сохраните, чтобы удалить токен';
+
+  @override
+  String get lyricsLibraryRemoteTokenSaveAndRefresh => 'Сохранить и обновить';
+
+  @override
+  String lyricsLibraryRemoteTokenUpdateFailed(String url, String error) {
+    return 'Не удалось обновить токен для $url: $error';
+  }
+
+  @override
+  String get lyricsLibraryRemoteRefreshAll => 'Обновить все';
+
+  @override
+  String lyricsLibraryRemoteRefreshAllFailed(String error) {
+    return 'Не удалось обновить удалённые библиотеки: $error';
+  }
+
+  @override
+  String lyricsLibraryRemoteWorkCount(String count) {
+    return 'Работ: $count';
+  }
+
+  @override
+  String get lyricsLibraryRemoteMoveUp => 'Повысить приоритет';
+
+  @override
+  String get lyricsLibraryRemoteMoveDown => 'Понизить приоритет';
+
+  @override
+  String get lyricsLibraryRemoteCopyUrl => 'Копировать адрес';
+
+  @override
+  String get lyricsLibraryRemoteUrlCopied =>
+      'Адрес удалённой библиотеки скопирован';
+
+  @override
+  String get lyricsLibraryRemoteMoreActions => 'Другие действия';
+
+  @override
+  String get lyricsLibraryRemoteDailyQuota => 'Дневной лимит';
+
+  @override
+  String lyricsLibraryRemoteQuotaUsedPercent(String percent) {
+    return 'Использовано $percent%';
+  }
+
+  @override
+  String get lyricsLibraryRemoteQuotaUnlimited => 'Без лимита';
+
+  @override
+  String lyricsLibraryRemoteQuotaTooltip(
+    String usedPercent,
+    String remainingPercent,
+  ) {
+    return 'Сегодня использовано $usedPercent%, осталось $remainingPercent% (сброс в 00:00 UTC+8)';
+  }
+
+  @override
+  String get lyricsLibraryRemoteDuplicateUrl =>
+      'Этот адрес удалённой библиотеки уже добавлен; для одного адреса можно сохранить только одну запись';
+
+  @override
   String get androidExternalDownloadsTitle => 'Внешнее хранилище загрузок';
 
   @override

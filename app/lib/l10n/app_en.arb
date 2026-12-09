@@ -34,7 +34,16 @@
   "cacheWritebackLegacyHint": "Older cache has no source site. Select a destination to check the work and track paths. Unmatched lyrics are imported locally only.",
   "cacheWritebackLocalOnly": "Import locally only",
   "cacheWritebackSummary": "Cached lyrics written back: {written}; not written back: {skipped}.",
-  "@cacheWritebackSummary": {"placeholders": {"written": {"type": "String"}, "skipped": {"type": "String"}}},
+  "@cacheWritebackSummary": {
+    "placeholders": {
+      "written": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "String"
+      }
+    }
+  },
   "writebackCheck": "Check writeback permission",
   "writebackChecking": "Checking writeback permission…",
   "writebackUnknown": "Writeback permission not checked",
@@ -975,6 +984,30 @@
   "dictationTranslationPageConsoleIndexNeedsModel": "Configure the translation model fully before enabling Index compatibility",
   "workPageResumePlayback": "Resume {time}",
   "homePageSortLabelsTotalDuration": "Total length",
+  "lyricsLibraryImportFolderDesc": "Import a local folder containing RJ / VJ / BJ work directories",
+  "lyricsLibraryImportZipDesc": "Select one or more ZIP archives with nested folder support",
+  "lyricsLibraryRemoteTokenLabel": "Access token (optional)",
+  "lyricsLibraryRemoteTokenHint": "Leave empty if no auth is required; sent as a Bearer token",
+  "lyricsLibraryRemoteShowToken": "Show token",
+  "lyricsLibraryRemoteHideToken": "Hide token",
+  "lyricsLibraryRemoteTokenConfigured": "Token",
+  "lyricsLibraryRemoteTokenEditTitle": "Configure access token",
+  "lyricsLibraryRemoteTokenEditHint": "Leave empty and save to clear the current token",
+  "lyricsLibraryRemoteTokenSaveAndRefresh": "Save & refresh",
+  "lyricsLibraryRemoteTokenUpdateFailed": "Failed to update token for {url}: {error}",
+  "lyricsLibraryRemoteRefreshAll": "Refresh all",
+  "lyricsLibraryRemoteRefreshAllFailed": "Failed to refresh remote libraries: {error}",
+  "lyricsLibraryRemoteWorkCount": "{count} works",
+  "lyricsLibraryRemoteMoveUp": "Move up",
+  "lyricsLibraryRemoteMoveDown": "Move down",
+  "lyricsLibraryRemoteCopyUrl": "Copy URL",
+  "lyricsLibraryRemoteUrlCopied": "Remote library URL copied",
+  "lyricsLibraryRemoteMoreActions": "More actions",
+  "lyricsLibraryRemoteDailyQuota": "Daily quota",
+  "lyricsLibraryRemoteQuotaUsedPercent": "{percent}% used",
+  "lyricsLibraryRemoteQuotaUnlimited": "Unlimited",
+  "lyricsLibraryRemoteQuotaTooltip": "{usedPercent}% used today, {remainingPercent}% remaining (resets daily at 00:00 UTC+8)",
+  "lyricsLibraryRemoteDuplicateUrl": "This remote lyrics library URL is already saved; only one entry per URL is allowed",
   "androidExternalDownloadsTitle": "External download storage",
   "androidExternalDownloadsPrivateHint": "Defaults to app-private storage; when enabled, new downloads save to Documents/kikoeta",
   "androidExternalDownloadsEnabledHint": "New downloads save to Documents/kikoeta (existing downloads stay in place)",

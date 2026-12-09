@@ -136,6 +136,20 @@ enum LyricsImportConflict { skip, overwrite, cancel }
 
 enum LyricsLibraryStatus { none, local, online, ai, translated }
 
+class RemoteLibrarySource {
+  final String url;
+  final String token;
+  final int workCount;
+
+  bool get hasToken => token.isNotEmpty;
+
+  const RemoteLibrarySource({
+    required this.url,
+    this.token = '',
+    this.workCount = 0,
+  });
+}
+
 class LyricsImportProgress {
   final String phase;
   final int current;
@@ -213,6 +227,7 @@ class LyricsLibraryService {
   static final instance = LyricsLibraryService._();
   static const _key = 'lyrics_library_entries';
   static const _remoteSourcesKey = 'lyrics_library_remote_sources';
+  static const _remoteTokensKey = 'lyrics_library_remote_tokens';
   static const _sourceRequestGap = Duration(seconds: 2);
   static const _globalRequestGap = Duration(milliseconds: 300);
   static const supportedExtensions = {
@@ -234,6 +249,7 @@ class LyricsLibraryService {
 
   List<LyricsLibraryRecord> _records = [];
   List<String> _remoteUrls = [];
+  Map<String, String> _remoteTokens = {};
   bool _loaded = false;
   int _indexEpoch = 0;
   Future<void>? _loading;
@@ -291,7 +307,8 @@ class LyricsLibraryService {
 
   final ValueNotifier<int> _revision = ValueNotifier(0);
   Future<void> _indexRequestTail = Future.value();
-  final Map<String, Future<List<RemoteLibraryWork>>> _pendingIndexRequests = {};
+  final Map<(String, String), Future<List<RemoteLibraryWork>>>
+  _pendingIndexRequests = {};
   final Map<String, DateTime> _lastSourceRequestAt = {};
   DateTime? _lastIndexRequestAt;
 
@@ -304,6 +321,7 @@ class LyricsLibraryService {
     _indexEpoch++;
     _records = [];
     _remoteUrls = [];
+    _remoteTokens = {};
     _loaded = false;
     _loading = null;
     _rebuildRecordIndex();
@@ -374,17 +392,44 @@ class LyricsLibraryService {
           addRemoteUrl(value);
         }
       } catch (_) {}
+    } else {
+      final indexedUrls = _records
+          .where((record) => record.online && record.remoteUrl.isNotEmpty)
+          .map((record) => record.remoteUrl)
+          .toSet();
+      for (final url in indexedUrls) {
+        addRemoteUrl(url);
+      }
+      final lastUrl = _readSetting('lyrics_library_remote_last_url');
+      if (lastUrl != null && lastUrl.isNotEmpty) addRemoteUrl(lastUrl);
+      if (_remoteUrls.isNotEmpty) _saveRemoteUrls();
     }
-    final indexedUrls = _records
-        .where((record) => record.online && record.remoteUrl.isNotEmpty)
-        .map((record) => record.remoteUrl)
-        .toSet();
-    for (final url in indexedUrls) {
-      addRemoteUrl(url);
+
+    final allowedUrls = _remoteUrls.toSet();
+    final tokens = <String, String>{};
+    final storedTokens = _readSetting(_remoteTokensKey);
+    if (storedTokens != null && storedTokens.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(storedTokens);
+        if (decoded is Map) {
+          for (final entry in decoded.entries) {
+            if (entry.key is! String || entry.value is! String) continue;
+            try {
+              final url = LyricsLibraryRemoteClient.normalizeBaseUrl(
+                entry.key as String,
+              ).toString();
+              final token = LyricsLibraryRemoteClient.normalizeToken(
+                entry.value as String,
+              );
+              if (token.isNotEmpty && allowedUrls.contains(url)) {
+                tokens[url] = token;
+              }
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
     }
-    final lastUrl = _readSetting('lyrics_library_remote_last_url');
-    if (lastUrl != null && lastUrl.isNotEmpty) addRemoteUrl(lastUrl);
-    if (storedSources == null && _remoteUrls.isNotEmpty) _saveRemoteUrls();
+    _remoteTokens = tokens;
   }
 
   Future<void> _save({Set<String>? changedWorkIds}) {
@@ -406,6 +451,21 @@ class LyricsLibraryService {
 
   void _saveRemoteUrls() =>
       _writeSetting(_remoteSourcesKey, jsonEncode(_remoteUrls));
+
+  void _saveRemoteTokens() =>
+      _writeSetting(_remoteTokensKey, jsonEncode(_remoteTokens));
+
+  String _tokenForRemoteUrl(String url) => _remoteTokens[url] ?? '';
+
+  void _setRemoteToken(String url, String token) {
+    final normalized = LyricsLibraryRemoteClient.normalizeToken(token);
+    if (normalized.isEmpty) {
+      if (_remoteTokens.remove(url) != null) _saveRemoteTokens();
+    } else if (_remoteTokens[url] != normalized) {
+      _remoteTokens[url] = normalized;
+      _saveRemoteTokens();
+    }
+  }
 
   List<LyricsLibraryRecord> _orderedOnlineRecords(
     Iterable<LyricsLibraryRecord> records,
@@ -438,6 +498,23 @@ class LyricsLibraryService {
     return List.unmodifiable(_remoteUrls);
   }
 
+  Future<List<RemoteLibrarySource>> remoteLibrarySources() async {
+    await _load();
+    final counts = <String, Set<String>>{};
+    for (final record in _records) {
+      if (!record.online || record.remoteUrl.isEmpty) continue;
+      (counts[record.remoteUrl] ??= <String>{}).add(record.workId);
+    }
+    return List.unmodifiable([
+      for (final url in _remoteUrls)
+        RemoteLibrarySource(
+          url: url,
+          token: _tokenForRemoteUrl(url),
+          workCount: counts[url]?.length ?? 0,
+        ),
+    ]);
+  }
+
   Future<void> setRemoteLibraryOrder(List<String> urls) async {
     await _load();
     if (urls.length != _remoteUrls.length ||
@@ -463,6 +540,7 @@ class LyricsLibraryService {
     }
     _records.removeWhere((record) => record.online && record.remoteUrl == url);
     _saveRemoteUrls();
+    if (_remoteTokens.remove(url) != null) _saveRemoteTokens();
     if (await lastRemoteUrl == url) {
       _writeSetting(
         'lyrics_library_remote_last_url',
@@ -476,10 +554,26 @@ class LyricsLibraryService {
   Future<String> get lastRemoteUrl async =>
       _readSetting('lyrics_library_remote_last_url') ?? '';
 
+  Future<RemoteLibraryQuota?> fetchRemoteLibraryQuota(String url) async {
+    await _load();
+    final normalized = LyricsLibraryRemoteClient.normalizeBaseUrl(url).toString();
+    return LyricsLibraryRemoteClient.fetchQuota(
+      normalized,
+      token: _tokenForRemoteUrl(normalized),
+    );
+  }
+
   /// Serializes index requests, coalesces overlapping requests to the same
   /// source, and spaces repeat requests without skipping an explicit refresh.
-  Future<List<RemoteLibraryWork>> _fetchRemoteWorks(String url) {
-    final pending = _pendingIndexRequests[url];
+  Future<List<RemoteLibraryWork>> _fetchRemoteWorks(
+    String url, {
+    String? token,
+  }) {
+    final effectiveToken = LyricsLibraryRemoteClient.normalizeToken(
+      token ?? _tokenForRemoteUrl(url),
+    );
+    final key = (url, effectiveToken);
+    final pending = _pendingIndexRequests[key];
     if (pending != null) return pending;
     final request = _indexRequestTail.then((_) async {
       var next = DateTime.now();
@@ -498,16 +592,16 @@ class LyricsLibraryService {
       final started = DateTime.now();
       _lastIndexRequestAt = started;
       _lastSourceRequestAt[url] = started;
-      return LyricsLibraryRemoteClient.fetchWorks(url);
+      return LyricsLibraryRemoteClient.fetchWorks(url, token: effectiveToken);
     });
-    _pendingIndexRequests[url] = request;
+    _pendingIndexRequests[key] = request;
     _indexRequestTail = request.then<void>((_) {}, onError: (_) {});
     request.then(
       (_) {
-        _pendingIndexRequests.remove(url);
+        _pendingIndexRequests.remove(key);
       },
       onError: (_) {
-        _pendingIndexRequests.remove(url);
+        _pendingIndexRequests.remove(key);
       },
     );
     return request;
@@ -516,9 +610,10 @@ class LyricsLibraryService {
   Future<void> _replaceRemoteIndex(
     String url, {
     bool register = false,
+    String? tokenOverride,
     bool Function()? shouldCancel,
   }) async {
-    final works = await _fetchRemoteWorks(url);
+    final works = await _fetchRemoteWorks(url, token: tokenOverride);
     if (shouldCancel?.call() ?? false) return;
     final localWorkIds = _records
         .where((record) => !record.online)
@@ -543,6 +638,9 @@ class LyricsLibraryService {
         ),
       );
     }
+    if (tokenOverride != null) {
+      _setRemoteToken(url, tokenOverride);
+    }
     if (register) {
       if (!_remoteUrls.contains(url)) {
         _remoteUrls.add(url);
@@ -554,12 +652,57 @@ class LyricsLibraryService {
     _notifyChanged();
   }
 
+  /// Reloads remote library sources/tokens from settings (e.g. after WebDAV
+  /// sync or backup import) and prunes stale online records whose source URL
+  /// is no longer configured.
+  Future<void> reloadRemoteConfig() async {
+    resetIndexCache();
+    await _load();
+    final allowed = _remoteUrls.toSet();
+    final before = _records.length;
+    _records.removeWhere(
+      (record) => record.online && !allowed.contains(record.remoteUrl),
+    );
+    if (_records.length != before) {
+      await _save();
+    }
+    _notifyChanged();
+  }
+
   /// Fetches a broadcast index and records remote work metadata without
   /// downloading lyric files. Local works always take precedence.
-  Future<List<LyricsLibraryRecord>> connectRemoteLibrary(String value) async {
+  Future<List<LyricsLibraryRecord>> connectRemoteLibrary(
+    String value, {
+    String? token,
+  }) async {
     await _load();
     final url = LyricsLibraryRemoteClient.normalizeBaseUrl(value).toString();
-    await _replaceRemoteIndex(url, register: true);
+    if (_remoteUrls.contains(url)) {
+      throw StateError(appL10n.lyricsLibraryRemoteDuplicateUrl);
+    }
+    await _replaceRemoteIndex(url, register: true, tokenOverride: token);
+    return records();
+  }
+
+  Future<List<LyricsLibraryRecord>> updateRemoteLibraryToken(
+    String value,
+    String token, {
+    bool refresh = false,
+  }) async {
+    await _load();
+    final url = LyricsLibraryRemoteClient.normalizeBaseUrl(value).toString();
+    if (!_remoteUrls.contains(url)) {
+      throw StateError(
+        appL10n.lyricsLibraryServiceRemoveRemoteLibraryStateError,
+      );
+    }
+    final normalized = LyricsLibraryRemoteClient.normalizeToken(token);
+    if (refresh) {
+      await _replaceRemoteIndex(url, tokenOverride: normalized);
+    } else {
+      _setRemoteToken(url, normalized);
+      _notifyChanged();
+    }
     return records();
   }
 
@@ -618,6 +761,7 @@ class LyricsLibraryService {
         final items = await LyricsLibraryRemoteClient.fetchFileIndex(
           record.remoteUrl,
           id,
+          token: _tokenForRemoteUrl(record.remoteUrl),
         );
         if (items.isNotEmpty) return items;
       } catch (_) {}
@@ -656,6 +800,7 @@ class LyricsLibraryService {
         final files = await LyricsLibraryRemoteClient.fetchLyrics(
           record.remoteUrl,
           id,
+          token: _tokenForRemoteUrl(record.remoteUrl),
         );
         await _importRemoteWork(id, files);
         return true;

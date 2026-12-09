@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'settings_store.dart';
 import 'uuid.dart';
 
@@ -12,6 +14,9 @@ class LyricsLibraryClientId {
     r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
   );
   static String? _cached;
+
+  @visibleForTesting
+  static void setForTesting(String? value) => _cached = value;
 
   static String get value => _resolve();
 

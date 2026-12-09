@@ -3313,6 +3313,93 @@ class AppLocalizationsJa extends AppLocalizations {
   String get homePageSortLabelsTotalDuration => '合計時間';
 
   @override
+  String get lyricsLibraryImportFolderDesc =>
+      'RJ / VJ / BJ 作品フォルダを含むローカルフォルダを読み込みます';
+
+  @override
+  String get lyricsLibraryImportZipDesc => '複数の ZIP 書庫に対応し、ネスト構造を自動解析します';
+
+  @override
+  String get lyricsLibraryRemoteTokenLabel => 'アクセストークン（任意）';
+
+  @override
+  String get lyricsLibraryRemoteTokenHint => '認証不要の場合は空欄のまま（Bearer ヘッダーを自動付与）';
+
+  @override
+  String get lyricsLibraryRemoteShowToken => 'トークンを表示';
+
+  @override
+  String get lyricsLibraryRemoteHideToken => 'トークンを非表示';
+
+  @override
+  String get lyricsLibraryRemoteTokenConfigured => 'トークン設定済';
+
+  @override
+  String get lyricsLibraryRemoteTokenEditTitle => 'アクセストークンを設定';
+
+  @override
+  String get lyricsLibraryRemoteTokenEditHint => '空欄のまま保存すると現在のトークンを解除します';
+
+  @override
+  String get lyricsLibraryRemoteTokenSaveAndRefresh => '保存して更新';
+
+  @override
+  String lyricsLibraryRemoteTokenUpdateFailed(String url, String error) {
+    return '$url のトークン更新に失敗しました：$error';
+  }
+
+  @override
+  String get lyricsLibraryRemoteRefreshAll => 'すべて更新';
+
+  @override
+  String lyricsLibraryRemoteRefreshAllFailed(String error) {
+    return 'リモートライブラリの一括更新に失敗しました：$error';
+  }
+
+  @override
+  String lyricsLibraryRemoteWorkCount(String count) {
+    return '$count 作品';
+  }
+
+  @override
+  String get lyricsLibraryRemoteMoveUp => '優先度を上げる';
+
+  @override
+  String get lyricsLibraryRemoteMoveDown => '優先度を下げる';
+
+  @override
+  String get lyricsLibraryRemoteCopyUrl => 'URL をコピー';
+
+  @override
+  String get lyricsLibraryRemoteUrlCopied => 'リモートライブラリの URL をコピーしました';
+
+  @override
+  String get lyricsLibraryRemoteMoreActions => 'その他の操作';
+
+  @override
+  String get lyricsLibraryRemoteDailyQuota => '1日の上限';
+
+  @override
+  String lyricsLibraryRemoteQuotaUsedPercent(String percent) {
+    return '$percent% 使用';
+  }
+
+  @override
+  String get lyricsLibraryRemoteQuotaUnlimited => '無制限';
+
+  @override
+  String lyricsLibraryRemoteQuotaTooltip(
+    String usedPercent,
+    String remainingPercent,
+  ) {
+    return '本日の使用量 $usedPercent%・残り $remainingPercent%（毎日 00:00 UTC+8 リセット）';
+  }
+
+  @override
+  String get lyricsLibraryRemoteDuplicateUrl =>
+      'このリモート歌詞ライブラリの URL は既に登録されています。同じ URL は 1 件のみ保存できます';
+
+  @override
   String get androidExternalDownloadsTitle => 'ダウンロード作品を外部ストレージに保存';
 
   @override

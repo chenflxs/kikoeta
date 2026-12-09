@@ -52,6 +52,26 @@ class RemoteLibraryFile {
   });
 }
 
+class RemoteLibraryQuota {
+  final int used;
+  final int limit;
+  final int remaining;
+  final bool unlimited;
+  final int? resetInSeconds;
+
+  const RemoteLibraryQuota({
+    required this.used,
+    required this.limit,
+    required this.remaining,
+    this.unlimited = false,
+    this.resetInSeconds,
+  });
+
+  double get usageRatio => limit > 0 ? (used / limit).clamp(0.0, 1.0) : 0.0;
+
+  int get usagePercent => (usageRatio * 100).round();
+}
+
 /// HTTP client for the read-only lyrics library broadcast API.
 class LyricsLibraryRemoteClient {
   LyricsLibraryRemoteClient._();
@@ -60,10 +80,17 @@ class LyricsLibraryRemoteClient {
   /// service uses it for per-installation daily quotas.
   static const clientIdHeader = 'x-kikoeta-client-id';
 
+  /// Sent when a remote token is configured so public services can bucket
+  /// daily quota by account token while self-hosted servers read Bearer auth.
+  static const accountTokenHeader = 'x-kikoeta-account-token';
+
   static http.Client _newClient() =>
       IOClient(HttpClient()..connectionTimeout = const Duration(seconds: 10));
 
-  static Uri normalizeBaseUrl(String value) {
+  /// Canonicalizes an HTTP/HTTPS base URL for equality and deduplication
+  /// (lowercased scheme/host, default ports 80/443 omitted, trailing slashes
+  /// stripped). Pure and isolate-safe; returns `null` if invalid.
+  static Uri? tryNormalizeBaseUrl(String value) {
     final input = value.trim();
     final uri = Uri.tryParse(input);
     if (uri == null ||
@@ -72,11 +99,31 @@ class LyricsLibraryRemoteClient {
         uri.userInfo.isNotEmpty ||
         uri.hasQuery ||
         uri.hasFragment) {
+      return null;
+    }
+    final scheme = uri.scheme.toLowerCase();
+    final host = uri.host.toLowerCase();
+    final path = uri.path.replaceFirst(RegExp(r'/+$'), '');
+    final isDefaultPort =
+        !uri.hasPort ||
+        (scheme == 'http' && uri.port == 80) ||
+        (scheme == 'https' && uri.port == 443);
+    return Uri(
+      scheme: scheme,
+      host: host,
+      port: isDefaultPort ? null : uri.port,
+      path: path,
+    );
+  }
+
+  static Uri normalizeBaseUrl(String value) {
+    final normalized = tryNormalizeBaseUrl(value);
+    if (normalized == null) {
       throw FormatException(
         appL10n.lyricsLibraryRemoteClientNormalizeBaseUrlFormatException,
       );
     }
-    return uri.replace(path: uri.path.replaceFirst(RegExp(r'/+$'), ''));
+    return normalized;
   }
 
   static Uri _uri(String baseUrl, String suffix) {
@@ -85,16 +132,30 @@ class LyricsLibraryRemoteClient {
     return base.replace(path: '$basePath/$lyricsLibraryApiPath/$suffix');
   }
 
+  static String normalizeToken(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return '';
+    return trimmed
+        .replaceFirst(RegExp(r'^bearer\s+', caseSensitive: false), '')
+        .trim();
+  }
+
   static Future<Map<String, dynamic>> _getJson(
     Uri uri, {
     Duration timeout = const Duration(seconds: 30),
     http.Client? client,
+    String? token,
   }) async {
     final activeClient = client ?? _newClient();
+    final normalizedToken = normalizeToken(token);
     try {
       final request = http.Request('GET', uri)
         ..headers['accept'] = 'application/json'
         ..headers[clientIdHeader] = LyricsLibraryClientId.value;
+      if (normalizedToken.isNotEmpty) {
+        request.headers['authorization'] = 'Bearer $normalizedToken';
+        request.headers[accountTokenHeader] = normalizedToken;
+      }
       final response = await activeClient.send(request).timeout(timeout);
       if (response.statusCode != 200) {
         throw HttpException(
@@ -118,7 +179,10 @@ class LyricsLibraryRemoteClient {
     }
   }
 
-  static Future<List<RemoteLibraryWork>> fetchWorks(String baseUrl) async {
+  static Future<List<RemoteLibraryWork>> fetchWorks(
+    String baseUrl, {
+    String? token,
+  }) async {
     final works = <RemoteLibraryWork>[];
     final client = _newClient();
     String? cursor;
@@ -133,6 +197,7 @@ class LyricsLibraryRemoteClient {
           uri,
           timeout: const Duration(minutes: 3),
           client: client,
+          token: token,
         );
         final rawWorks = response['works'];
         if (rawWorks is! List) {
@@ -175,10 +240,14 @@ class LyricsLibraryRemoteClient {
 
   static Future<List<RemoteLibraryFileInfo>> fetchFileIndex(
     String baseUrl,
-    String workId,
-  ) async {
+    String workId, {
+    String? token,
+  }) async {
     final id = _validateWorkId(workId);
-    final response = await _getJson(_uri(baseUrl, 'works/$id/files'));
+    final response = await _getJson(
+      _uri(baseUrl, 'works/$id/files'),
+      token: token,
+    );
     final rawFiles = response['files'];
     if (rawFiles is! List) return const [];
     return rawFiles
@@ -201,10 +270,14 @@ class LyricsLibraryRemoteClient {
 
   static Future<List<RemoteLibraryFile>> fetchLyrics(
     String baseUrl,
-    String workId,
-  ) async {
+    String workId, {
+    String? token,
+  }) async {
     final id = _validateWorkId(workId);
-    final response = await _getJson(_uri(baseUrl, 'works/$id/lyrics'));
+    final response = await _getJson(
+      _uri(baseUrl, 'works/$id/lyrics'),
+      token: token,
+    );
     final rawFiles = response['files'];
     if (rawFiles is! List) {
       throw FormatException(
@@ -235,6 +308,44 @@ class LyricsLibraryRemoteClient {
       );
     }
     return files;
+  }
+
+  /// Queries the optional daily quota endpoint supported by public services.
+  /// Returns `null` when the remote server does not expose quota status.
+  static Future<RemoteLibraryQuota?> fetchQuota(
+    String baseUrl, {
+    String? token,
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    try {
+      final response = await _getJson(
+        _uri(baseUrl, 'quota'),
+        timeout: timeout,
+        token: token,
+      );
+      final unlimited = response['unlimited'] == true;
+      final rawLimit = response['limit'];
+      final rawUsed = response['used'];
+      final rawRemaining = response['remaining'];
+      final rawReset = response['resetInSeconds'];
+      final limit = rawLimit is num ? rawLimit.toInt() : 0;
+      if (!unlimited && limit <= 0) return null;
+      final used = rawUsed is num
+          ? rawUsed.toInt().clamp(0, limit > 0 ? limit : 1000000)
+          : 0;
+      final remaining = rawRemaining is num
+          ? rawRemaining.toInt().clamp(0, limit > 0 ? limit : 1000000)
+          : (limit > used ? limit - used : 0);
+      return RemoteLibraryQuota(
+        used: used,
+        limit: limit,
+        remaining: remaining,
+        unlimited: unlimited,
+        resetInSeconds: rawReset is num ? rawReset.toInt() : null,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   static String _validateWorkId(String value) {

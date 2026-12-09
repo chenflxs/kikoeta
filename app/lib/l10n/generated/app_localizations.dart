@@ -5974,6 +5974,153 @@ abstract class AppLocalizations {
   /// **'总时长'**
   String get homePageSortLabelsTotalDuration;
 
+  /// pages/lyrics_library_page.dart: 本地文件夹导入说明
+  ///
+  /// In zh, this message translates to:
+  /// **'导入包含 RJ / VJ / BJ 作品目录的本地文件夹'**
+  String get lyricsLibraryImportFolderDesc;
+
+  /// pages/lyrics_library_page.dart: ZIP 压缩包导入说明
+  ///
+  /// In zh, this message translates to:
+  /// **'支持多选 ZIP 压缩包并自动解析嵌套结构'**
+  String get lyricsLibraryImportZipDesc;
+
+  /// pages/lyrics_library_page.dart: 远程歌词库可选令牌标签
+  ///
+  /// In zh, this message translates to:
+  /// **'访问令牌（可选）'**
+  String get lyricsLibraryRemoteTokenLabel;
+
+  /// pages/lyrics_library_page.dart: 远程歌词库可选令牌提示
+  ///
+  /// In zh, this message translates to:
+  /// **'留空表示无需认证，自动附加 Bearer 头'**
+  String get lyricsLibraryRemoteTokenHint;
+
+  /// pages/lyrics_library_page.dart: 显示远程库令牌
+  ///
+  /// In zh, this message translates to:
+  /// **'显示令牌'**
+  String get lyricsLibraryRemoteShowToken;
+
+  /// pages/lyrics_library_page.dart: 隐藏远程库令牌
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏令牌'**
+  String get lyricsLibraryRemoteHideToken;
+
+  /// pages/lyrics_library_page.dart: 远程库已设置令牌徽标
+  ///
+  /// In zh, this message translates to:
+  /// **'已设令牌'**
+  String get lyricsLibraryRemoteTokenConfigured;
+
+  /// pages/lyrics_library_page.dart: 编辑远程库令牌对话框标题
+  ///
+  /// In zh, this message translates to:
+  /// **'配置访问令牌'**
+  String get lyricsLibraryRemoteTokenEditTitle;
+
+  /// pages/lyrics_library_page.dart: 编辑远程库令牌提示
+  ///
+  /// In zh, this message translates to:
+  /// **'留空并保存可清除当前令牌'**
+  String get lyricsLibraryRemoteTokenEditHint;
+
+  /// pages/lyrics_library_page.dart: 保存令牌并刷新远程库按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'保存并刷新'**
+  String get lyricsLibraryRemoteTokenSaveAndRefresh;
+
+  /// pages/lyrics_library_page.dart: 更新远程库令牌失败
+  ///
+  /// In zh, this message translates to:
+  /// **'更新 {url} 令牌失败：{error}'**
+  String lyricsLibraryRemoteTokenUpdateFailed(String url, String error);
+
+  /// pages/lyrics_library_page.dart: 刷新全部远程库按钮
+  ///
+  /// In zh, this message translates to:
+  /// **'全部刷新'**
+  String get lyricsLibraryRemoteRefreshAll;
+
+  /// pages/lyrics_library_page.dart: 刷新全部远程库失败
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新全部远程库失败：{error}'**
+  String lyricsLibraryRemoteRefreshAllFailed(String error);
+
+  /// pages/lyrics_library_page.dart: 远程库作品数量
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 部作品'**
+  String lyricsLibraryRemoteWorkCount(String count);
+
+  /// pages/lyrics_library_page.dart: 远程库上移优先级
+  ///
+  /// In zh, this message translates to:
+  /// **'上移优先级'**
+  String get lyricsLibraryRemoteMoveUp;
+
+  /// pages/lyrics_library_page.dart: 远程库下移优先级
+  ///
+  /// In zh, this message translates to:
+  /// **'下移优先级'**
+  String get lyricsLibraryRemoteMoveDown;
+
+  /// pages/lyrics_library_page.dart: 复制远程库地址
+  ///
+  /// In zh, this message translates to:
+  /// **'复制地址'**
+  String get lyricsLibraryRemoteCopyUrl;
+
+  /// pages/lyrics_library_page.dart: 已复制远程库地址提示
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制远程库地址'**
+  String get lyricsLibraryRemoteUrlCopied;
+
+  /// pages/lyrics_library_page.dart: 远程库更多操作菜单
+  ///
+  /// In zh, this message translates to:
+  /// **'更多操作'**
+  String get lyricsLibraryRemoteMoreActions;
+
+  /// pages/lyrics_library_page.dart: 远程库每日额度标签
+  ///
+  /// In zh, this message translates to:
+  /// **'每日额度'**
+  String get lyricsLibraryRemoteDailyQuota;
+
+  /// pages/lyrics_library_page.dart: 远程库每日额度已用百分比
+  ///
+  /// In zh, this message translates to:
+  /// **'已用 {percent}%'**
+  String lyricsLibraryRemoteQuotaUsedPercent(String percent);
+
+  /// pages/lyrics_library_page.dart: 远程库不限额度标签
+  ///
+  /// In zh, this message translates to:
+  /// **'不限额度'**
+  String get lyricsLibraryRemoteQuotaUnlimited;
+
+  /// pages/lyrics_library_page.dart: 远程库每日额度提示
+  ///
+  /// In zh, this message translates to:
+  /// **'今日已用 {usedPercent}%，剩余 {remainingPercent}%（每日 00:00 UTC+8 重置）'**
+  String lyricsLibraryRemoteQuotaTooltip(
+    String usedPercent,
+    String remainingPercent,
+  );
+
+  /// services/lyrics_library_service.dart: 重复添加相同远程歌词库地址提示
+  ///
+  /// In zh, this message translates to:
+  /// **'该远程歌词库地址已存在，相同地址只能保存一个'**
+  String get lyricsLibraryRemoteDuplicateUrl;
+
   /// pages/settings_page.dart: 安卓端下载作品外置到 Documents/kikoeta 开关标题
   ///
   /// In zh, this message translates to:

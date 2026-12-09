@@ -3464,6 +3464,96 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homePageSortLabelsTotalDuration => 'Total length';
 
   @override
+  String get lyricsLibraryImportFolderDesc =>
+      'Import a local folder containing RJ / VJ / BJ work directories';
+
+  @override
+  String get lyricsLibraryImportZipDesc =>
+      'Select one or more ZIP archives with nested folder support';
+
+  @override
+  String get lyricsLibraryRemoteTokenLabel => 'Access token (optional)';
+
+  @override
+  String get lyricsLibraryRemoteTokenHint =>
+      'Leave empty if no auth is required; sent as a Bearer token';
+
+  @override
+  String get lyricsLibraryRemoteShowToken => 'Show token';
+
+  @override
+  String get lyricsLibraryRemoteHideToken => 'Hide token';
+
+  @override
+  String get lyricsLibraryRemoteTokenConfigured => 'Token';
+
+  @override
+  String get lyricsLibraryRemoteTokenEditTitle => 'Configure access token';
+
+  @override
+  String get lyricsLibraryRemoteTokenEditHint =>
+      'Leave empty and save to clear the current token';
+
+  @override
+  String get lyricsLibraryRemoteTokenSaveAndRefresh => 'Save & refresh';
+
+  @override
+  String lyricsLibraryRemoteTokenUpdateFailed(String url, String error) {
+    return 'Failed to update token for $url: $error';
+  }
+
+  @override
+  String get lyricsLibraryRemoteRefreshAll => 'Refresh all';
+
+  @override
+  String lyricsLibraryRemoteRefreshAllFailed(String error) {
+    return 'Failed to refresh remote libraries: $error';
+  }
+
+  @override
+  String lyricsLibraryRemoteWorkCount(String count) {
+    return '$count works';
+  }
+
+  @override
+  String get lyricsLibraryRemoteMoveUp => 'Move up';
+
+  @override
+  String get lyricsLibraryRemoteMoveDown => 'Move down';
+
+  @override
+  String get lyricsLibraryRemoteCopyUrl => 'Copy URL';
+
+  @override
+  String get lyricsLibraryRemoteUrlCopied => 'Remote library URL copied';
+
+  @override
+  String get lyricsLibraryRemoteMoreActions => 'More actions';
+
+  @override
+  String get lyricsLibraryRemoteDailyQuota => 'Daily quota';
+
+  @override
+  String lyricsLibraryRemoteQuotaUsedPercent(String percent) {
+    return '$percent% used';
+  }
+
+  @override
+  String get lyricsLibraryRemoteQuotaUnlimited => 'Unlimited';
+
+  @override
+  String lyricsLibraryRemoteQuotaTooltip(
+    String usedPercent,
+    String remainingPercent,
+  ) {
+    return '$usedPercent% used today, $remainingPercent% remaining (resets daily at 00:00 UTC+8)';
+  }
+
+  @override
+  String get lyricsLibraryRemoteDuplicateUrl =>
+      'This remote lyrics library URL is already saved; only one entry per URL is allowed';
+
+  @override
   String get androidExternalDownloadsTitle => 'External download storage';
 
   @override

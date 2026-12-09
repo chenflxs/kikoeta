@@ -20,7 +20,11 @@
   "desktopLyricsShortcutUnavailable": "无法注册此组合键，可能已被 Windows 或其他应用占用",
   "@desktopLyricsShortcutHint": {
     "description": "Windows desktop lyrics shortcut recorder",
-    "placeholders": { "shortcut": { "type": "String" } }
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
   },
   "workTagAdd": "添加标签",
   "workTagBlacklist": "加入黑名单",
@@ -38,7 +42,16 @@
   "cacheWritebackLegacyHint": "旧缓存未记录原站点。选择目标后将核对作品和音轨路径；无法匹配时仅导入本地。",
   "cacheWritebackLocalOnly": "仅导入本地",
   "cacheWritebackSummary": "缓存歌词写回 {written} 个，未写回 {skipped} 个。",
-  "@cacheWritebackSummary": {"placeholders": {"written": {"type": "String"}, "skipped": {"type": "String"}}},
+  "@cacheWritebackSummary": {
+    "placeholders": {
+      "written": {
+        "type": "String"
+      },
+      "skipped": {
+        "type": "String"
+      }
+    }
+  },
   "writebackCheck": "检查写回权限",
   "writebackChecking": "正在检查写回权限…",
   "writebackUnknown": "尚未检查写回权限",
@@ -112,14 +125,28 @@
   "@@locale": "zh",
   "appName": "Kikoeta",
   "playbackShortcuts": "快捷键设置",
-  "@playbackShortcuts": {"description": "播放设置中的快捷键子页面入口与标题"},
+  "@playbackShortcuts": {
+    "description": "播放设置中的快捷键子页面入口与标题"
+  },
   "dictationQueueTitle": "听写翻译队列",
   "dictationQueueClear": "清空列表",
   "dictationQueueEmpty": "暂无任务",
   "dictationQueueTracks": "{count} 个音频",
-  "@dictationQueueTracks": {"placeholders": {"count": {"type": "String"}}},
+  "@dictationQueueTracks": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "dictationQueueActions": "你想对 {name} 执行的操作",
-  "@dictationQueueActions": {"placeholders": {"name": {"type": "String"}}},
+  "@dictationQueueActions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "dictationQueueJump": "插队",
   "dictationQueuePending": "待处理",
   "dictationQueueRunning": "处理中",
@@ -128,7 +155,13 @@
   "dictationQueueCancelled": "已取消",
   "dictationQueueDrag": "拖动调整待处理顺序",
   "dictationQueueProcessing": "开始处理队列批次：{name}",
-  "@dictationQueueProcessing": {"placeholders": {"name": {"type": "String"}}},
+  "@dictationQueueProcessing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "invertSelection": "反选",
   "@invertSelection": {
     "description": "作品详情页：反转当前文件筛选范围内的勾选状态。"
@@ -2594,7 +2627,9 @@
   "@settingsPageSectionsSub11": {
     "description": "pages/settings_page.dart: sections",
     "placeholders": {
-      "translationSourceLabel": {"type": "String"},
+      "translationSourceLabel": {
+        "type": "String"
+      },
       "translationTargetLabel": {
         "type": "String"
       }
@@ -3898,15 +3933,25 @@
     }
   },
   "translationSourceLanguage": "翻译源语言",
-  "@translationSourceLanguage": {"description": "翻译源语言选择"},
+  "@translationSourceLanguage": {
+    "description": "翻译源语言选择"
+  },
   "translationSourceAuto": "自动",
-  "@translationSourceAuto": {"description": "翻译源语言选择"},
+  "@translationSourceAuto": {
+    "description": "翻译源语言选择"
+  },
   "translationSourceJapanese": "日",
-  "@translationSourceJapanese": {"description": "翻译源语言选择"},
+  "@translationSourceJapanese": {
+    "description": "翻译源语言选择"
+  },
   "translationSourceChinese": "中",
-  "@translationSourceChinese": {"description": "翻译源语言选择"},
+  "@translationSourceChinese": {
+    "description": "翻译源语言选择"
+  },
   "translationSourceEnglish": "英",
-  "@translationSourceEnglish": {"description": "翻译源语言选择"},
+  "@translationSourceEnglish": {
+    "description": "翻译源语言选择"
+  },
   "lyricsSkipEmpty": "跳过歌词空行",
   "lyricsSkipEmptyDescription": "保留上一句，直到下一句歌词",
   "androidLyricsHideWhenPaused": "暂停时隐藏桌面歌词",
@@ -3927,11 +3972,28 @@
   "lyricsTranslationProgress": "已翻译 {completed}/{total} 行",
   "translationFallback": "{from} 翻译失败，改用 {to} 重试。",
   "@translationFallback": {
-    "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
   },
   "translationFallbackWithCode": "{from} 翻译失败（错误码 {code}），改用 {to} 重试。",
   "@translationFallbackWithCode": {
-    "placeholders": {"from": {"type": "String"}, "code": {"type": "String"}, "to": {"type": "String"}}
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
   },
   "lyricsTranslationSaved": "译文已保存：{path}",
   "lyricsTranslationInvalidResponse": "翻译结果缺行或为空，请重试或切换翻译引擎。",
@@ -4007,6 +4069,133 @@
     }
   },
   "homePageSortLabelsTotalDuration": "总时长",
+  "lyricsLibraryImportFolderDesc": "导入包含 RJ / VJ / BJ 作品目录的本地文件夹",
+  "@lyricsLibraryImportFolderDesc": {
+    "description": "pages/lyrics_library_page.dart: 本地文件夹导入说明"
+  },
+  "lyricsLibraryImportZipDesc": "支持多选 ZIP 压缩包并自动解析嵌套结构",
+  "@lyricsLibraryImportZipDesc": {
+    "description": "pages/lyrics_library_page.dart: ZIP 压缩包导入说明"
+  },
+  "lyricsLibraryRemoteTokenLabel": "访问令牌（可选）",
+  "@lyricsLibraryRemoteTokenLabel": {
+    "description": "pages/lyrics_library_page.dart: 远程歌词库可选令牌标签"
+  },
+  "lyricsLibraryRemoteTokenHint": "留空表示无需认证，自动附加 Bearer 头",
+  "@lyricsLibraryRemoteTokenHint": {
+    "description": "pages/lyrics_library_page.dart: 远程歌词库可选令牌提示"
+  },
+  "lyricsLibraryRemoteShowToken": "显示令牌",
+  "@lyricsLibraryRemoteShowToken": {
+    "description": "pages/lyrics_library_page.dart: 显示远程库令牌"
+  },
+  "lyricsLibraryRemoteHideToken": "隐藏令牌",
+  "@lyricsLibraryRemoteHideToken": {
+    "description": "pages/lyrics_library_page.dart: 隐藏远程库令牌"
+  },
+  "lyricsLibraryRemoteTokenConfigured": "已设令牌",
+  "@lyricsLibraryRemoteTokenConfigured": {
+    "description": "pages/lyrics_library_page.dart: 远程库已设置令牌徽标"
+  },
+  "lyricsLibraryRemoteTokenEditTitle": "配置访问令牌",
+  "@lyricsLibraryRemoteTokenEditTitle": {
+    "description": "pages/lyrics_library_page.dart: 编辑远程库令牌对话框标题"
+  },
+  "lyricsLibraryRemoteTokenEditHint": "留空并保存可清除当前令牌",
+  "@lyricsLibraryRemoteTokenEditHint": {
+    "description": "pages/lyrics_library_page.dart: 编辑远程库令牌提示"
+  },
+  "lyricsLibraryRemoteTokenSaveAndRefresh": "保存并刷新",
+  "@lyricsLibraryRemoteTokenSaveAndRefresh": {
+    "description": "pages/lyrics_library_page.dart: 保存令牌并刷新远程库按钮"
+  },
+  "lyricsLibraryRemoteTokenUpdateFailed": "更新 {url} 令牌失败：{error}",
+  "@lyricsLibraryRemoteTokenUpdateFailed": {
+    "description": "pages/lyrics_library_page.dart: 更新远程库令牌失败",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "lyricsLibraryRemoteRefreshAll": "全部刷新",
+  "@lyricsLibraryRemoteRefreshAll": {
+    "description": "pages/lyrics_library_page.dart: 刷新全部远程库按钮"
+  },
+  "lyricsLibraryRemoteRefreshAllFailed": "刷新全部远程库失败：{error}",
+  "@lyricsLibraryRemoteRefreshAllFailed": {
+    "description": "pages/lyrics_library_page.dart: 刷新全部远程库失败",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "lyricsLibraryRemoteWorkCount": "{count} 部作品",
+  "@lyricsLibraryRemoteWorkCount": {
+    "description": "pages/lyrics_library_page.dart: 远程库作品数量",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "lyricsLibraryRemoteMoveUp": "上移优先级",
+  "@lyricsLibraryRemoteMoveUp": {
+    "description": "pages/lyrics_library_page.dart: 远程库上移优先级"
+  },
+  "lyricsLibraryRemoteMoveDown": "下移优先级",
+  "@lyricsLibraryRemoteMoveDown": {
+    "description": "pages/lyrics_library_page.dart: 远程库下移优先级"
+  },
+  "lyricsLibraryRemoteCopyUrl": "复制地址",
+  "@lyricsLibraryRemoteCopyUrl": {
+    "description": "pages/lyrics_library_page.dart: 复制远程库地址"
+  },
+  "lyricsLibraryRemoteUrlCopied": "已复制远程库地址",
+  "@lyricsLibraryRemoteUrlCopied": {
+    "description": "pages/lyrics_library_page.dart: 已复制远程库地址提示"
+  },
+  "lyricsLibraryRemoteMoreActions": "更多操作",
+  "@lyricsLibraryRemoteMoreActions": {
+    "description": "pages/lyrics_library_page.dart: 远程库更多操作菜单"
+  },
+  "lyricsLibraryRemoteDailyQuota": "每日额度",
+  "@lyricsLibraryRemoteDailyQuota": {
+    "description": "pages/lyrics_library_page.dart: 远程库每日额度标签"
+  },
+  "lyricsLibraryRemoteQuotaUsedPercent": "已用 {percent}%",
+  "@lyricsLibraryRemoteQuotaUsedPercent": {
+    "description": "pages/lyrics_library_page.dart: 远程库每日额度已用百分比",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "lyricsLibraryRemoteQuotaUnlimited": "不限额度",
+  "@lyricsLibraryRemoteQuotaUnlimited": {
+    "description": "pages/lyrics_library_page.dart: 远程库不限额度标签"
+  },
+  "lyricsLibraryRemoteQuotaTooltip": "今日已用 {usedPercent}%，剩余 {remainingPercent}%（每日 00:00 UTC+8 重置）",
+  "@lyricsLibraryRemoteQuotaTooltip": {
+    "description": "pages/lyrics_library_page.dart: 远程库每日额度提示",
+    "placeholders": {
+      "usedPercent": {
+        "type": "String"
+      },
+      "remainingPercent": {
+        "type": "String"
+      }
+    }
+  },
+  "lyricsLibraryRemoteDuplicateUrl": "该远程歌词库地址已存在，相同地址只能保存一个",
+  "@lyricsLibraryRemoteDuplicateUrl": {
+    "description": "services/lyrics_library_service.dart: 重复添加相同远程歌词库地址提示"
+  },
   "androidExternalDownloadsTitle": "下载作品外置存储",
   "@androidExternalDownloadsTitle": {
     "description": "pages/settings_page.dart: 安卓端下载作品外置到 Documents/kikoeta 开关标题"
