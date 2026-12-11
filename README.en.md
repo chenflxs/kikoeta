@@ -16,9 +16,9 @@ A local listening client for ASMR audio works, supporting **asmr.one**, **DLsite
 If you are choosing an ASMR client, Kikoeta is designed around these scenarios:
 
 - **Direct DLsite Play support**: sign in with a licensed DLsite Play account to browse, search, and play purchased works, and manage favorites and lists — no need to download everything first and build a local library.
-- **Transcription and translation for unsubtitled audio, plus a remote lyrics loop**: beyond translating existing subtitles, connect an external [kikoeta-transl](https://github.com/chenflxs/kikoeta-transl) service to submit unsubtitled audio for transcription and translation from the work page and import the result automatically (with priority matching for tracks without sound effects, and a simple KT console built into the transcription page for remote configuration); with [kikoeta-LLS](https://github.com/chenflxs/kikoeta-LLS) or the client's built-in LAN lyrics library broadcast, multiple devices fetch lyrics on demand without storing large lyric packs on the phone.
-- **Playback controls tuned for ASMR**: a 10-band equalizer, two levels of loudness boost, channel swap and mono merge, skipping blank lyric lines, custom seek steps (5s–60s), an Android option to ignore audio focus, and automatic reconnect and resume on weak networks.
-- **Lightweight and cross-device sync**: built on Flutter + a Rust core, keeping resource usage low on older devices and portable players; favorites, playlists, blacklists, history, and preferences support local backup export and WebDAV sync.
+- **Transcription and translation for unsubtitled audio, plus a remote lyrics loop**: beyond translating existing subtitles, connect an external [kikoeta-transl](https://github.com/chenflxs/kikoeta-transl) service to submit unsubtitled audio for transcription and translation from the work page and import the result automatically (with priority matching for tracks without sound effects, and a simple KT console built into the transcription page for remote configuration); with the ready-to-use public remote lyrics library, self-hosted [kikoeta-LLS](https://github.com/chenflxs/kikoeta-LLS), or the client's built-in LAN lyrics library broadcast, multiple devices fetch lyrics on demand without storing large lyric packs on the phone.
+- **Playback controls tuned for ASMR**: a 10-band equalizer, two levels of loudness boost, ear-blast limiter protection, A-B loop, channel swap and mono merge, full-text lyrics search and skipping blank lines, custom seek steps (5s–60s), sleep timer fade-out, an Android option to ignore audio focus, and automatic reconnect and resume on weak networks.
+- **Lightweight and cross-device sync**: built on Flutter + a Rust core, keeping resource usage low on older devices and portable players; favorites, playlists, blacklists, history, and preferences support local backup export, and WebDAV sync supports both user data and optional incremental lyrics library sync.
 
 ## Screenshots
 
@@ -27,6 +27,8 @@ If you are choosing an ASMR client, Kikoeta is designed around these scenarios:
 | Home | Player |
 | --- | --- |
 | ![Desktop home with search, filters, and works](docs/image/首页-横屏.png) | ![Standard landscape player](docs/image/播放器-普通横屏.png) |
+| **Work details** | **Player (dark mode)** |
+| ![Work details page showing resume entry and track tree](docs/image/作品详情.png) | ![Dark mode landscape player](docs/image/播放器-暗色模式.png) |
 
 ### Android
 
@@ -67,6 +69,14 @@ If you are choosing an ASMR client, Kikoeta is designed around these scenarios:
     <td><img src="docs/image/均衡器.png" alt="10-band equalizer settings" width="100%"></td>
     <td><img src="docs/image/定时关闭.png" alt="Sleep timer settings" width="100%"></td>
   </tr>
+  <tr>
+    <th>Audio tools (channels / limiter / A-B loop)</th>
+    <th>Full-text lyrics search</th>
+  </tr>
+  <tr>
+    <td><img src="docs/image/音频工具.png" alt="Audio tools settings" width="100%"></td>
+    <td><img src="docs/image/歌词搜索.png" alt="Full-text lyrics search in player" width="100%"></td>
+  </tr>
 </table>
 
 <p align="center">
@@ -87,17 +97,17 @@ If you are choosing an ASMR client, Kikoeta is designed around these scenarios:
 
 ### Built for listening
 
-- **Tracks and offline playback**: track trees with audio type preferences, playback queue, drag reordering, resumable downloads, and playback progress memory (including downloaded works), plus preview or external opening for images, text, video, and other attachments.
-- **Audio tuning**: playback modes, volume, playback speed (the entry can be enabled in settings), channel swap/merge, two levels of loudness boost, a 10-band equalizer, custom seek steps (5s–60s), and automatic reconnect on weak networks.
-- **Mini player and synchronized lyrics**: with a track that has lyrics, the mini player shows the current line and track title in real time, and switches back to the track and work titles when paused; lyrics support automatic online matching, manual selection of local or online lyrics, skipping blank lines, timing offset, and Simplified/Traditional Chinese conversion; phone landscape mode shows playback controls and lyrics together.
-- **Sleep timer**: countdown, a specific time, or stop after the current track finishes (the desktop app exits when it fires; the mobile app stops playback).
+- **Tracks and offline playback**: track trees with audio type preferences, playback queue, drag reordering, resumable downloads, batch ZIP export of downloaded works, and per-work playback resume (stored locally and synced with self-hosted servers), plus preview or external opening for images, text (with one-click translation and original toggle), video, and other attachments.
+- **Audio tuning**: playback modes, volume, ear-blast limiter protection (caps max volume and disables boost), A-B loop, playback speed (the entry can be enabled in settings), channel swap/merge, two levels of loudness boost, a 10-band equalizer, custom seek steps (5s–60s), and automatic reconnect on weak networks.
+- **Mini player and synchronized lyrics**: with a track that has lyrics, the mini player shows the current line and track title in real time, and switches back to the track and work titles when paused; lyrics support automatic online matching, manual selection of local or online lyrics, full-text lyrics search and jump, skipping blank lines, timing offset, and Simplified/Traditional Chinese conversion; phone landscape mode shows playback controls and lyrics together.
+- **Sleep timer**: countdown, a specific time, or stop after the current track finishes, with optional pre-stop fade-out (0–60s; the desktop app exits when it fires, and the mobile app stops playback).
 
 ### Local data and platform experience
 
-- **Local storage and WebDAV sync**: keep favorites, playback and search history, playlists, blacklists, translation caches, and playback progress locally; export favorites, playlists, blacklists, history, and preferences as a backup, or sync them across devices via WebDAV (downloads, the lyrics library, and account credentials are not included in synced backups).
+- **Local storage and WebDAV sync**: keep favorites, playback and search history, playlists, blacklists, translation caches, and playback progress locally; export favorites, playlists, blacklists, history, preferences, and remote lyrics library settings as a portable backup, or sync them across devices via WebDAV (downloaded audio, local lyric files, and site credentials are excluded from portable backups), while WebDAV also offers an optional **Sync lyrics library** toggle for incremental multi-device lyric file sync.
 - **Multi-engine translation with automatic fallback**: translate work titles, track names, self-hosted playlist names, and existing lyrics with Google, Microsoft, DeepL, Index-Translate, and OpenAI-compatible services; when Google or Microsoft fails or misses lines, the app automatically retries with another engine.
 - **Windows desktop experience**: desktop lyrics that can be locked and made **click-through**, with adjustable font size, opacity, and colors plus system font following (single-line mode scrolls long lines horizontally and remembers the window position); `Ctrl+Alt+K` toggles desktop lyrics by default (the shortcut is customizable); system tray controls and right-click-to-long-press are supported.
-- **Android experience**: draggable, lockable, and **touch-through** floating lyrics, lock-screen and notification media controls (Jetpack Media3), audio focus management (including ignoring audio focus to mix with other apps), pause on headphone unplug, battery optimization guidance, and log export.
+- **Android experience**: draggable, lockable, and **touch-through** floating lyrics, lock-screen and notification media controls (Jetpack Media3), audio focus management (including ignoring audio focus to mix with other apps), pause on headphone unplug, keep screen on during playback, optional external download folder (`Documents/kikoeta`), battery optimization guidance, and log export.
 
 ## Supported platforms
 
@@ -105,8 +115,9 @@ If you are choosing an ASMR client, Kikoeta is designed around these scenarios:
 | :--- | :--- | :--- |
 | Windows x64 | Supported | Installer (`.exe`) |
 | Android arm64-v8a | Supported | APK |
-| Linux / macOS | Planned | - |
-| iOS | Not planned | Consider [kikoeru-app](https://number17.online/docs/kikoeru-app) or [KikoFlu](https://github.com/pa-jesusf/KikoFlu) |
+| Linux | Planned (PRs welcome) | - |
+| macOS | Planned (PRs welcome) | - |
+| iOS | Not planned (PRs welcome) | Consider [kikoeru-app](https://number17.online/docs/kikoeru-app) or [KikoFlu](https://github.com/pa-jesusf/KikoFlu) |
 
 ## Quick start
 
@@ -138,10 +149,20 @@ Transcription and translation relies on the separate [kikoeta-transl](https://gi
 
 ### Remote lyrics library
 
+#### Public remote lyrics library (ready to use)
+
+Connect directly to the hosted public instance `https://lls.elaina.us.kg` without deploying anything yourself:
+
+1. **Client setup**: go to **Lyrics library → Import → Remote library** and enter `https://lls.elaina.us.kg` to sync the work index and download lyrics on demand; the client sends an installation ID automatically, and you can optionally enter a 16-character account quota token generated at `/settings` on the web app to group daily quota by account and display remaining daily quota.
+2. **Web browsing & age rating**: open `https://lls.elaina.us.kg` in a browser to search by work ID or file name and inspect file lists; guests see general-audience works only, signing in with GitHub at `/login` unlocks R15 by default, and starring `chenflxs/kikoeta` then clicking **Re-check Star** in `/settings` unlocks full age-rating browsing as well as issuing/refreshing an account quota token (refreshable once every 7 days). **Note**: the account quota token is used solely for client daily quota accounting and does not unlock age ratings; direct client requests to the public instance currently return general-audience works only.
+3. **Quota & availability**: 100 read requests per day per client ID or account token (resets at 00:00 UTC+8; index sync counts once per day, and each work is charged at most 5 times per day). The public instance is provided on a best-effort basis and may be rate-limited or paused temporarily during maintenance or high load, with no guarantee of long-term uptime or full catalog coverage; use the self-hosted options below for stable, unlimited, self-managed, or full-rating client sync.
+
+#### Self-hosted remote lyrics library and LAN broadcast
+
 To manage lyrics centrally on a computer or server, deploy the separate [kikoeta-LLS](https://github.com/chenflxs/kikoeta-LLS) remote lyrics library (web management, lyrics file / ZIP import, and receiving automatic uploads from `kikoeta-transl`). Management, reading, and upload all use port **`2377`**:
 
 1. Start `kikoeta-LLS`, then open `http://server-address:2377` in a browser to manage lyrics; see its [README](https://github.com/chenflxs/kikoeta-LLS#readme) for installation and deployment.
-2. In Kikoeta, go to **Lyrics library → Import → Remote library** and enter `http://server-address:2377` (use `127.0.0.1` on the same machine, or the computer's LAN IP from a phone); after importing, synchronize the work index first, and lyrics are downloaded on demand when matched during playback.
+2. In Kikoeta, go to **Lyrics library → Import → Remote library** and enter `http://server-address:2377` (use `127.0.0.1` on the same machine, or the computer's LAN IP from a phone), optionally adding an access token (daily quota usage is also shown when supported by rate-limited libraries); after importing, synchronize the work index first, and lyrics are downloaded on demand when matched during playback.
 3. To let `kikoeta-transl` upload automatically, configure `http://server-address:2377` and upload credentials on Transl's **Output** page.
 
 The legacy management address `2376` and upload address `2378` still forward to `2377`. If you prefer not to deploy a separate service, enable Kikoeta's built-in **lyrics library broadcast** (port `2377`) under **Settings → Lyrics and desktop lyrics** for other devices on the LAN. See [Network interfaces](docs/%E7%BD%91%E7%BB%9C%E6%8E%A5%E5%8F%A3.md) for API details (Simplified Chinese).
