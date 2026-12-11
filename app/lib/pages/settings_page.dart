@@ -27,6 +27,7 @@ import '../src/rust/api/translate.dart';
 import '../sheets.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../widgets/dropdown_menu.dart';
 import '../widgets/playback_seek_seconds_control.dart';
 import '../widgets/data_sync_settings.dart';
 import '../l10n/strings.dart';
@@ -67,7 +68,6 @@ class _SettingsPageState extends State<SettingsPage> {
   Timer? _devTimer;
   late final TextEditingController _aiBase;
   late final TextEditingController _aiModel;
-  final MenuController _aiModelMenu = MenuController();
   late final TextEditingController _aiKey;
   late final TextEditingController _deeplKey;
   late final TextEditingController _colorHexCtrl;
@@ -2515,17 +2515,16 @@ class _SettingsPageState extends State<SettingsPage> {
     required List<PopupMenuEntry<String>> items,
     required ValueChanged<String> onSelected,
   }) {
-    return PopupMenuButton<String>(
+    return AppPopupMenuButton<String>(
       tooltip: tooltip,
       // 悬停高亮跟随 child 的圆角（8），否则从圆角缺口漏出方形灰影
       borderRadius: BorderRadius.circular(8),
       onSelected: onSelected,
-      offset: const Offset(0, 38),
       constraints: const BoxConstraints(minWidth: 148),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       color: p.surface,
       itemBuilder: (_) => items,
-      child: Container(
+      childBuilder: (_, isOpen) => Container(
         height: 34,
         padding: const EdgeInsets.symmetric(horizontal: 9),
         decoration: BoxDecoration(
@@ -2540,7 +2539,12 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(width: 6),
             Text(label, style: TextStyle(fontSize: 12, color: p.muted)),
             const SizedBox(width: 2),
-            Icon(Icons.keyboard_arrow_down, size: 16, color: p.dim),
+            DropdownChevron(
+              isOpen: isOpen,
+              icon: Icons.keyboard_arrow_down,
+              size: 16,
+              color: p.dim,
+            ),
           ],
         ),
       ),
@@ -2595,14 +2599,14 @@ class _SettingsPageState extends State<SettingsPage> {
     List<PopupMenuEntry<String>> Function(BuildContext) items,
     ValueChanged<String> onSelected,
   ) {
-    return PopupMenuButton<String>(
+    return AppPopupMenuButton<String>(
       onSelected: onSelected,
       // _selectPill 的 child 是胶囊形（999），悬停高亮同样要跟着圆角走
       borderRadius: BorderRadius.circular(999),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       color: p.surface,
       itemBuilder: items,
-      child: Container(
+      childBuilder: (_, isOpen) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
           color: p.surface2,
@@ -2614,7 +2618,12 @@ class _SettingsPageState extends State<SettingsPage> {
           children: [
             Text(label, style: TextStyle(fontSize: 12, color: p.muted)),
             const SizedBox(width: 5),
-            Icon(Icons.keyboard_arrow_down, size: 14, color: p.dim),
+            DropdownChevron(
+              isOpen: isOpen,
+              icon: Icons.keyboard_arrow_down,
+              size: 14,
+              color: p.dim,
+            ),
           ],
         ),
       ),
@@ -2672,40 +2681,14 @@ class _SettingsPageState extends State<SettingsPage> {
     final hasModels = models.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: MenuAnchor(
-        controller: _aiModelMenu,
-        style: MenuStyle(
-          backgroundColor: WidgetStatePropertyAll(p.surface),
-          side: WidgetStatePropertyAll(BorderSide(color: p.line)),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(vertical: 4),
-          ),
-        ),
-        menuChildren: hasModels
-            ? models
-                  .map(
-                    (model) => MenuItemButton(
-                      onPressed: () {
-                        _aiModel.text = model;
-                        _saveAiModel(model);
-                        _aiModelMenu.close();
-                      },
-                      child: SizedBox(
-                        width: 260,
-                        child: Text(
-                          model,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13, color: p.text),
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList()
-            : const [],
-        builder: (_, menuController, _) => TextField(
+      child: AppComboMenuAnchor(
+        options: models,
+        selectedValue: _aiModel.text,
+        onSelected: (model) {
+          _aiModel.text = model;
+          _saveAiModel(model);
+        },
+        builder: (_, toggleMenu, isOpen) => TextField(
           controller: _aiModel,
           style: TextStyle(fontSize: 13, color: p.text),
           onChanged: _saveAiModel,
@@ -2746,17 +2729,11 @@ class _SettingsPageState extends State<SettingsPage> {
               tooltip: hasModels
                   ? context.l10n.settingsPageAiModelInputTooltip
                   : context.l10n.settingsPageAiModelInputTooltip2,
-              onPressed: hasModels
-                  ? () {
-                      if (menuController.isOpen) {
-                        menuController.close();
-                      } else {
-                        menuController.open();
-                      }
-                    }
-                  : null,
-              icon: Icon(
-                Icons.keyboard_arrow_down,
+              onPressed: hasModels ? toggleMenu : null,
+              icon: DropdownChevron(
+                isOpen: isOpen,
+                icon: Icons.keyboard_arrow_down,
+                size: 20,
                 color: hasModels ? p.dim : p.track,
               ),
             ),

@@ -5,6 +5,7 @@ import '../routes.dart';
 import '../services/api_service.dart';
 import '../smooth_scroll.dart';
 import '../theme.dart';
+import '../widgets/dropdown_menu.dart';
 import '../l10n/strings.dart';
 
 class PlaylistsPage extends StatelessWidget {
@@ -114,7 +115,7 @@ class PlaylistsPage extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            PopupMenuButton<String>(
+                            AppPopupMenuButton<String>(
                               onSelected: (v) {
                                 if (v == 'rename') {
                                   _renamePlaylist(context, name);

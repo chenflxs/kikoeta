@@ -12,6 +12,7 @@ import '../smooth_scroll.dart';
 import '../subpage_swipe.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../widgets/dropdown_menu.dart';
 import '../l10n/strings.dart';
 
 typedef _LyricsCard = ({String workId, bool isTranslated});
@@ -2059,7 +2060,7 @@ class _LyricsLibraryImportDialogState
             onPressed: _busy ? null : () => _removeRemoteLibrary(url),
             icon: Icon(Icons.delete_outline, size: 17, color: p.red),
           ),
-          PopupMenuButton<_RemoteSourceMenuAction>(
+          AppPopupMenuButton<_RemoteSourceMenuAction>(
             enabled: !_busy,
             tooltip: l10n.lyricsLibraryRemoteMoreActions,
             padding: EdgeInsets.zero,

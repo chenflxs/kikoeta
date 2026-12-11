@@ -16,6 +16,7 @@ import 'services/player_service.dart';
 import 'smooth_scroll.dart';
 import 'theme.dart';
 import 'l10n/strings.dart';
+import 'widgets/dropdown_menu.dart';
 import 'widgets/mini_player_titles.dart';
 
 final List<List<Color>> coverGrads = [
@@ -1752,7 +1753,7 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
       listenable: app,
       builder: (context, _) {
         final active = app.hasAgeFilter || app.subOnly;
-        return PopupMenuButton<int>(
+        return AppPopupMenuButton<int>(
           tooltip: context.l10n.widgetsFilterButtonTooltip,
           // PopupMenuButton 内部自己包了 InkWell，不给 borderRadius 时悬停高亮是直角，
           // 会从按钮圆角缺口漏出一块方形灰影；与 child 的圆角保持一致

@@ -7,6 +7,7 @@ import '../smooth_scroll.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import '../l10n/strings.dart';
+import 'dropdown_menu.dart';
 
 /// 歌单选择结果：`playlist == null` 表示选中了「我的收藏」。
 class PlaylistPick {
@@ -433,23 +434,13 @@ class _PlaylistPickerSheetState extends State<_PlaylistPickerSheet> {
                   const SizedBox(height: 10),
                   // 自建站的歌单没有公开/分享可见性，只有当前账号私有。
                   if (!app.customServer)
-                    DropdownButtonFormField<int>(
-                      initialValue: privacy,
-                      decoration: InputDecoration(
-                        labelText: l10n.playlistPickerShowEditorLabelText,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                      ),
-                      items: [
-                        for (final entry
-                            in ApiService.playlistPrivacyLabels.entries)
-                          DropdownMenuItem<int>(
-                            value: entry.key,
-                            child: Text(entry.value),
-                          ),
-                      ],
-                      onChanged: (value) => setLocal(() => privacy = value ?? 0),
+                    AppSelectField<int>(
+                      value: privacy,
+                      values: ApiService.playlistPrivacyLabels.keys.toList(),
+                      labelOf: (v) =>
+                          ApiService.playlistPrivacyLabels[v] ?? '',
+                      labelText: l10n.playlistPickerShowEditorLabelText,
+                      onChanged: (value) => setLocal(() => privacy = value),
                     ),
                 ],
               ),

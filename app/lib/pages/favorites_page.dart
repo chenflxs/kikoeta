@@ -13,6 +13,7 @@ import '../services/lyrics_library_service.dart';
 import '../services/works_page_buffer.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../widgets/dropdown_menu.dart';
 import '../widgets/playlist_picker.dart';
 import '../widgets/dictation_batch_import_dialog.dart';
 import '../widgets/favorites_search_field.dart';
@@ -972,7 +973,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   Widget _reviewFilterButton() {
     final active = _reviewFilter != null;
-    return PopupMenuButton<String>(
+    return AppPopupMenuButton<String>(
       tooltip: context.l10n.favoritesPageReviewFilterButtonTooltip,
       // 悬停高亮跟随 child（MenuItem）的圆角，否则从圆角缺口漏出方形灰影
       borderRadius: BorderRadius.circular(11),
@@ -1013,7 +1014,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   Widget _ageFilterButton() {
     final active = _ageFilters.isNotEmpty && _ageFilters.length < 3;
-    return PopupMenuButton<Age>(
+    return AppPopupMenuButton<Age>(
       tooltip: context.l10n.ageRating,
       borderRadius: BorderRadius.circular(11),
       onSelected: (age) {
@@ -1066,10 +1067,10 @@ class _FavoritesPageState extends State<FavoritesPage> {
   }
 
   Widget _reviewSortDropdown() {
-    return PopupMenuButton<String>(
+    return AppPopupMenuButton<String>(
       tooltip: context.l10n.favoritesPageReviewSortDropdownTooltip,
       // 悬停高亮跟随 child（MenuItem）的圆角，否则从圆角缺口漏出方形灰影
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(999),
       onSelected: (value) {
         if (_reviewSort == value) return;
         setState(() => _reviewSort = value);
@@ -1089,7 +1090,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
             ),
           )
           .toList(),
-      child: Container(
+      childBuilder: (_, isOpen) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: p.surface,
@@ -1104,7 +1105,12 @@ class _FavoritesPageState extends State<FavoritesPage> {
               style: TextStyle(fontSize: 12, color: p.muted),
             ),
             const SizedBox(width: 6),
-            Icon(Icons.keyboard_arrow_down, size: 15, color: p.dim),
+            DropdownChevron(
+              isOpen: isOpen,
+              icon: Icons.keyboard_arrow_down,
+              size: 15,
+              color: p.dim,
+            ),
           ],
         ),
       ),

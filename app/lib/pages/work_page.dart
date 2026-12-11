@@ -22,6 +22,7 @@ import '../src/rust/api/kikoeru_api.dart';
 import '../src/rust/api/textcodec.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../widgets/dropdown_menu.dart';
 import '../widgets/media_tree_sliver.dart';
 import '../widgets/playlist_picker.dart';
 import '../widgets/work_tag_dialogs.dart';
@@ -687,8 +688,9 @@ class _WorkPageState extends State<WorkPage> {
             'hidden': _dlsiteProgressLabel('hidden'),
           }
         : workProgressLabels;
-    return PopupMenuButton<String>(
+    return AppPopupMenuButton<String>(
       tooltip: context.l10n.mark,
+      borderRadius: BorderRadius.circular(10),
       onSelected: _setProgress,
       itemBuilder: (_) => [
         for (final entry in progressLabels.entries)
@@ -1531,9 +1533,10 @@ class _WorkPageState extends State<WorkPage> {
                                   color: showingTranslation ? p.accent : p.dim,
                                 ),
                         ),
-                        PopupMenuButton<String>(
+                        AppPopupMenuButton<String>(
                           initialValue: encoding,
                           tooltip: l10n.workPageShowTextViewerTooltip,
+                          borderRadius: BorderRadius.circular(14),
                           onSelected: applyEncoding,
                           itemBuilder: (_) => _textEncodings.map((e) {
                             final active = e == encoding;
@@ -1558,7 +1561,7 @@ class _WorkPageState extends State<WorkPage> {
                               ),
                             );
                           }).toList(),
-                          child: Container(
+                          childBuilder: (_, isOpen) => Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 5,
@@ -1581,8 +1584,9 @@ class _WorkPageState extends State<WorkPage> {
                                   encoding,
                                   style: TextStyle(fontSize: 12, color: p.text),
                                 ),
-                                Icon(
-                                  Icons.arrow_drop_down,
+                                DropdownChevron(
+                                  isOpen: isOpen,
+                                  icon: Icons.arrow_drop_down,
                                   size: 16,
                                   color: p.dim,
                                 ),
@@ -2162,7 +2166,7 @@ class _WorkPageState extends State<WorkPage> {
             ),
           ] else
             _markButton(),
-          PopupMenuButton<String>(
+          AppPopupMenuButton<String>(
             tooltip: context.l10n.more,
             icon: const Icon(Icons.more_vert),
             onSelected: _onMoreAction,

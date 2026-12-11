@@ -11,6 +11,7 @@ import '../services/works_page_buffer.dart';
 import '../subpage_swipe.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../widgets/dropdown_menu.dart';
 import '../sheets.dart';
 import '../l10n/strings.dart';
 
@@ -506,10 +507,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _sortDropdown() {
-    return PopupMenuButton<String>(
+    return AppPopupMenuButton<String>(
       tooltip: context.l10n.favoritesPageReviewSortDropdownTooltip,
       // 悬停高亮跟随 child（MenuItem）的圆角，否则从圆角缺口漏出方形灰影
-      borderRadius: BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(999),
       onSelected: (v) {
         if (v == 'random' && app.sort == v) {
           _refreshRandom();
@@ -529,7 +530,7 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
       ],
-      child: Container(
+      childBuilder: (_, isOpen) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: p.surface,
@@ -545,7 +546,12 @@ class _HomePageState extends State<HomePage> {
               style: TextStyle(fontSize: 12, color: p.muted),
             ),
             const SizedBox(width: 6),
-            Icon(Icons.keyboard_arrow_down, size: 15, color: p.dim),
+            DropdownChevron(
+              isOpen: isOpen,
+              icon: Icons.keyboard_arrow_down,
+              size: 15,
+              color: p.dim,
+            ),
           ],
         ),
       ),
