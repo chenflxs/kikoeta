@@ -339,6 +339,20 @@ class AppState extends ChangeNotifier {
   int trackIdx = 0;
   bool playing = false;
   int resumePosition = 0; // 上次播放位置（秒），重启恢复用（默认暂停）
+  /// 由 startPlayback(..., resumeSeconds: >0) 显式请求的一次性续播起点（秒）。
+  /// 与周期性落盘的 [resumePosition] 分开，避免从迷你播放器重进播放器页时
+  /// 把落后的检查点误判为续播目标而回跳。
+  int? _pendingResumeSeconds;
+
+  int? consumePendingResumeSeconds() {
+    final value = _pendingResumeSeconds;
+    _pendingResumeSeconds = null;
+    return value;
+  }
+
+  void clearPendingResumeSeconds() {
+    _pendingResumeSeconds = null;
+  }
 
   /// 本机按作品记录的续播位置：`rj -> {track, index, seconds, at}`。
   ///
@@ -664,13 +678,16 @@ class AppState extends ChangeNotifier {
     trackIdx = initialTrackIndex.clamp(0, queue.length - 1);
     playing = true;
     resumePosition = 0;
+    _pendingResumeSeconds = null;
     recordPlayHistory(w);
     // 播放器页面可能尚未建立，立即保存队列以覆盖异常退出窗口。
     savePlayState();
     notifyListeners();
     // 继续播放：通知监听方（进度落盘）之后再把起点写回，避免切歌逻辑清零。
     if (resumeSeconds > 0) {
-      resumePosition = max(0, resumeSeconds);
+      final target = max(0, resumeSeconds);
+      resumePosition = target;
+      _pendingResumeSeconds = target;
       savePlayPosition();
     }
   }
@@ -814,7 +831,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _saveLocalResume() =>
-      SettingsStore.set('local_resume', jsonEncode(localResume));
+      _writePlaybackSetting('local_resume', jsonEncode(localResume));
 
   /// 本机续播的作用域：one 站、DLsite 与不同自建站地址互不共用进度。
   String get resumeScope {
@@ -847,6 +864,7 @@ class AppState extends ChangeNotifier {
     _writePlaybackSetting('play_state', '');
     _writePlaybackSetting('play_state_position', '');
     resumePosition = 0;
+    _pendingResumeSeconds = null;
     _savedPlaybackWork = null;
     _savedPlaybackQueue = null;
     _savedPlaybackQueueLength = -1;
@@ -2527,6 +2545,7 @@ class AppState extends ChangeNotifier {
     trackIdx = 0;
     playing = false;
     resumePosition = 0;
+    _pendingResumeSeconds = null;
     favoriteRjs.clear();
     favIds.clear();
     favVersion++;
@@ -2665,7 +2684,7 @@ class AppState extends ChangeNotifier {
       SettingsStore.set('search_history', jsonEncode(history));
 
   void _persistPlayHistory() =>
-      SettingsStore.set('play_history', jsonEncode(playHistory));
+      _writePlaybackSetting('play_history', jsonEncode(playHistory));
 
   void _persistPlaylists() => SettingsStore.set(
     'playlists',

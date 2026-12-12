@@ -690,6 +690,7 @@ void _persistPlaybackTrackChange() {
   AppPlayer.instance.opened = false;
   // 切歌后立即保存曲目和从零开始的位置，避免异常退出恢复到旧曲目/旧进度。
   appState.resumePosition = 0;
+  appState.clearPendingResumeSeconds();
   appState.savePlayState();
   unawaited(ApiService.ensurePlaybackAge(appState));
 }

@@ -172,20 +172,25 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     _applyVolume();
     // 重启恢复：有上次播放记录时打开并停在保存位置（默认暂停，不自动播放）
     final player = AppPlayer.instance;
+    final explicitResume = app.consumePendingResumeSeconds();
     final needsOpen =
         app.queue.isNotEmpty &&
         (!player.opened ||
             player.openedUrl != (_localTrackPath(track) ?? track.url));
     if (!app.playing && needsOpen) {
-      final resume = app.resumePosition;
+      final resume = explicitResume ?? app.resumePosition;
       _restoreFuture = _restorePlayback(resume);
     } else if (needsOpen) {
       // 全局播放器可能仍打开着上一部作品；目标媒体不同也必须重新打开。
-      _pendingResumeSeconds = app.resumePosition > 0 ? app.resumePosition : 0;
+      _pendingResumeSeconds =
+          explicitResume ?? (app.resumePosition > 0 ? app.resumePosition : 0);
       _openCurrent();
-    } else if (app.playing && app.resumePosition > 0) {
-      // 同一首已打开：仅恢复进度并继续播放。
-      _restoreFuture = _resumeOpenedMedia(app.resumePosition);
+    } else if (explicitResume != null && explicitResume > 0) {
+      // 同一首已打开且由续播入口显式指定了起点：仅此时跳到目标进度并继续播放。
+      _restoreFuture = _resumeOpenedMedia(explicitResume);
+    } else if (app.playing && !player.isNowPlaying) {
+      // 同一首已打开但底层处于暂停状态（例如从作品页重新点开当前曲目）：直接恢复播放，不回跳进度。
+      _restoreFuture = AppPlayer.instance.play();
     }
     LyricsHub.instance.addListener(_onLyricsChanged);
     LyricsHub.instance.bind(app);
