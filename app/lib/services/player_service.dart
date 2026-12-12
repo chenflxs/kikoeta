@@ -10,6 +10,7 @@ import 'api_service.dart';
 import 'android_audio.dart';
 import 'app_log.dart';
 import 'audio_effects.dart';
+import 'next_track_preloader.dart';
 
 /// stop()/open() 后残留 completed 事件的抑制窗口：
 /// mpv 卸载旧文件/加载新文件产生的伪 completed=true 会在这段时间内到达，
@@ -106,7 +107,12 @@ class AppPlayer {
     ];
   }
 
-  static final AppPlayer instance = AppPlayer._();
+  static AppPlayer? _instance;
+  @visibleForTesting
+  static AppPlayer? debugInstanceOverride;
+
+  static AppPlayer get instance =>
+      debugInstanceOverride ?? (_instance ??= AppPlayer._());
 
   @visibleForTesting
   factory AppPlayer.forTesting({
@@ -321,7 +327,15 @@ class AppPlayer {
     remote: true,
   );
 
-  Future<Media> _resolveNetworkMedia(String url) async {
+  Future<Media> _resolveNetworkMedia(
+    String url, {
+    bool usePreload = true,
+  }) async {
+    if (usePreload && _usesDefaultMediaResolver) {
+      final preloaded = await NextTrackPreloader.instance
+          .consumePreloadedMedia(url);
+      if (preloaded != null) return preloaded;
+    }
     if (!url.startsWith('dlsite-play:')) return _resolveMedia(url);
     final signedUrl = await ApiService.resolveActiveMediaUrl(url);
     // Signed DLsite URLs carry their own authorization. Keep them out of the
@@ -479,6 +493,9 @@ class AppPlayer {
     _remoteUrl = null;
     opened = false;
     openedUrl = null;
+    if (_usesDefaultMediaResolver) {
+      NextTrackPreloader.instance.onPlaybackStopped();
+    }
     return _enqueueMediaOperation(() async {
       if (generation == _mediaGeneration) await _stop();
     });
@@ -627,7 +644,7 @@ class AppPlayer {
       try {
         await _openSource(
           url,
-          () => _resolveNetworkMedia(url),
+          () => _resolveNetworkMedia(url, usePreload: false),
           autoplay: true,
           remote: true,
           resumePosition: resumePosition,

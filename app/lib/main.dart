@@ -36,6 +36,7 @@ import 'services/android_network.dart';
 import 'services/android_notification.dart';
 import 'services/windows_tray_service.dart';
 import 'services/lyrics_hub.dart';
+import 'services/next_track_preloader.dart';
 import 'services/update_service.dart';
 import 'services/download_service.dart';
 import 'services/lyrics_library_broadcast_service.dart';
@@ -118,6 +119,7 @@ Future<void> main() async {
     }
   });
   _bindPlaybackPersistence();
+  NextTrackPreloader.instance.bind(appState);
   _bindServerCapabilities();
   // 播放器页面可随时关闭，自动续播必须由应用常驻层处理。
   AppPlayer.instance.completed.listen((_) => _advanceAfterCompletion());
