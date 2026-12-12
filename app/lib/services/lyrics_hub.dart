@@ -92,7 +92,12 @@ class LyricsHub extends ChangeNotifier {
     sendTimingUpdates: true,
   );
 
-  static final LyricsHub instance = LyricsHub._();
+  static LyricsHub? _instance;
+  @visibleForTesting
+  static LyricsHub? debugInstanceOverride;
+
+  static LyricsHub get instance =>
+      debugInstanceOverride ?? (_instance ??= LyricsHub._());
   final LibraryLyricsMatcher _libraryMatcher;
   final Future<List<LyricLine>> Function(LyricsLibraryFile) _libraryLoader;
   final OnlineLyricsLoader _onlineLoader;

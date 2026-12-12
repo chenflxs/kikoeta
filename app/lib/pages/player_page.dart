@@ -1301,39 +1301,53 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_lyricSearchOpen) _lyricSearchBar(),
+        if (_lyricSearchOpen)
+          _lyricSearchBar(padding: const EdgeInsets.only(bottom: 8)),
         Expanded(
-          child: LayoutBuilder(
-            builder: (context, c) {
-              _trackLyricViewport(Size(c.maxWidth, c.maxHeight), isWide: true);
-              return ScrollConfiguration(
-                behavior: ScrollConfiguration.of(
-                  context,
-                ).copyWith(scrollbars: false),
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (bounds) => const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.transparent,
-                      Color(0x40FFFFFF),
-                      Colors.white,
-                      Colors.white,
-                      Color(0x40FFFFFF),
-                      Colors.transparent,
-                      Colors.transparent,
-                    ],
-                    stops: [0, .06, .18, .34, .66, .82, .94, 1],
-                  ).createShader(bounds),
-                  child: _buildLyricScrollView(
-                    viewportHeight: c.maxHeight,
+          child: Stack(
+            children: [
+              LayoutBuilder(
+                builder: (context, c) {
+                  _trackLyricViewport(
+                    Size(c.maxWidth, c.maxHeight),
                     isWide: true,
-                  ),
+                  );
+                  return ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(
+                      context,
+                    ).copyWith(scrollbars: false),
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (bounds) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.transparent,
+                          Color(0x40FFFFFF),
+                          Colors.white,
+                          Colors.white,
+                          Color(0x40FFFFFF),
+                          Colors.transparent,
+                          Colors.transparent,
+                        ],
+                        stops: [0, .06, .18, .34, .66, .82, .94, 1],
+                      ).createShader(bounds),
+                      child: _buildLyricScrollView(
+                        viewportHeight: c.maxHeight,
+                        isWide: true,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              if (!_lyricSearchOpen)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: _lyricSearchCornerButton(),
                 ),
-              );
-            },
+            ],
           ),
         ),
       ],
@@ -1440,12 +1454,42 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     });
   }
 
-  Widget _lyricSearchBar() {
+  void _toggleLyricSearch() {
+    setState(() {
+      _lyricSearchOpen = !_lyricSearchOpen;
+      if (_lyricSearchOpen) {
+        _lyricSearchIndex = 0;
+      } else {
+        _closeLyricSearch();
+      }
+    });
+  }
+
+  Widget _lyricSearchCornerButton() {
+    return Material(
+      color: p.surface2.withValues(alpha: .78),
+      shape: CircleBorder(side: BorderSide(color: p.line)),
+      child: IconButton(
+        onPressed: _toggleLyricSearch,
+        tooltip: context.l10n.playerLyricsSearch,
+        visualDensity: VisualDensity.compact,
+        icon: Icon(
+          Icons.search,
+          size: 19,
+          color: _lyrics.isEmpty ? p.dim : p.text,
+        ),
+      ),
+    );
+  }
+
+  Widget _lyricSearchBar({
+    EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(18, 6, 18, 8),
+  }) {
     final matches = _lyricSearchMatches;
     final total = matches.length;
     final current = total == 0 ? 0 : _lyricSearchIndex.clamp(0, total - 1) + 1;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+      padding: padding,
       child: Container(
         height: 40,
         padding: const EdgeInsets.only(left: 10),
@@ -1648,18 +1692,6 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconButton(
-                    onPressed: () => setState(() {
-                      _lyricSearchOpen = !_lyricSearchOpen;
-                      if (_lyricSearchOpen) {
-                        _lyricSearchIndex = 0;
-                      } else {
-                        _closeLyricSearch();
-                      }
-                    }),
-                    tooltip: context.l10n.playerLyricsSearch,
-                    icon: const Icon(Icons.search, size: 21),
-                  ),
                   IconButton(
                     onPressed: _toggleDesktopLyrics,
                     tooltip: context.l10n.desktopLyrics,
@@ -2107,53 +2139,65 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         if (showTopBar) _topBar(showControls: true, showFileName: true),
         if (_lyricSearchOpen) _lyricSearchBar(),
         Expanded(
-          child: _lyrics.isEmpty
-              ? Center(
-                  child: Text(
-                    LyricsHub.instance.loading
-                        ? context.l10n.playerPageLyricsPanelText
-                        : context.l10n.playerPageWideLyricsPanelText,
-                    style: TextStyle(fontSize: 13, color: p.dim),
-                  ),
-                )
-              : LayoutBuilder(
-                  builder: (ctx, c) {
-                    final h = c.maxHeight;
-                    _trackLyricViewport(
-                      Size(c.maxWidth, h * 0.6),
-                      isWide: false,
-                    );
-                    return Stack(
-                      children: [
-                        // 歌词仅在垂直居中的 60% 面积内展示（上下各 20% 留白）
-                        Positioned(
-                          top: h * 0.2,
-                          left: 0,
-                          right: 0,
-                          height: h * 0.6,
-                          child: ShaderMask(
-                            blendMode: BlendMode.dstIn,
-                            shaderCallback: (bounds) => LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: const [
-                                Colors.transparent,
-                                Colors.white,
-                                Colors.white,
-                                Colors.transparent,
-                              ],
-                              stops: const [0.0, 0.14, 0.86, 1.0],
-                            ).createShader(bounds),
-                            child: _buildLyricScrollView(
-                              viewportHeight: h * 0.6,
-                              isWide: false,
-                            ),
-                          ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: _lyrics.isEmpty
+                    ? Center(
+                        child: Text(
+                          LyricsHub.instance.loading
+                              ? context.l10n.playerPageLyricsPanelText
+                              : context.l10n.playerPageWideLyricsPanelText,
+                          style: TextStyle(fontSize: 13, color: p.dim),
                         ),
-                      ],
-                    );
-                  },
+                      )
+                    : LayoutBuilder(
+                        builder: (ctx, c) {
+                          final h = c.maxHeight;
+                          _trackLyricViewport(
+                            Size(c.maxWidth, h * 0.6),
+                            isWide: false,
+                          );
+                          return Stack(
+                            children: [
+                              // 歌词仅在垂直居中的 60% 面积内展示（上下各 20% 留白）
+                              Positioned(
+                                top: h * 0.2,
+                                left: 0,
+                                right: 0,
+                                height: h * 0.6,
+                                child: ShaderMask(
+                                  blendMode: BlendMode.dstIn,
+                                  shaderCallback: (bounds) => LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: const [
+                                      Colors.transparent,
+                                      Colors.white,
+                                      Colors.white,
+                                      Colors.transparent,
+                                    ],
+                                    stops: const [0.0, 0.14, 0.86, 1.0],
+                                  ).createShader(bounds),
+                                  child: _buildLyricScrollView(
+                                    viewportHeight: h * 0.6,
+                                    isWide: false,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+              ),
+              if (!_lyricSearchOpen)
+                Positioned(
+                  top: 8,
+                  right: 14,
+                  child: _lyricSearchCornerButton(),
                 ),
+            ],
+          ),
         ),
       ],
     );
@@ -2931,9 +2975,10 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 }
 
-/// 单行文本：宽度足够时居中静止；超出时先停顿，再匀速横向滚动到末尾，停顿后循环。
-/// 参考 pub 社区 marquee 包的做法（测量溢出量 + 停顿/滚动/停顿的循环动画）。
-/// 每次布局只做一次 TextPainter 测量；动画仅在溢出时运行，每帧只改 Transform 偏移。
+/// 单行文本：宽度足够时居中静止；超出时先停顿，再无缝首尾循环横向滚动。
+/// 参考 pub 社区 marquee 包的做法（两份文本 + 间距构成完整循环周期）。
+/// 每次布局只做一次 TextPainter 测量；动画仅在溢出且允许动态效果时运行，
+/// 每帧只改 Transform 偏移，不触发子树重建。
 class _MarqueeText extends StatefulWidget {
   const _MarqueeText({required this.text, required this.style});
 
@@ -2946,14 +2991,18 @@ class _MarqueeText extends StatefulWidget {
 
 class _MarqueeTextState extends State<_MarqueeText>
     with SingleTickerProviderStateMixin {
-  static const double _pxPerSecond = 30;
+  static const double _pxPerSecond = 32;
   static const double _pauseMs = 1500;
+  static const double _gap = 48;
 
   late final AnimationController _ctrl = AnimationController(vsync: this);
   Animation<double>? _offset;
-  double _overflow = 0;
+  double _textWidth = 0;
+  bool _shouldScroll = false;
   String? _lastText;
   TextStyle? _lastStyle;
+  TextScaler? _lastTextScaler;
+  bool? _lastReduceMotion;
   double _lastWidth = -1;
 
   @override
@@ -2962,72 +3011,120 @@ class _MarqueeTextState extends State<_MarqueeText>
     super.dispose();
   }
 
-  void _sync(double maxWidth) {
+  void _sync(
+    double maxWidth,
+    TextStyle effectiveStyle,
+    TextScaler textScaler,
+    bool reduceMotion,
+  ) {
     if (maxWidth == _lastWidth &&
         widget.text == _lastText &&
-        widget.style == _lastStyle) {
+        effectiveStyle == _lastStyle &&
+        textScaler == _lastTextScaler &&
+        reduceMotion == _lastReduceMotion) {
       return;
     }
     _lastWidth = maxWidth;
     _lastText = widget.text;
-    _lastStyle = widget.style;
+    _lastStyle = effectiveStyle;
+    _lastTextScaler = textScaler;
+    _lastReduceMotion = reduceMotion;
+
     final painter = TextPainter(
-      text: TextSpan(text: widget.text, style: widget.style),
+      text: TextSpan(text: widget.text, style: effectiveStyle),
       textDirection: TextDirection.ltr,
+      textScaler: textScaler,
       maxLines: 1,
     )..layout();
-    final overflow = painter.width - maxWidth;
+    _textWidth = painter.width;
     painter.dispose();
-    _overflow = overflow > 0 ? overflow : 0;
-    if (_overflow == 0) {
+
+    _shouldScroll = !reduceMotion && _textWidth > maxWidth;
+    if (!_shouldScroll) {
       _ctrl.stop();
       _ctrl.value = 0;
       _offset = null;
       return;
     }
-    final scrollMs = _overflow / _pxPerSecond * 1000;
-    _ctrl.duration = Duration(milliseconds: (scrollMs + _pauseMs * 2).round());
+
+    final cycleDistance = _textWidth + _gap;
+    final scrollMs = cycleDistance / _pxPerSecond * 1000;
+    _ctrl.duration = Duration(milliseconds: (_pauseMs + scrollMs).round());
     _offset = TweenSequence<double>([
       TweenSequenceItem(tween: ConstantTween(0.0), weight: _pauseMs),
       TweenSequenceItem(
-        tween: Tween(begin: 0.0, end: _overflow),
+        tween: Tween(begin: 0.0, end: cycleDistance),
         weight: scrollMs,
       ),
-      TweenSequenceItem(tween: ConstantTween(_overflow), weight: _pauseMs),
     ]).animate(_ctrl);
     _ctrl.repeat();
   }
 
   @override
   Widget build(BuildContext context) {
+    final effectiveStyle = DefaultTextStyle.of(context).style.merge(widget.style);
+    final textScaler = MediaQuery.textScalerOf(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return LayoutBuilder(
       builder: (ctx, c) {
-        _sync(c.maxWidth);
+        _sync(c.maxWidth, effectiveStyle, textScaler, reduceMotion);
         final offset = _offset;
-        // softWrap: false 时文字按自然宽度排版，超出部分由 ClipRect 裁切
+        if (!_shouldScroll || offset == null) {
+          return Align(
+            alignment: Alignment.center,
+            child: Text(
+              widget.text,
+              style: effectiveStyle,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
         final label = Text(
           widget.text,
-          style: widget.style,
+          style: effectiveStyle,
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.visible,
-          textAlign: TextAlign.center,
         );
-        final body = Align(
-          alignment: _overflow > 0 ? Alignment.centerLeft : Alignment.center,
-          child: label,
+        final track = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            label,
+            const SizedBox(width: _gap),
+            ExcludeSemantics(child: label),
+          ],
         );
         return ClipRect(
-          child: offset == null
-              ? body
-              : AnimatedBuilder(
-                  animation: offset,
-                  child: body,
-                  builder: (_, child) => Transform.translate(
-                    offset: Offset(-offset.value, 0),
-                    child: child,
-                  ),
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                Colors.transparent,
+                Colors.white,
+                Colors.white,
+                Colors.transparent,
+              ],
+              stops: [0.0, 0.06, 0.94, 1.0],
+            ).createShader(bounds),
+            child: OverflowBox(
+              alignment: Alignment.centerLeft,
+              minWidth: 0,
+              maxWidth: double.infinity,
+              child: AnimatedBuilder(
+                animation: offset,
+                child: track,
+                builder: (_, child) => Transform.translate(
+                  offset: Offset(-offset.value, 0),
+                  child: child,
                 ),
+              ),
+            ),
+          ),
         );
       },
     );
