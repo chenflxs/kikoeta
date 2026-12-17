@@ -94,7 +94,10 @@ Future<void> main() async {
   await StartupTrace.stage('playback.options', _bindPlaybackOptions);
   await StartupTrace.stage(
     'playback.cache',
-    () => AppPlayer.instance.setMediaCacheLimitMb(appState.mediaCacheLimitMb),
+    () async {
+      await AppPlayer.instance.setMediaCacheLimitMb(appState.mediaCacheLimitMb);
+      await AppPlayer.instance.configureBuffering();
+    },
   );
   // 在首次加载媒体前配置 Android 音频后端与输出缓冲，降低 UI 交互/后台
   // 调度波动引发的环境声变淡和爆音。

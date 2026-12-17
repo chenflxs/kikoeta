@@ -80,6 +80,14 @@ class AppPlayer {
         _playingCtrl.add(p);
       }),
       player.stream.buffering.listen((b) => _bufferingCtrl.add(b)),
+      player.stream.buffer.listen((b) {
+        _buffer = b;
+        final sec = b.inSeconds;
+        if (sec != _lastBuffer) {
+          _lastBuffer = sec;
+          _bufferCtrl.add(sec);
+        }
+      }),
       player.stream.completed.listen((completed) {
         // completed 流是去重流：stop()/open()/seek() 会把它复位为 false，
         // 只有 mpv 真正播到结尾（EOF）才会置为 true，仅此时才算播放完成。
@@ -171,10 +179,13 @@ class AppPlayer {
   Duration _position = Duration.zero;
   int _lastPos = 0;
   int _lastDur = 0;
+  Duration _buffer = Duration.zero;
+  int _lastBuffer = 0;
   bool _nowPlaying = false;
 
   final _posCtrl = StreamController<int>.broadcast();
   final _durCtrl = StreamController<int>.broadcast();
+  final _bufferCtrl = StreamController<int>.broadcast();
   final _playingCtrl = StreamController<bool>.broadcast();
   final _bufferingCtrl = StreamController<bool>.broadcast();
   final _completedCtrl = StreamController<void>.broadcast();
@@ -186,6 +197,7 @@ class AppPlayer {
 
   Stream<int> get position => _posCtrl.stream;
   Stream<int> get duration => _durCtrl.stream;
+  Stream<int> get buffer => _bufferCtrl.stream;
   Stream<bool> get playing => _playingCtrl.stream;
   Stream<bool> get buffering => _bufferingCtrl.stream;
   Stream<void> get completed => _completedCtrl.stream;
@@ -199,6 +211,10 @@ class AppPlayer {
   /// 当前播放位置（秒）
   int get currentPosition => _lastPos;
   Duration get currentPositionPrecise => _position;
+
+  /// 当前媒体已缓冲位置（秒）
+  int get currentBuffer => _lastBuffer;
+  Duration get currentBufferPrecise => _buffer;
 
   /// 当前媒体时长（秒，未知为 0）
   int get currentDuration => _lastDur;
@@ -384,8 +400,11 @@ class AppPlayer {
         _position = Duration.zero;
         _lastPos = 0;
         _lastDur = 0;
+        _buffer = Duration.zero;
+        _lastBuffer = 0;
         _posCtrl.add(0);
         _durCtrl.add(0);
+        _bufferCtrl.add(0);
       } else if (!_reconnecting || !_playbackRequested) {
         return;
       } else if (resumePosition > Duration.zero) {
@@ -507,10 +526,8 @@ class AppPlayer {
       await AndroidAudio.setPlaybackActive(false);
     }
     await _trace('stop-begin');
-    // Android must stop rendering buffered audio before the device is closed.
-    if (Platform.isAndroid || _audioOutputReleased != null) {
-      await player.pause();
-    }
+    // Stop rendering buffered audio before the output device is closed/reopened.
+    await player.pause();
     await player.stop();
     await _waitForAudioOutputRelease();
     _suppressCompletedUntil = DateTime.now().add(_suppressWindow);
@@ -519,8 +536,7 @@ class AppPlayer {
 
   Future<void> _waitForAudioOutputRelease() async {
     final backend = player.platform;
-    if (_audioOutputReleased == null &&
-        (!Platform.isAndroid || backend is! NativePlayer)) {
+    if (_audioOutputReleased == null && backend is! NativePlayer) {
       return;
     }
     final clock = Stopwatch()..start();
@@ -530,12 +546,17 @@ class AppPlayer {
         released = await _audioOutputReleased();
       } else {
         final native = backend as NativePlayer;
+        final idleActive = await native.getProperty('idle-active') == 'yes';
+        final currentAo = await native.getProperty('current-ao');
         released =
-            await native.getProperty('idle-active') == 'yes' &&
-            (await native.getProperty('current-ao')).isEmpty;
+            idleActive &&
+            (currentAo.isEmpty ||
+                (!Platform.isAndroid &&
+                    clock.elapsed >= const Duration(milliseconds: 300)));
       }
       if (released) return;
       if (clock.elapsed >= _stopTimeout) {
+        if (!Platform.isAndroid && _audioOutputReleased == null) return;
         // Keep the new source closed if the old Android output cannot close.
         throw StateError('Previous audio output did not close');
       }
@@ -674,8 +695,11 @@ class AppPlayer {
     _position = Duration.zero;
     _lastPos = 0;
     _lastDur = 0;
+    _buffer = Duration.zero;
+    _lastBuffer = 0;
     _posCtrl.add(_lastPos);
     _durCtrl.add(_lastDur);
+    _bufferCtrl.add(_lastBuffer);
     _releasedCtrl.add(null);
   }
 
@@ -781,6 +805,25 @@ class AppPlayer {
     }
   }
 
+  /// 配置 mpv 预读与缓冲等待阈值：避免弱网下每缓冲 1 秒就立刻恢复并反复卡顿。
+  Future<void> configureBuffering() async {
+    final platform = player.platform;
+    if (platform is! NativePlayer) return;
+    const options = <String, String>{
+      'cache': 'yes',
+      'demuxer-readahead-secs': '60',
+      'cache-pause-wait': '5',
+      'gapless-audio': 'no',
+    };
+    for (final entry in options.entries) {
+      try {
+        await platform.setProperty(entry.key, entry.value);
+      } catch (_) {
+        // 某些后端不支持动态调整该属性：保持默认值。
+      }
+    }
+  }
+
   /// Android 的音频输出优先使用 AudioTrack，并在不可用时回退到 OpenSL ES。
   ///
   /// AudioTrack 由 Android 音频服务直接管理，在前台界面高频重绘、切换后台
@@ -819,6 +862,7 @@ class AppPlayer {
     for (final s in _subs) {
       s.cancel();
     }
+    _bufferCtrl.close();
     _releasedCtrl.close();
     _reconnectingCtrl.close();
     player.dispose();

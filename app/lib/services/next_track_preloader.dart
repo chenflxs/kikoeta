@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:media_kit/media_kit.dart' hide Track;
@@ -29,56 +28,34 @@ class UpstreamMediaTarget {
 
 class _PreloadEntry {
   _PreloadEntry({
-    required this.token,
     required this.sourceUrl,
     required this.upstreamUri,
-    required this.upstreamHeaders,
     required this.isDlsite,
     required this.file,
     required this.cachedBytes,
     required this.totalBytes,
-    required this.isComplete,
-    required this.contentType,
-    required this.etag,
-    required this.lastModified,
     required this.createdAt,
   });
 
-  final String token;
   final String sourceUrl;
   final Uri upstreamUri;
-  final Map<String, String> upstreamHeaders;
   final bool isDlsite;
-  final File file;
+  final File? file;
   final int cachedBytes;
   final int? totalBytes;
-  final bool isComplete;
-  final String? contentType;
-  final String? etag;
-  final String? lastModified;
   final DateTime createdAt;
+
+  bool get hasLocalFile => file != null;
 }
 
-class _ByteRange {
-  const _ByteRange({
-    required this.start,
-    required this.end,
-    required this.isRangeRequest,
-  });
-
-  final int start;
-  final int end;
-  final bool isRangeRequest;
-}
-
-/// 低内存下一首音频预加载器。
+/// 低内存下一首音频预加载器（无本地 HTTP 拼接代理）。
 ///
-/// 参考 ExoPlayer (Media3) 的有界头部预缓存机制：
-/// - 仅预加载队列中的下一首（不预加载后续多首）；
-/// - 仅预加载开头的有界字节段（默认 2 MiB），直接流式写入临时磁盘文件；
-/// - 驻留内存仅保存轻量元数据，不把整首音频缓存在内存；
-/// - 完整文件 <= 2 MiB 时直接交由 mpv 打开磁盘文件；大于 2 MiB 时通过轻量
-///   本地 HTTP Range 代理先读磁盘缓存段、再无缝拼接上游剩余 Range 流。
+/// - 仅在当前曲目缓冲充足、防抖后预热下一首；
+/// - 先发轻量 `HEAD`（或 `bytes=0-0` 探测）预热连接与 TLS 会话并校验总长度；
+/// - 仅当整首音频 `<= maxPreloadBytes`（默认 8 MiB）时，单次完整下载到
+///   临时磁盘文件并严格校验 `written == totalBytes` 后再供播放器直接打开；
+/// - 大于阈值或长度未知的音频不做分片/Range 拼接，只保留连接预热与
+///   DLsite 签名地址预解析，仍交由 mpv 原生流式读取，确保音频帧零错位。
 class NextTrackPreloader {
   NextTrackPreloader._({
     Future<Directory> Function()? cacheDirResolver,
@@ -106,7 +83,7 @@ class NextTrackPreloader {
 
   static final NextTrackPreloader instance = NextTrackPreloader._();
 
-  static const int defaultMaxPreloadBytes = 2 * 1024 * 1024;
+  static const int defaultMaxPreloadBytes = 8 * 1024 * 1024;
   static const Duration defaultDebounce = Duration(seconds: 3);
   static const Duration dlsiteSignedUrlTtl = Duration(minutes: 5);
   static const String _filePrefix = 'kikoeta_preload_';
@@ -134,24 +111,20 @@ class NextTrackPreloader {
 
   _PreloadEntry? _readyEntry;
   _PreloadEntry? _activeEntry;
-  final Map<String, _PreloadEntry> _servedEntries = {};
-
-  HttpServer? _server;
-  Future<HttpServer>? _serverStarting;
   bool _bound = false;
   bool _buffering = false;
-
-  @visibleForTesting
-  int get servedEntryCount => _servedEntries.length;
 
   @visibleForTesting
   bool get hasReadyEntry => _readyEntry != null;
 
   @visibleForTesting
+  bool get hasReadyLocalFile => _readyEntry?.hasLocalFile ?? false;
+
+  @visibleForTesting
   int? get readyCachedBytes => _readyEntry?.cachedBytes;
 
   @visibleForTesting
-  bool? get readyIsComplete => _readyEntry?.isComplete;
+  int? get readyTotalBytes => _readyEntry?.totalBytes;
 
   /// 根据当前播放模式与队列计算需要预加载的下一首曲目。
   static MediaNode? resolveNextTrack(AppState app) {
@@ -192,6 +165,9 @@ class NextTrackPreloader {
       }),
     );
     _subs.add(
+      AppPlayer.instance.buffer.listen((_) => _scheduleEvaluate()),
+    );
+    _subs.add(
       AppPlayer.instance.released.listen((_) => onPlaybackStopped()),
     );
     _scheduleEvaluate();
@@ -206,7 +182,7 @@ class NextTrackPreloader {
     _cancelInflight();
     _deleteEntry(_readyEntry);
     _readyEntry = null;
-    _retireEntry(_activeEntry);
+    _deleteEntry(_activeEntry);
     _activeEntry = null;
   }
 
@@ -231,9 +207,36 @@ class NextTrackPreloader {
     }
 
     final work = app.currentWork;
+    final server = work == null ? '' : ApiService.resolveBase(app);
+    final currentTrack =
+        app.trackIdx >= 0 && app.trackIdx < app.queue.length
+        ? app.queue[app.trackIdx]
+        : null;
+    final currentLocal =
+        work != null &&
+        currentTrack != null &&
+        DownloadManager.instance.localPathFor(
+              server: server,
+              work: work,
+              node: currentTrack,
+            ) !=
+            null;
+    final dur = player.currentDuration;
+    if (!currentLocal && dur > 0) {
+      final bufferedAhead = player.currentBuffer - player.currentPosition;
+      final remaining = dur - player.currentPosition;
+      if (bufferedAhead < 30 &&
+          remaining > 30 &&
+          player.currentBuffer < dur - 2) {
+        _debounceTimer?.cancel();
+        _debounceTimer = null;
+        return;
+      }
+    }
+
     if (work != null) {
       final local = DownloadManager.instance.localPathFor(
-        server: ApiService.resolveBase(app),
+        server: server,
         work: work,
         node: nextTrack,
       );
@@ -288,7 +291,8 @@ class NextTrackPreloader {
   }
 
   bool _isEntryFresh(_PreloadEntry entry) {
-    if (!entry.file.existsSync()) return false;
+    final file = entry.file;
+    if (file != null && !file.existsSync()) return false;
     if (entry.isDlsite &&
         DateTime.now().difference(entry.createdAt) >= dlsiteUrlTtl) {
       return false;
@@ -296,7 +300,7 @@ class NextTrackPreloader {
     return true;
   }
 
-  /// 预加载指定网络媒体开头的有界字节段到临时磁盘文件。
+  /// 预热下一首连接并在体积 `<= maxPreloadBytes` 时完整落盘缓存。
   Future<void> preloadUrl(String sourceUrl, {int? generation}) async {
     final opGeneration = generation ?? ++_generation;
     if (_readyEntry?.sourceUrl == sourceUrl && _isEntryFresh(_readyEntry!)) {
@@ -312,12 +316,49 @@ class NextTrackPreloader {
       final upstream = await _resolveUpstream(sourceUrl);
       if (opGeneration != _generation) return;
 
+      client = HttpClient()
+        ..autoUncompress = false
+        ..connectionTimeout = const Duration(seconds: 15)
+        ..idleTimeout = const Duration(seconds: 30);
+      _inflightClient = client;
+
+      final totalBytes = await _probeTotalBytes(
+        client: client,
+        upstream: upstream,
+      );
+      if (opGeneration != _generation) return;
+
+      if (totalBytes == null ||
+          totalBytes <= 0 ||
+          totalBytes > maxPreloadBytes) {
+        // 大文件或未知大小：不做部分分片代理，仅保留连接预热与签名地址预解析。
+        final entry = _PreloadEntry(
+          sourceUrl: sourceUrl,
+          upstreamUri: upstream.uri,
+          isDlsite: upstream.isDlsite,
+          file: null,
+          cachedBytes: 0,
+          totalBytes: totalBytes,
+          createdAt: DateTime.now(),
+        );
+        final prevReady = _readyEntry;
+        _readyEntry = entry;
+        if (prevReady != null && !identical(prevReady, entry)) {
+          _deleteEntry(prevReady);
+        }
+        if (AppLog.enabled) {
+          AppLog.record(
+            'next-track prewarmed total=${totalBytes ?? -1} dlsite=${upstream.isDlsite}',
+          );
+        }
+        return;
+      }
+
       final dir = await _cacheDirResolver();
       if (opGeneration != _generation) return;
       await dir.create(recursive: true);
 
       final seq = ++_fileSeq;
-      final token = '${DateTime.now().microsecondsSinceEpoch}_$seq';
       final ext = _extractAudioExt(sourceUrl);
       final targetFile = File(
         '${dir.path}${Platform.pathSeparator}$_filePrefix$seq$ext',
@@ -325,66 +366,40 @@ class NextTrackPreloader {
       partFile = File('${targetFile.path}.part');
       _inflightPartFile = partFile;
 
-      client = HttpClient()
-        ..autoUncompress = false
-        ..connectionTimeout = const Duration(seconds: 15)
-        ..idleTimeout = const Duration(seconds: 30);
-      _inflightClient = client;
-
       final req = await client.getUrl(upstream.uri);
       upstream.headers.forEach(req.headers.set);
       req.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
-      req.headers.set(HttpHeaders.rangeHeader, 'bytes=0-${maxPreloadBytes - 1}');
 
       final resp = await req.close();
       if (opGeneration != _generation) {
         client.close(force: true);
         return;
       }
-
-      final status = resp.statusCode;
-      int? totalBytes;
-      if (status == HttpStatus.partialContent) {
-        final contentRange = resp.headers.value(
-          HttpHeaders.contentRangeHeader,
-        );
-        totalBytes = _parseContentRangeTotal(contentRange);
-      } else if (status == HttpStatus.ok) {
-        final contentLen = resp.contentLength;
-        if (contentLen <= 0 || contentLen > maxPreloadBytes) {
-          // 服务端忽略 Range 且文件超过预加载上限（或长度未知）：立即放弃，避免整首下载。
-          client.close(force: true);
-          return;
-        }
-        totalBytes = contentLen;
-      } else {
+      if (resp.statusCode != HttpStatus.ok) {
         client.close(force: true);
         return;
       }
-
       final encoding = resp.headers.value(HttpHeaders.contentEncodingHeader);
       if (encoding != null && encoding.toLowerCase() != 'identity') {
+        client.close(force: true);
+        return;
+      }
+      if (resp.contentLength > 0 && resp.contentLength != totalBytes) {
         client.close(force: true);
         return;
       }
 
       sink = partFile.openWrite();
       var written = 0;
-      var abortedForOverflow = false;
+      var aborted = false;
       await for (final chunk in resp) {
         if (opGeneration != _generation) {
-          abortedForOverflow = true;
+          aborted = true;
           break;
         }
-        final remaining = maxPreloadBytes - written;
-        if (remaining <= 0) {
-          abortedForOverflow = true;
-          break;
-        }
-        if (chunk.length > remaining) {
-          sink.add(chunk.sublist(0, remaining));
-          written += remaining;
-          abortedForOverflow = true;
+        if (written + chunk.length > totalBytes ||
+            written + chunk.length > maxPreloadBytes) {
+          aborted = true;
           break;
         }
         sink.add(chunk);
@@ -394,18 +409,7 @@ class NextTrackPreloader {
       await sink.close();
       sink = null;
 
-      if (opGeneration != _generation || written == 0) {
-        await _safeDeleteFile(partFile);
-        return;
-      }
-      if (abortedForOverflow && totalBytes == null) {
-        await _safeDeleteFile(partFile);
-        return;
-      }
-
-      final isComplete = totalBytes != null && written >= totalBytes;
-      if (!isComplete && totalBytes == null) {
-        // 无法得知总长度时无法构造精确 Content-Length / Range 拼接响应。
+      if (aborted || opGeneration != _generation || written != totalBytes) {
         await _safeDeleteFile(partFile);
         return;
       }
@@ -417,18 +421,12 @@ class NextTrackPreloader {
       _inflightPartFile = null;
 
       final entry = _PreloadEntry(
-        token: token,
         sourceUrl: sourceUrl,
         upstreamUri: upstream.uri,
-        upstreamHeaders: Map<String, String>.unmodifiable(upstream.headers),
         isDlsite: upstream.isDlsite,
         file: targetFile,
         cachedBytes: written,
         totalBytes: totalBytes,
-        isComplete: isComplete,
-        contentType: resp.headers.value(HttpHeaders.contentTypeHeader),
-        etag: resp.headers.value(HttpHeaders.etagHeader),
-        lastModified: resp.headers.value(HttpHeaders.lastModifiedHeader),
         createdAt: DateTime.now(),
       );
 
@@ -439,7 +437,7 @@ class NextTrackPreloader {
       }
       if (AppLog.enabled) {
         AppLog.record(
-          'next-track preload ready bytes=$written total=$totalBytes complete=$isComplete',
+          'next-track preload complete bytes=$written total=$totalBytes',
         );
       }
     } catch (_) {
@@ -461,12 +459,56 @@ class NextTrackPreloader {
       }
       if (partFile != null && identical(_inflightPartFile, partFile)) {
         _inflightPartFile = null;
-        unawaited(_safeDeleteFile(partFile));
+        await _safeDeleteFile(partFile);
       }
     }
   }
 
-  /// 消费命中当前曲目的预加载缓存；未命中时返回 null 并由常规流程打开。
+  Future<int?> _probeTotalBytes({
+    required HttpClient client,
+    required UpstreamMediaTarget upstream,
+  }) async {
+    try {
+      final headReq = await client.openUrl('HEAD', upstream.uri);
+      upstream.headers.forEach(headReq.headers.set);
+      headReq.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+      final headResp = await headReq.close();
+      await headResp.drain<void>();
+      if ((headResp.statusCode == HttpStatus.ok ||
+              headResp.statusCode == HttpStatus.partialContent) &&
+          headResp.contentLength > 0) {
+        return headResp.contentLength;
+      }
+      if (headResp.statusCode != HttpStatus.methodNotAllowed &&
+          headResp.statusCode != HttpStatus.notImplemented &&
+          headResp.statusCode != HttpStatus.ok) {
+        return null;
+      }
+    } catch (_) {
+      return null;
+    }
+
+    // 部分站点不支持 HEAD 或省略 Content-Length 时，仅探测 1 字节读取总长度。
+    final probeReq = await client.getUrl(upstream.uri);
+    upstream.headers.forEach(probeReq.headers.set);
+    probeReq.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+    probeReq.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
+    final probeResp = await probeReq.close();
+    int? total;
+    if (probeResp.statusCode == HttpStatus.partialContent) {
+      total = _parseContentRangeTotal(
+        probeResp.headers.value(HttpHeaders.contentRangeHeader),
+      );
+    } else if (probeResp.statusCode == HttpStatus.ok &&
+        probeResp.contentLength > 0) {
+      total = probeResp.contentLength;
+    }
+    final sub = probeResp.listen((_) {});
+    await sub.cancel();
+    return total;
+  }
+
+  /// 消费命中当前曲目的预加载资源；仅返回完整磁盘文件或已签名直连地址。
   Future<Media?> consumePreloadedMedia(String sourceUrl) async {
     _debounceTimer?.cancel();
     _debounceTimer = null;
@@ -478,211 +520,51 @@ class NextTrackPreloader {
     if (ready == null ||
         ready.sourceUrl != sourceUrl ||
         !_isEntryFresh(ready)) {
-      // 前台即将打开新媒体：立即取消未完成的后台预加载，避免抢占带宽。
       _generation++;
       _cancelInflight();
-      if (ready != null && ready.sourceUrl != sourceUrl) {
-        _deleteEntry(ready);
-        _readyEntry = null;
-      } else if (ready != null && !_isEntryFresh(ready)) {
+      if (ready != null) {
         _deleteEntry(ready);
         _readyEntry = null;
       }
-      _retireEntry(_activeEntry);
+      _deleteEntry(_activeEntry);
       _activeEntry = null;
       return null;
     }
 
     _readyEntry = null;
-    _retireEntry(_activeEntry);
-    _activeEntry = ready;
+    _deleteEntry(_activeEntry);
+    _activeEntry = null;
 
-    if (ready.isComplete) {
-      return Media(ready.file.path);
+    final file = ready.file;
+    if (file != null) {
+      _activeEntry = ready;
+      return Media(file.path);
     }
-
-    try {
-      final server = await _ensureServer();
-      _servedEntries[ready.token] = ready;
-      return Media(
-        'http://127.0.0.1:${server.port}/preload?token=${Uri.encodeQueryComponent(ready.token)}',
-      );
-    } catch (_) {
-      _retireEntry(_activeEntry);
-      _activeEntry = null;
-      return null;
+    if (ready.isDlsite) {
+      return Media(ready.upstreamUri.toString());
     }
+    return null;
   }
 
-  /// 清理全部缓存与本地代理服务（主要用于测试退出或重置）。
+  /// 清理全部缓存（主要用于测试退出或重置）。
   Future<void> dispose() async {
-    onPlaybackStopped();
-    final server = _server;
-    _server = null;
-    _serverStarting = null;
-    if (server != null) {
-      await server.close(force: true);
-    }
-    for (final entry in _servedEntries.values.toList()) {
-      _deleteEntry(entry);
-    }
-    _servedEntries.clear();
-  }
-
-  Future<HttpServer> _ensureServer() async {
-    final existing = _server;
-    if (existing != null) return existing;
-    final starting = _serverStarting;
-    if (starting != null) return starting;
-    final future = HttpServer.bind(InternetAddress.loopbackIPv4, 0).then((s) {
-      _server = s;
-      s.listen(_handleProxyRequest, onError: (_) {});
-      return s;
-    });
-    _serverStarting = future;
-    try {
-      return await future;
-    } finally {
-      if (identical(_serverStarting, future)) {
-        _serverStarting = null;
-      }
-    }
-  }
-
-  Future<void> _handleProxyRequest(HttpRequest request) async {
-    final response = request.response;
-    response.bufferOutput = false;
-    try {
-      if (request.method != 'GET' && request.method != 'HEAD') {
-        response.statusCode = HttpStatus.methodNotAllowed;
-        await response.close();
-        return;
-      }
-      if (request.uri.path != '/preload') {
-        response.statusCode = HttpStatus.notFound;
-        await response.close();
-        return;
-      }
-      final token = request.uri.queryParameters['token'];
-      final entry = token == null ? null : _servedEntries[token];
-      if (entry == null || !entry.file.existsSync() || entry.totalBytes == null) {
-        response.statusCode = HttpStatus.notFound;
-        await response.close();
-        return;
-      }
-
-      final total = entry.totalBytes!;
-      final rangeHeader = request.headers.value(HttpHeaders.rangeHeader);
-      final parsedRange = _parseRequestRange(rangeHeader, total);
-      if (parsedRange == null) {
-        response.statusCode = HttpStatus.requestedRangeNotSatisfiable;
-        response.headers.set(HttpHeaders.contentRangeHeader, 'bytes */$total');
-        response.contentLength = 0;
-        await response.close();
-        return;
-      }
-
-      final start = parsedRange.start;
-      final end = parsedRange.end;
-      final contentLength = end - start + 1;
-
-      response.statusCode = parsedRange.isRangeRequest
-          ? HttpStatus.partialContent
-          : HttpStatus.ok;
-      response.contentLength = contentLength;
-      response.headers.set(HttpHeaders.acceptRangesHeader, 'bytes');
-      if (entry.contentType != null && entry.contentType!.isNotEmpty) {
-        response.headers.set(HttpHeaders.contentTypeHeader, entry.contentType!);
-      }
-      if (entry.etag != null && entry.etag!.isNotEmpty) {
-        response.headers.set(HttpHeaders.etagHeader, entry.etag!);
-      }
-      if (entry.lastModified != null && entry.lastModified!.isNotEmpty) {
-        response.headers.set(
-          HttpHeaders.lastModifiedHeader,
-          entry.lastModified!,
-        );
-      }
-      if (parsedRange.isRangeRequest) {
-        response.headers.set(
-          HttpHeaders.contentRangeHeader,
-          'bytes $start-$end/$total',
-        );
-      }
-
-      if (request.method == 'HEAD') {
-        await response.close();
-        return;
-      }
-
-      if (start < entry.cachedBytes) {
-        final diskEnd = math.min(end, entry.cachedBytes - 1);
-        await response.addStream(entry.file.openRead(start, diskEnd + 1));
-      }
-
-      if (end >= entry.cachedBytes) {
-        final upstreamStart = math.max(start, entry.cachedBytes);
-        await _pipeUpstreamRange(
-          entry: entry,
-          start: upstreamStart,
-          end: end,
-          response: response,
-        );
-      }
-
-      await response.close();
-    } catch (_) {
-      try {
-        await response.close();
-      } catch (_) {}
-    }
-  }
-
-  Future<void> _pipeUpstreamRange({
-    required _PreloadEntry entry,
-    required int start,
-    required int end,
-    required HttpResponse response,
-  }) async {
-    final client = HttpClient()
-      ..autoUncompress = false
-      ..connectionTimeout = const Duration(seconds: 20)
-      ..idleTimeout = const Duration(minutes: 5);
-    try {
-      final req = await client.getUrl(entry.upstreamUri);
-      entry.upstreamHeaders.forEach(req.headers.set);
-      req.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
-      req.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
-      final validator = entry.etag ?? entry.lastModified;
-      if (validator != null && validator.isNotEmpty) {
-        req.headers.set(HttpHeaders.ifRangeHeader, validator);
-      }
-      final upstreamResp = await req.close();
-      if (upstreamResp.statusCode == HttpStatus.partialContent) {
-        await response.addStream(upstreamResp);
-        return;
-      }
-      if (upstreamResp.statusCode == HttpStatus.ok && start == 0) {
-        await response.addStream(upstreamResp);
-        return;
-      }
-      // 上游状态异常时中止当前响应，交由播放器触发正常重连。
-      client.close(force: true);
-      throw HttpException('Unexpected upstream status ${upstreamResp.statusCode}');
-    } finally {
-      client.close(force: true);
-    }
-  }
-
-  void _retireEntry(_PreloadEntry? entry) {
-    if (entry == null) return;
-    _servedEntries.remove(entry.token);
-    _deleteEntry(entry);
+    _generation++;
+    _debounceTimer?.cancel();
+    _debounceTimer = null;
+    _targetUrl = null;
+    _cancelInflight();
+    final readyFile = _readyEntry?.file;
+    _readyEntry = null;
+    final activeFile = _activeEntry?.file;
+    _activeEntry = null;
+    if (readyFile != null) await _safeDeleteFile(readyFile);
+    if (activeFile != null) await _safeDeleteFile(activeFile);
   }
 
   void _deleteEntry(_PreloadEntry? entry) {
-    if (entry == null) return;
-    unawaited(_safeDeleteFile(entry.file));
+    final file = entry?.file;
+    if (file == null) return;
+    unawaited(_safeDeleteFile(file));
   }
 
   Future<void> _cleanupStaleFiles() async {
@@ -727,36 +609,6 @@ class NextTrackPreloader {
     if (raw == '*') return null;
     final total = int.tryParse(raw);
     return total != null && total > 0 ? total : null;
-  }
-
-  static _ByteRange? _parseRequestRange(String? header, int total) {
-    if (total <= 0) return null;
-    if (header == null || header.trim().isEmpty) {
-      return _ByteRange(start: 0, end: total - 1, isRangeRequest: false);
-    }
-    final normalized = header.trim();
-    if (!normalized.toLowerCase().startsWith('bytes=')) return null;
-    final spec = normalized.substring(6).trim();
-    if (spec.isEmpty || spec.contains(',')) return null;
-    final dash = spec.indexOf('-');
-    if (dash < 0) return null;
-    final startPart = spec.substring(0, dash).trim();
-    final endPart = spec.substring(dash + 1).trim();
-    if (startPart.isEmpty) {
-      final suffix = int.tryParse(endPart);
-      if (suffix == null || suffix <= 0) return null;
-      final start = math.max(0, total - suffix);
-      return _ByteRange(start: start, end: total - 1, isRangeRequest: true);
-    }
-    final start = int.tryParse(startPart);
-    if (start == null || start < 0 || start >= total) return null;
-    if (endPart.isEmpty) {
-      return _ByteRange(start: start, end: total - 1, isRangeRequest: true);
-    }
-    final parsedEnd = int.tryParse(endPart);
-    if (parsedEnd == null || parsedEnd < start) return null;
-    final end = math.min(parsedEnd, total - 1);
-    return _ByteRange(start: start, end: end, isRangeRequest: true);
   }
 
   static Future<UpstreamMediaTarget> _defaultResolveUpstream(
