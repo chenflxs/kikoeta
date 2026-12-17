@@ -674,6 +674,7 @@ class ResponsiveGrid extends StatelessWidget {
   final IndexedWidgetBuilder itemBuilder;
   final EdgeInsetsGeometry padding;
   final ScrollPhysics? physics;
+  final ScrollController? controller;
   final double maxTileWidth;
   final double aspect;
   const ResponsiveGrid({
@@ -682,6 +683,7 @@ class ResponsiveGrid extends StatelessWidget {
     required this.itemBuilder,
     this.padding = EdgeInsets.zero,
     this.physics,
+    this.controller,
     this.maxTileWidth = 210,
     this.aspect = .68,
   });
@@ -695,6 +697,7 @@ class ResponsiveGrid extends StatelessWidget {
         final tile = (c.maxWidth - gap * (cols - 1)) / cols;
         final rows = (itemCount + cols - 1) ~/ cols;
         return SmoothListView.builder(
+          controller: controller,
           padding: padding,
           physics: physics,
           itemCount: rows,
@@ -1779,59 +1782,38 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
           color: p.surface,
           itemBuilder: (ctx) => [
             _menuHead(context.l10n.ageRating),
-            PopupMenuItem(
+            _FilterMenuEntry<int>(
               value: 2,
-              height: 44,
+              label: 'R18',
+              selected: app.ageFilters.contains(2),
+              checkbox: true,
               enabled: !app.sfwMode,
-              child: MenuItem(
-                label: 'R18',
-                selected: app.ageFilters.contains(2),
-                checkbox: true,
-                enabled: !app.sfwMode,
-              ),
             ),
-            PopupMenuItem(
+            _FilterMenuEntry<int>(
               value: 1,
-              height: 44,
+              label: 'R15',
+              selected: app.ageFilters.contains(1),
+              checkbox: true,
               enabled: !app.sfwMode,
-              child: MenuItem(
-                label: 'R15',
-                selected: app.ageFilters.contains(1),
-                checkbox: true,
-                enabled: !app.sfwMode,
-              ),
             ),
-            PopupMenuItem(
+            _FilterMenuEntry<int>(
               value: 0,
-              height: 44,
-              child: MenuItem(
-                label: context.l10n.allAges,
-                selected: app.ageFilters.contains(0),
-                checkbox: true,
-              ),
+              label: context.l10n.allAges,
+              selected: app.ageFilters.contains(0),
+              checkbox: true,
             ),
-            const PopupMenuDivider(),
-            PopupMenuItem(
+            const _FilterMenuDivider<int>(),
+            _FilterMenuEntry<int>(
               value: 10,
-              height: 44,
-              child: MenuItem(
-                label: context.l10n.widgetsFilterButtonLabel,
-                selected: app.subtitleFilter == SubtitleFilter.all,
-                checkbox: true,
-                indeterminate: app.subtitleFilter == SubtitleFilter.online,
-              ),
+              label: context.l10n.widgetsFilterButtonLabel,
+              selected: app.subtitleFilter == SubtitleFilter.all,
+              indeterminate: app.subtitleFilter == SubtitleFilter.online,
+              checkbox: true,
             ),
-            const PopupMenuDivider(),
-            PopupMenuItem(
+            const _FilterMenuDivider<int>(),
+            _FilterMenuEntry<int>(
               value: 20,
-              height: 44,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  context.l10n.advancedFilterPageBuildText,
-                  style: TextStyle(fontSize: 13, color: p.muted),
-                ),
-              ),
+              label: context.l10n.advancedFilterPageBuildText,
             ),
           ],
           child: Container(
@@ -1876,6 +1858,7 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
     return PopupMenuItem<T>(
       enabled: false,
       height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
@@ -1888,6 +1871,148 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 首页筛选菜单项：采用内缩圆角胶囊悬停与选中态，避免贴边直角高亮与分割线紧贴。
+class _FilterMenuEntry<T> extends PopupMenuEntry<T> {
+  const _FilterMenuEntry({
+    required this.value,
+    required this.label,
+    this.selected = false,
+    this.indeterminate = false,
+    this.checkbox = false,
+    this.enabled = true,
+  });
+
+  final T value;
+  final String label;
+  final bool selected;
+  final bool indeterminate;
+  final bool checkbox;
+  final bool enabled;
+
+  @override
+  double get height => 42;
+
+  @override
+  bool represents(T? value) => value == this.value;
+
+  @override
+  State<_FilterMenuEntry<T>> createState() => _FilterMenuEntryState<T>();
+}
+
+class _FilterMenuEntryState<T> extends State<_FilterMenuEntry<T>> {
+  @override
+  Widget build(BuildContext context) {
+    final p = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.dark
+        : AppColors.light;
+    final highlighted = widget.selected || widget.indeterminate;
+    return Opacity(
+      opacity: widget.enabled ? 1 : 0.38,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.enabled
+                ? () => Navigator.pop<T>(context, widget.value)
+                : null,
+            borderRadius: BorderRadius.circular(10),
+            hoverColor: p.accent.withValues(alpha: .08),
+            focusColor: p.accent.withValues(alpha: .12),
+            highlightColor: p.accent.withValues(alpha: .12),
+            child: Container(
+              constraints: BoxConstraints(minHeight: widget.height - 2),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: highlighted
+                    ? p.accent.withValues(alpha: .10)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: highlighted ? p.accent : p.muted,
+                        fontWeight: highlighted
+                            ? FontWeight.w600
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ),
+                  if (widget.checkbox) ...[
+                    const SizedBox(width: 12),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      width: 19,
+                      height: 19,
+                      decoration: BoxDecoration(
+                        color: highlighted ? p.accent : Colors.transparent,
+                        border: Border.all(
+                          color: highlighted ? p.accent : p.dim,
+                          width: 1.5,
+                        ),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: widget.selected
+                          ? const Icon(
+                              Icons.check,
+                              size: 13,
+                              color: Colors.white,
+                            )
+                          : widget.indeterminate
+                          ? Center(
+                              child: Container(
+                                width: 9,
+                                height: 2,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            )
+                          : null,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterMenuDivider<T> extends PopupMenuEntry<T> {
+  const _FilterMenuDivider();
+
+  @override
+  double get height => 9;
+
+  @override
+  bool represents(T? value) => false;
+
+  @override
+  State<_FilterMenuDivider<T>> createState() => _FilterMenuDividerState<T>();
+}
+
+class _FilterMenuDividerState<T> extends State<_FilterMenuDivider<T>> {
+  @override
+  Widget build(BuildContext context) {
+    final p = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.dark
+        : AppColors.light;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Divider(height: 1, thickness: 1, color: p.line),
     );
   }
 }

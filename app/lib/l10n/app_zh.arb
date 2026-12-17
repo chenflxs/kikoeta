@@ -4218,5 +4218,9 @@
   "androidExternalDownloadsPermissionDenied": "未授予外部存储权限，仍使用软件私有目录",
   "@androidExternalDownloadsPermissionDenied": {
     "description": "pages/settings_page.dart: 安卓外置下载授权失败提示"
+  },
+  "homeUpdatesAvailable": "有新变化，点击刷新",
+  "@homeUpdatesAvailable": {
+    "description": "pages/home_page.dart: 切换分类后检测到列表变化时的顶部刷新提示气泡"
   }
 }

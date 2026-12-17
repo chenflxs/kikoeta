@@ -1005,5 +1005,6 @@
   "androidExternalDownloadsPrivateHint": "既定はアプリ専用ストレージに保存します。有効にすると新規ダウンロードを Documents/kikoeta に保存します",
   "androidExternalDownloadsEnabledHint": "新規ダウンロードを Documents/kikoeta に保存します（既存のダウンロードは元の場所に残ります）",
   "androidExternalDownloadsPermissionMissingHint": "ストレージ権限が無効なためアプリ専用ストレージにフォールバック中です。再度オンにして許可してください",
-  "androidExternalDownloadsPermissionDenied": "外部ストレージの権限が許可されなかったため、アプリ専用ストレージのままにします"
+  "androidExternalDownloadsPermissionDenied": "外部ストレージの権限が許可されなかったため、アプリ専用ストレージのままにします",
+  "homeUpdatesAvailable": "新しい更新があります"
 }

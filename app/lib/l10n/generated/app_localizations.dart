@@ -6168,6 +6168,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'未授予外部存储权限，仍使用软件私有目录'**
   String get androidExternalDownloadsPermissionDenied;
+
+  /// pages/home_page.dart: 切换分类后检测到列表变化时的顶部刷新提示气泡
+  ///
+  /// In zh, this message translates to:
+  /// **'有新变化，点击刷新'**
+  String get homeUpdatesAvailable;
 }
 
 class _AppLocalizationsDelegate

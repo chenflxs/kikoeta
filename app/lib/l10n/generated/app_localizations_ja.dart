@@ -3426,4 +3426,7 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get androidExternalDownloadsPermissionDenied =>
       '外部ストレージの権限が許可されなかったため、アプリ専用ストレージのままにします';
+
+  @override
+  String get homeUpdatesAvailable => '新しい更新があります';
 }

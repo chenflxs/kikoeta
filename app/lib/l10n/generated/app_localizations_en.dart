@@ -3580,4 +3580,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get androidExternalDownloadsPermissionDenied =>
       'Storage permission not granted; keeping app-private storage';
+
+  @override
+  String get homeUpdatesAvailable => 'New updates available';
 }

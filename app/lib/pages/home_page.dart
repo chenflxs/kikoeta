@@ -12,8 +12,35 @@ import '../subpage_swipe.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import '../widgets/dropdown_menu.dart';
+import '../widgets/update_notice_bubble.dart';
 import '../sheets.dart';
 import '../l10n/strings.dart';
+
+class _HomeCategorySnapshot {
+  _HomeCategorySnapshot({
+    required this.works,
+    required this.page,
+    required this.hasMore,
+    required this.scrollOffset,
+  });
+
+  final List<Work> works;
+  final int page;
+  final bool hasMore;
+  final double scrollOffset;
+}
+
+/// Compares a cached category list against a fresh first page to detect
+/// newly arrived or reordered works.
+@visibleForTesting
+bool hasWorksListChanged(List<Work> cached, List<Work> fresh) {
+  if (fresh.isEmpty) return false;
+  if (cached.length < fresh.length) return true;
+  for (var i = 0; i < fresh.length; i++) {
+    if (cached[i].rj != fresh[i].rj) return true;
+  }
+  return false;
+}
 
 class HomePage extends StatefulWidget {
   final AppState app;
@@ -43,6 +70,12 @@ class _HomePageState extends State<HomePage> {
   bool _homeAppending = false;
   bool _homeAppendError = false;
   final Set<String> _localSubtitleWorkIds = <String>{};
+  final Map<String, _HomeCategorySnapshot> _categoryCache =
+      <String, _HomeCategorySnapshot>{};
+  final ScrollController _gridScrollController = ScrollController();
+  int _updateCheckGen = 0;
+  WorksPage? _pendingUpdatePage;
+  String? _pendingUpdateSig;
   late int _seenEpoch;
   late int _seenHomeRefreshVersion;
 
@@ -98,22 +131,27 @@ class _HomePageState extends State<HomePage> {
     }
     if (app.serverEpoch != _seenEpoch) {
       _seenEpoch = app.serverEpoch;
+      _categoryCache.clear();
+      _pendingUpdatePage = null;
+      _pendingUpdateSig = null;
+      _updateCheckGen++;
       _loadedSig = _filterSig;
       _clearSearchState();
       _loadRemote();
       return;
     }
     if (_filterSig != _loadedSig) {
+      _saveCurrentSnapshot();
       _loadedSig = _filterSig;
       if (_searchQuery.isNotEmpty) {
         _runSearch(_searchQuery);
       } else {
-        _loadRemote();
+        _loadOrRestoreHome();
       }
       return;
     }
     if (reloadHome) {
-      _loadRemote();
+      _loadOrRestoreHome();
       return;
     }
     // 列表数据/加载状态变化（补页、加载中提示等）时刷新。
@@ -153,8 +191,148 @@ class _HomePageState extends State<HomePage> {
     _loadLocalSubtitleIds();
   }
 
+  void _saveCurrentSnapshot({bool resetScroll = false}) {
+    if (_homeFilterSig.isEmpty ||
+        _searchQuery.isNotEmpty ||
+        app.remoteWorks.isEmpty ||
+        app.loadingRemote ||
+        app.remoteError != null) {
+      return;
+    }
+    final offset = resetScroll
+        ? 0.0
+        : (_gridScrollController.hasClients
+              ? _gridScrollController.offset
+              : 0.0);
+    _categoryCache.remove(_homeFilterSig);
+    _categoryCache[_homeFilterSig] = _HomeCategorySnapshot(
+      works: List<Work>.of(app.remoteWorks),
+      page: app.worksPage,
+      hasMore: app.worksHasMore,
+      scrollOffset: offset,
+    );
+    if (_categoryCache.length > 6) {
+      _categoryCache.remove(_categoryCache.keys.first);
+    }
+  }
+
+  void _loadOrRestoreHome() {
+    final sig = _filterSig;
+    final cached = _categoryCache[sig];
+    if (cached != null && cached.works.isNotEmpty) {
+      _restoreCategorySnapshot(sig, cached);
+    } else {
+      _loadRemote();
+    }
+  }
+
+  void _restoreCategorySnapshot(String sig, _HomeCategorySnapshot snapshot) {
+    _updateCheckGen++;
+    _pendingUpdatePage = null;
+    _pendingUpdateSig = null;
+    _homePages?.close();
+    final pages = WorksPageBuffer(
+      (page) => ApiService.fetchWorks(app, page: page),
+      nextPage: snapshot.page + 1,
+    );
+    _homePages = pages;
+    _loadedSig = sig;
+    _homeFilterSig = sig;
+    _homeAppending = false;
+    _homeAppendError = false;
+    app.worksLoadingMore = false;
+    app.remoteWorks = List<Work>.of(snapshot.works);
+    app.worksPage = snapshot.page;
+    app.worksHasMore = snapshot.hasMore;
+    app.remoteError = null;
+    app.loadingRemote = false;
+    _loadedDataSig = _dataSig;
+    app.notify();
+    if (mounted) setState(() {});
+
+    final targetOffset = snapshot.scrollOffset;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_gridScrollController.hasClients) return;
+      final maxExtent = _gridScrollController.position.maxScrollExtent;
+      _gridScrollController.jumpTo(targetOffset.clamp(0.0, maxExtent));
+    });
+
+    if (app.sort != 'random') {
+      unawaited(_checkCategoryUpdates(sig, snapshot));
+    }
+  }
+
+  Future<void> _checkCategoryUpdates(
+    String sig,
+    _HomeCategorySnapshot snapshot,
+  ) async {
+    final gen = ++_updateCheckGen;
+    try {
+      final fresh = await ApiService.fetchWorks(app, page: 1);
+      if (!mounted ||
+          gen != _updateCheckGen ||
+          _filterSig != sig ||
+          _searchQuery.isNotEmpty) {
+        return;
+      }
+      if (hasWorksListChanged(snapshot.works, fresh.works)) {
+        setState(() {
+          _pendingUpdatePage = fresh;
+          _pendingUpdateSig = sig;
+        });
+      }
+    } catch (_) {
+      // Silent background check: ignore errors without disrupting cached UI.
+    }
+  }
+
+  void _applyPendingUpdate() {
+    final fresh = _pendingUpdatePage;
+    final sig = _pendingUpdateSig;
+    if (fresh == null || sig == null || sig != _filterSig) {
+      _loadRemote();
+      return;
+    }
+    _updateCheckGen++;
+    _pendingUpdatePage = null;
+    _pendingUpdateSig = null;
+    _homePages?.close();
+    final pages = WorksPageBuffer(
+      (page) => ApiService.fetchWorks(app, page: page),
+      nextPage: 2,
+    );
+    _homePages = pages;
+    _homeFilterSig = sig;
+    _homeAppending = false;
+    _homeAppendError = false;
+    app.worksLoadingMore = false;
+    app.remoteWorks = List<Work>.of(fresh.works);
+    app.worksPage = 1;
+    app.worksHasMore = fresh.hasMore && fresh.works.isNotEmpty;
+    app.remoteError = null;
+    app.loadingRemote = false;
+    _saveCurrentSnapshot(resetScroll: true);
+    _loadedDataSig = _dataSig;
+    app.notify();
+    if (mounted) setState(() {});
+    if (_gridScrollController.hasClients && _gridScrollController.offset > 0) {
+      unawaited(
+        _gridScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+    if (app.worksHasMore) unawaited(pages.prefetch());
+    _maybeRefill();
+  }
+
   Future<void> _loadRemote() async {
     if (!mounted) return;
+    _updateCheckGen++;
+    _pendingUpdatePage = null;
+    _pendingUpdateSig = null;
     _homePages?.close();
     final pages = WorksPageBuffer(
       (page) => ApiService.fetchWorks(app, page: page),
@@ -183,6 +361,7 @@ class _HomePageState extends State<HomePage> {
       app.loadingRemote = false;
       app.worksPage = 1;
       app.worksHasMore = res.hasMore && res.works.isNotEmpty;
+      _saveCurrentSnapshot(resetScroll: true);
       app.notify();
       if (mounted) setState(() {});
       if (app.worksHasMore) unawaited(pages.prefetch());
@@ -219,6 +398,7 @@ class _HomePageState extends State<HomePage> {
         app.worksPage++;
         app.remoteWorks.addAll(page.works);
         app.worksHasMore = page.hasMore;
+        _saveCurrentSnapshot();
       }
     } catch (_) {
       if (mounted && identical(pages, _homePages)) {
@@ -263,6 +443,7 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     _homePages?.close();
     _searchPages?.close();
+    _gridScrollController.dispose();
     app.removeListener(_onAppChanged);
     LyricsLibraryService.instance.revision.removeListener(
       _onSubtitleLibraryChanged,
@@ -310,6 +491,21 @@ class _HomePageState extends State<HomePage> {
                               _searchResultsView()
                             else
                               _grid(),
+                            Positioned(
+                              top: 8,
+                              left: 0,
+                              right: 0,
+                              child: Center(
+                                child: UpdateNoticeBubble(
+                                  visible:
+                                      _searchQuery.isEmpty &&
+                                      _pendingUpdatePage != null &&
+                                      _pendingUpdateSig == _filterSig,
+                                  label: context.l10n.homeUpdatesAvailable,
+                                  onTap: _applyPendingUpdate,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -628,6 +824,7 @@ class _HomePageState extends State<HomePage> {
                   child: RefreshIndicator(
                     onRefresh: _loadRemote,
                     child: ResponsiveGrid(
+                      controller: _gridScrollController,
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.only(top: 10, bottom: 30),
                       itemCount: order.length,
@@ -743,7 +940,7 @@ class _HomePageState extends State<HomePage> {
     final query = q.trim();
     if (query.isEmpty) {
       _clearSearchState();
-      if (_homeFilterSig != _filterSig) _loadRemote();
+      if (_homeFilterSig != _filterSig) _loadOrRestoreHome();
       if (mounted) setState(() {});
       return;
     }

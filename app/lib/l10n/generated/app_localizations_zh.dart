@@ -3368,6 +3368,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get androidExternalDownloadsPermissionDenied => '未授予外部存储权限，仍使用软件私有目录';
+
+  @override
+  String get homeUpdatesAvailable => '有新变化，点击刷新';
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -6788,4 +6791,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get androidExternalDownloadsPermissionDenied => '未授予外部儲存權限，仍使用軟體私有目錄';
+
+  @override
+  String get homeUpdatesAvailable => '有新變化，點擊重新整理';
 }

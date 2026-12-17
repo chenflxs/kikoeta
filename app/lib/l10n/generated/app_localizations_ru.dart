@@ -3604,4 +3604,7 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get androidExternalDownloadsPermissionDenied =>
       'Доступ к внешнему хранилищу не предоставлен; сохранена приватная папка приложения';
+
+  @override
+  String get homeUpdatesAvailable => 'Есть обновления, нажмите';
 }

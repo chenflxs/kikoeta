@@ -1005,5 +1005,6 @@
   "androidExternalDownloadsPrivateHint": "По умолчанию файлы хранятся в приватной папке приложения; при включении новые загрузки сохраняются в Documents/kikoeta",
   "androidExternalDownloadsEnabledHint": "Новые загрузки сохраняются в Documents/kikoeta (существующие остаются на месте)",
   "androidExternalDownloadsPermissionMissingHint": "Доступ к хранилищу отозван; используется приватная папка приложения до повторного включения",
-  "androidExternalDownloadsPermissionDenied": "Доступ к внешнему хранилищу не предоставлен; сохранена приватная папка приложения"
+  "androidExternalDownloadsPermissionDenied": "Доступ к внешнему хранилищу не предоставлен; сохранена приватная папка приложения",
+  "homeUpdatesAvailable": "Есть обновления, нажмите"
 }
