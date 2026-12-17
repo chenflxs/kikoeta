@@ -260,11 +260,14 @@ class AppState extends ChangeNotifier {
   AppState({
     void Function(String, String)? playbackSettingsWriter,
     void Function(String, String)? languageSettingsWriter,
+    void Function(String, String)? lyricsSettingsWriter,
   }) : _writePlaybackSetting = playbackSettingsWriter ?? SettingsStore.set,
-       _writeLanguageSetting = languageSettingsWriter ?? SettingsStore.set;
+       _writeLanguageSetting = languageSettingsWriter ?? SettingsStore.set,
+       _writeLyricsSetting = lyricsSettingsWriter ?? SettingsStore.set;
 
   final void Function(String, String) _writePlaybackSetting;
   final void Function(String, String) _writeLanguageSetting;
+  final void Function(String, String) _writeLyricsSetting;
   Work? _savedPlaybackWork;
   List<MediaNode>? _savedPlaybackQueue;
   int _savedPlaybackQueueLength = -1;
@@ -488,6 +491,7 @@ class AppState extends ChangeNotifier {
   double lyricsOutlineWidth = 1;
   int lyricsOpacityPercent = 100;
   bool lyricsFollowSystemFont = false;
+  bool lyricsFontBold = false;
   bool lyricsLockedDesktop = false; // 桌面端
   bool lyricsLockedAndroid = false;
 
@@ -1481,6 +1485,8 @@ class AppState extends ChangeNotifier {
             .clamp(10, 100);
     lyricsFollowSystemFont =
         SettingsStore.get('lyrics_follow_system_font') == '1';
+    lyricsFontBold =
+        !lyricsFollowSystemFont && SettingsStore.get('lyrics_font_bold') == '1';
     final lld = SettingsStore.get('lyrics_locked_desktop');
     if (lld != null) lyricsLockedDesktop = lld == '1';
     final androidLock = SettingsStore.get('lyrics_locked_android');
@@ -2052,25 +2058,25 @@ class AppState extends ChangeNotifier {
 
   void setLyricsFontSize(double v) {
     lyricsFontSize = v.clamp(12, 64);
-    SettingsStore.set('lyrics_font_size', lyricsFontSize.toStringAsFixed(1));
+    _writeLyricsSetting('lyrics_font_size', lyricsFontSize.toStringAsFixed(1));
     notifyListeners();
   }
 
   void setLyricsColor(int v) {
     lyricsColor = v;
-    SettingsStore.set('lyrics_color', '$v');
+    _writeLyricsSetting('lyrics_color', '$v');
     notifyListeners();
   }
 
   void setLyricsOutlineColor(int v) {
     lyricsOutlineColor = v;
-    SettingsStore.set('lyrics_outline_color', '$v');
+    _writeLyricsSetting('lyrics_outline_color', '$v');
     notifyListeners();
   }
 
   void setLyricsOutlineWidth(double v) {
     lyricsOutlineWidth = v.clamp(0, 4);
-    SettingsStore.set(
+    _writeLyricsSetting(
       'lyrics_outline_width',
       lyricsOutlineWidth.toStringAsFixed(1),
     );
@@ -2079,7 +2085,7 @@ class AppState extends ChangeNotifier {
 
   void setLyricsLockedDesktop(bool v) {
     lyricsLockedDesktop = v;
-    SettingsStore.set('lyrics_locked_desktop', v ? '1' : '0');
+    _writeLyricsSetting('lyrics_locked_desktop', v ? '1' : '0');
     notifyListeners();
   }
 
@@ -2087,14 +2093,34 @@ class AppState extends ChangeNotifier {
     final percent = value.clamp(10, 100);
     if (lyricsOpacityPercent == percent) return;
     lyricsOpacityPercent = percent;
-    SettingsStore.set('lyrics_opacity_percent', '$percent');
+    _writeLyricsSetting('lyrics_opacity_percent', '$percent');
     notifyListeners();
   }
 
   void setLyricsFollowSystemFont(bool value) {
-    if (lyricsFollowSystemFont == value) return;
+    final nextBold = value ? false : lyricsFontBold;
+    if (lyricsFollowSystemFont == value && lyricsFontBold == nextBold) return;
     lyricsFollowSystemFont = value;
-    SettingsStore.set('lyrics_follow_system_font', value ? '1' : '0');
+    _writeLyricsSetting('lyrics_follow_system_font', value ? '1' : '0');
+    if (lyricsFontBold != nextBold) {
+      lyricsFontBold = nextBold;
+      _writeLyricsSetting('lyrics_font_bold', '0');
+    }
+    notifyListeners();
+  }
+
+  void setLyricsFontBold(bool value) {
+    final nextFollowSystem = value ? false : lyricsFollowSystemFont;
+    if (lyricsFontBold == value &&
+        lyricsFollowSystemFont == nextFollowSystem) {
+      return;
+    }
+    lyricsFontBold = value;
+    _writeLyricsSetting('lyrics_font_bold', value ? '1' : '0');
+    if (lyricsFollowSystemFont != nextFollowSystem) {
+      lyricsFollowSystemFont = nextFollowSystem;
+      _writeLyricsSetting('lyrics_follow_system_font', '0');
+    }
     notifyListeners();
   }
 
@@ -2555,6 +2581,7 @@ class AppState extends ChangeNotifier {
     localResume.clear();
     blacklist.clear();
     translated.clear();
+    textViewerCache.clear();
     eqOn = true;
     eqGains.fillRange(0, eqGains.length, 0);
     playbackSpeedEnabled = false;
@@ -2603,6 +2630,7 @@ class AppState extends ChangeNotifier {
     lyricsOutlineWidth = 1;
     lyricsOpacityPercent = 100;
     lyricsFollowSystemFont = false;
+    lyricsFontBold = false;
     lyricsLockedDesktop = false;
     lyricsLockedAndroid = false;
     engine = 'google';

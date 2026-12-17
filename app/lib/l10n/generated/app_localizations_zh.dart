@@ -3141,6 +3141,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsFollowSystemFont => '跟随系统字体';
 
   @override
+  String get lyricsFontBold => '字体加粗';
+
+  @override
+  String get lyricsColorCustom => '自定义颜色';
+
+  @override
+  String get lyricsColorPreviewSample => '桌面歌词样式预览';
+
+  @override
   String get translatedSubtitleBadge => '翻译字幕';
 
   @override
@@ -6550,6 +6559,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get lyricsFollowSystemFont => '跟隨系統字型';
+
+  @override
+  String get lyricsFontBold => '字體加粗';
+
+  @override
+  String get lyricsColorCustom => '自訂顏色';
+
+  @override
+  String get lyricsColorPreviewSample => '桌面歌詞樣式預覽';
 
   @override
   String get translatedSubtitleBadge => '翻譯字幕';

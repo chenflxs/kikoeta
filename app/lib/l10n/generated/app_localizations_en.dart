@@ -3336,6 +3336,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lyricsFollowSystemFont => 'Use system font';
 
   @override
+  String get lyricsFontBold => 'Bold font';
+
+  @override
+  String get lyricsColorCustom => 'Custom color';
+
+  @override
+  String get lyricsColorPreviewSample => 'Desktop lyrics preview';
+
+  @override
   String get translatedSubtitleBadge => 'Translated subs';
 
   @override

@@ -5776,6 +5776,24 @@ abstract class AppLocalizations {
   /// **'跟随系统字体'**
   String get lyricsFollowSystemFont;
 
+  /// No description provided for @lyricsFontBold.
+  ///
+  /// In zh, this message translates to:
+  /// **'字体加粗'**
+  String get lyricsFontBold;
+
+  /// No description provided for @lyricsColorCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义颜色'**
+  String get lyricsColorCustom;
+
+  /// No description provided for @lyricsColorPreviewSample.
+  ///
+  /// In zh, this message translates to:
+  /// **'桌面歌词样式预览'**
+  String get lyricsColorPreviewSample;
+
   /// No description provided for @translatedSubtitleBadge.
   ///
   /// In zh, this message translates to:

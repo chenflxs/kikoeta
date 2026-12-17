@@ -183,6 +183,7 @@ void _syncDesktopLyrics() {
       outlineWidth: appState.lyricsOutlineWidth,
       opacityPercent: appState.lyricsOpacityPercent,
       followSystemFont: appState.lyricsFollowSystemFont,
+      fontBold: appState.lyricsFontBold,
       locked: appState.lyricsLockedDesktop,
     );
   } else {
@@ -201,6 +202,7 @@ void _syncAndroidLyrics() {
       outlineWidth: appState.lyricsOutlineWidth,
       opacityPercent: appState.lyricsOpacityPercent,
       followSystemFont: appState.lyricsFollowSystemFont,
+      fontBold: appState.lyricsFontBold,
       locked: appState.lyricsLockedAndroid,
     );
   } else {

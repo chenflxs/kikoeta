@@ -80,9 +80,19 @@ class LyricsOverlay(
     private var outlineWidth = 1f
     private var opacityPercent = 100
     private var followSystemFont = false
+    private var fontBold = false
 
-    // 复用应用已打包的 Sarasa UI SC 粗体。
-    private val lyricsTypeface: Typeface by lazy {
+    // 复用应用已打包的 Sarasa UI SC 常规/粗体字重。
+    private val lyricsRegularTypeface: Typeface by lazy {
+        runCatching {
+            Typeface.createFromAsset(
+                context.assets,
+                "flutter_assets/assets/fonts/sarasa-ui-sc-regular.ttf",
+            )
+        }.getOrDefault(Typeface.DEFAULT)
+    }
+
+    private val lyricsBoldTypeface: Typeface by lazy {
         runCatching {
             Typeface.createFromAsset(
                 context.assets,
@@ -200,6 +210,7 @@ class LyricsOverlay(
         locked: Boolean,
         opacityPercent: Int,
         followSystemFont: Boolean,
+        fontBold: Boolean = false,
     ) {
         if (activeOverlay !== this) {
             activeOverlay?.hide()
@@ -220,6 +231,7 @@ class LyricsOverlay(
         this.locked = locked
         this.opacityPercent = opacityPercent.coerceIn(10, 100)
         this.followSystemFont = followSystemFont
+        this.fontBold = fontBold
         setStyle(fontSize, color, outlineColor, outlineWidth)
         if (root == null) buildOverlay()
         textView?.let { if (!TextUtils.equals(it.text, text)) it.text = text }
@@ -417,7 +429,13 @@ class LyricsOverlay(
 
     private fun applyTextStyle() {
         val view = textView ?: return
-        view.typeface = if (followSystemFont) Typeface.DEFAULT_BOLD else lyricsTypeface
+        view.typeface = if (followSystemFont) {
+            Typeface.DEFAULT
+        } else if (fontBold) {
+            lyricsBoldTypeface
+        } else {
+            lyricsRegularTypeface
+        }
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize)
         view.setTextColor(color)
         view.setOutline(outlineColor, outlineWidth)

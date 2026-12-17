@@ -3193,6 +3193,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lyricsFollowSystemFont => 'システムフォントを使用';
 
   @override
+  String get lyricsFontBold => '太字';
+
+  @override
+  String get lyricsColorCustom => 'カスタムカラー';
+
+  @override
+  String get lyricsColorPreviewSample => 'デスクトップ歌詞プレビュー';
+
+  @override
   String get translatedSubtitleBadge => '翻訳字幕';
 
   @override

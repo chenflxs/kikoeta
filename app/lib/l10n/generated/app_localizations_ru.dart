@@ -3356,6 +3356,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get lyricsFollowSystemFont => 'Использовать системный шрифт';
 
   @override
+  String get lyricsFontBold => 'Жирный шрифт';
+
+  @override
+  String get lyricsColorCustom => 'Свой цвет';
+
+  @override
+  String get lyricsColorPreviewSample => 'Предпросмотр текста';
+
+  @override
   String get translatedSubtitleBadge => 'Перевод';
 
   @override

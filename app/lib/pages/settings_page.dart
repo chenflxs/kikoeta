@@ -28,6 +28,7 @@ import '../sheets.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import '../widgets/dropdown_menu.dart';
+import '../widgets/lyrics_color_picker.dart';
 import '../widgets/playback_seek_seconds_control.dart';
 import '../widgets/data_sync_settings.dart';
 import '../l10n/strings.dart';
@@ -46,16 +47,6 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  static const _lyricsColors = [
-    0xFF000000,
-    0xFFFFFFFF,
-    0xFFFFEB3B,
-    0xFF00E5FF,
-    0xFFFF4081,
-    0xFF76FF03,
-    0xFFFFA726,
-  ];
-
   final Map<String, AsyncSnapshot<int>> _health = {};
   final Map<String, String> _loginStatus = {};
   // 电池优化白名单状态（仅安卓）：true=已关闭省电优化 / false=未关闭 / null=未知或非安卓
@@ -70,8 +61,6 @@ class _SettingsPageState extends State<SettingsPage> {
   late final TextEditingController _aiModel;
   late final TextEditingController _aiKey;
   late final TextEditingController _deeplKey;
-  late final TextEditingController _colorHexCtrl;
-  late final TextEditingController _outlineHexCtrl;
   late final TextEditingController _proxyCtrl;
 
   AppState get app => widget.app;
@@ -91,10 +80,6 @@ class _SettingsPageState extends State<SettingsPage> {
     _aiModel = TextEditingController(text: app.activeAiConfig['model']);
     _aiKey = TextEditingController(text: app.aiConfig['key']);
     _deeplKey = TextEditingController(text: app.deeplKey);
-    _colorHexCtrl = TextEditingController(text: _toHex(app.lyricsColor));
-    _outlineHexCtrl = TextEditingController(
-      text: _toHex(app.lyricsOutlineColor),
-    );
     _proxyCtrl = TextEditingController(text: app.httpProxyUrl);
     if (Platform.isAndroid) {
       AndroidBattery.instance.isIgnoring().then((v) {
@@ -115,8 +100,6 @@ class _SettingsPageState extends State<SettingsPage> {
     _aiModel.dispose();
     _aiKey.dispose();
     _deeplKey.dispose();
-    _colorHexCtrl.dispose();
-    _outlineHexCtrl.dispose();
     _proxyCtrl.dispose();
     super.dispose();
   }
@@ -806,19 +789,28 @@ class _SettingsPageState extends State<SettingsPage> {
                     onChanged: app.setLyricsFontSize,
                     padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
                   ),
-                  _colorRow(
+                  LyricsColorRow(
                     icon: Icons.palette_outlined,
                     label: context.l10n.settingsPageSectionsLabel,
                     value: app.lyricsColor,
-                    onChanged: (v) => app.setLyricsColor(v),
-                    hexCtrl: _colorHexCtrl,
+                    onChanged: app.setLyricsColor,
+                    previewTextColor: app.lyricsColor,
+                    previewOutlineColor: app.lyricsOutlineColor,
+                    previewOutlineWidth: app.lyricsOutlineWidth,
+                    previewBold:
+                        app.lyricsFontBold && !app.lyricsFollowSystemFont,
                   ),
-                  _colorRow(
+                  LyricsColorRow(
                     icon: Icons.border_color_outlined,
                     label: context.l10n.settingsPageSectionsLabel2,
                     value: app.lyricsOutlineColor,
-                    onChanged: (v) => app.setLyricsOutlineColor(v),
-                    hexCtrl: _outlineHexCtrl,
+                    onChanged: app.setLyricsOutlineColor,
+                    previewTextColor: app.lyricsColor,
+                    previewOutlineColor: app.lyricsOutlineColor,
+                    previewOutlineWidth: app.lyricsOutlineWidth,
+                    previewBold:
+                        app.lyricsFontBold && !app.lyricsFollowSystemFont,
+                    editingOutline: true,
                   ),
                   _lyricsSliderRow(
                     icon: Icons.line_weight,
@@ -840,6 +832,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       max: 100,
                       divisions: 18,
                       onChanged: (v) => app.setLyricsOpacityPercent(v.round()),
+                    ),
+                    _switchRow(
+                      Icons.format_bold,
+                      context.l10n.lyricsFontBold,
+                      null,
+                      app.lyricsFontBold,
+                      app.setLyricsFontBold,
                     ),
                     _switchRow(
                       Icons.font_download_outlined,
@@ -2797,114 +2796,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ),
     );
-  }
-
-  Widget _colorRow({
-    required IconData icon,
-    required String label,
-    required int value,
-    required ValueChanged<int> onChanged,
-    required TextEditingController hexCtrl,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 17, color: p.accent),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                // 色块 + hex 用 Wrap：窄屏（竖屏）下自动换行，不截断
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    ..._lyricsColors.map((c) {
-                      final selected = value == c;
-                      return GestureDetector(
-                        onTap: () {
-                          onChanged(c);
-                          hexCtrl.text = _toHex(c);
-                        },
-                        child: Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: Color(c),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: selected ? p.accent : p.line,
-                              width: selected ? 2 : 1,
-                            ),
-                          ),
-                          child: selected
-                              ? Icon(
-                                  Icons.check,
-                                  size: 14,
-                                  color: c == 0xFFFFFFFF || c == 0xFFFFEB3B
-                                      ? Colors.black54
-                                      : Colors.white,
-                                )
-                              : null,
-                        ),
-                      );
-                    }),
-                    SizedBox(
-                      width: 88,
-                      height: 30,
-                      child: TextField(
-                        controller: hexCtrl,
-                        style: const TextStyle(fontSize: 12),
-                        decoration: InputDecoration(
-                          hintText: '#RRGGBB',
-                          hintStyle: TextStyle(fontSize: 11, color: p.dim),
-                          isDense: true,
-                          filled: true,
-                          fillColor: p.surface2,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide(color: p.line),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                          ),
-                        ),
-                        onChanged: (s) {
-                          final v = _parseHex(s);
-                          if (v != null) onChanged(v);
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _toHex(int c) =>
-      '#${(c & 0xFFFFFFFF).toRadixString(16).toUpperCase().padLeft(8, '0')}';
-
-  int? _parseHex(String s) {
-    var t = s.trim().replaceFirst('#', '');
-    if (t.length == 6) t = 'FF$t';
-    if (t.length != 8) return null;
-    return int.tryParse(t, radix: 16);
   }
 
   Widget _lockRow(

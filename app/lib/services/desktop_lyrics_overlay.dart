@@ -79,6 +79,7 @@ class DesktopLyricsOverlay {
   double _outlineWidth = 1;
   int _opacityPercent = 100;
   bool _followSystemFont = false;
+  bool _fontBold = false;
   bool _locked = false;
   bool? _clickThroughApplied;
   String _bundledFontFace = 'Microsoft YaHei';
@@ -94,7 +95,7 @@ class DesktopLyricsOverlay {
   NativeCallable<_WndProcNative>? _wndProc;
   Pointer<Utf16>? _classNamePtr;
   Pointer<Utf16>? _windowTitlePtr;
-  String? _privateFontPath;
+  final List<String> _privateFontPaths = [];
   Timer? _pump;
   Timer? _hoverPoll;
   final _marquee = DesktopLyricsMarquee();
@@ -295,21 +296,34 @@ class DesktopLyricsOverlay {
   Future<void> init() async {
     if (!Platform.isWindows) return;
     try {
-      final data = await rootBundle.load(
-        'assets/fonts/sarasa-ui-sc-regular.ttf',
-      );
       // 写入应用数据目录（Windows 为 exe 旁 data/，不污染 Temp）
       final dir = await AppPaths.dataDir();
-      final tmp = File('$dir${Platform.pathSeparator}kikoeta_sarasa_ui_sc.ttf');
-      await tmp.writeAsBytes(
-        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-        flush: true,
-      );
-      final p = tmp.path.toNativeUtf16();
-      final added = AddFontResourceEx(p, FR_PRIVATE, nullptr);
-      calloc.free(p);
-      if (added > 0) {
-        _privateFontPath = tmp.path;
+      const assets = [
+        ('assets/fonts/sarasa-ui-sc-regular.ttf', 'kikoeta_sarasa_ui_sc.ttf'),
+        (
+          'assets/fonts/sarasa-ui-sc-bold.ttf',
+          'kikoeta_sarasa_ui_sc_bold.ttf',
+        ),
+      ];
+      for (final (assetPath, fileName) in assets) {
+        try {
+          final data = await rootBundle.load(assetPath);
+          final tmp = File('$dir${Platform.pathSeparator}$fileName');
+          await tmp.writeAsBytes(
+            data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+            flush: true,
+          );
+          final p = tmp.path.toNativeUtf16();
+          final added = AddFontResourceEx(p, FR_PRIVATE, nullptr);
+          calloc.free(p);
+          if (added > 0) {
+            _privateFontPaths.add(tmp.path);
+          }
+        } catch (_) {
+          // 单个字重加载失败时不影响其余字重
+        }
+      }
+      if (_privateFontPaths.isNotEmpty) {
         _bundledFontFace = 'Sarasa UI SC';
       }
     } catch (_) {
@@ -710,7 +724,7 @@ class DesktopLyricsOverlay {
     try {
       final dpi = GetDeviceCaps(_textMemDc, LOGPIXELSY);
       lf.ref.lfHeight = -((_fontSize * _textScale * dpi / 72).round());
-      lf.ref.lfWeight = 400;
+      lf.ref.lfWeight = _fontBold ? 700 : 400;
       lf.ref.lfQuality = ANTIALIASED_QUALITY;
       lf.ref.lfFaceName = _fontFace;
       final font = CreateFontIndirect(lf);
@@ -743,7 +757,13 @@ class DesktopLyricsOverlay {
           if (multiline) {
             _marquee.reset();
           } else {
-            final measureKey = (sourceText, _fontSize, _fontFace, dpi);
+            final measureKey = (
+              sourceText,
+              _fontSize,
+              _fontFace,
+              _fontBold,
+              dpi,
+            );
             if (_singleLineMeasureKey != measureKey) {
               _singleLineMeasureKey = measureKey;
               _singleLineWidth = _measureSingleLineText(sourceText);
@@ -1422,10 +1442,12 @@ class DesktopLyricsOverlay {
     required bool locked,
     int opacityPercent = 100,
     bool followSystemFont = false,
+    bool fontBold = false,
   }) {
     if (!Platform.isWindows) return;
     _ensureWindow();
     final opacity = opacityPercent.clamp(10, 100);
+    final effectiveBold = !followSystemFont && fontBold;
     final onlyOpacityChanged =
         _visible &&
         _dib != 0 &&
@@ -1439,8 +1461,10 @@ class DesktopLyricsOverlay {
         outlineColor == _outlineColor &&
         outlineWidth == _outlineWidth &&
         locked == _locked &&
-        followSystemFont == _followSystemFont;
+        followSystemFont == _followSystemFont &&
+        effectiveBold == _fontBold;
     _opacityPercent = opacity;
+    _fontBold = effectiveBold;
     if (_followSystemFont != followSystemFont) {
       _followSystemFont = followSystemFont;
       if (followSystemFont) {
@@ -1540,15 +1564,14 @@ class DesktopLyricsOverlay {
     final windowTitlePtr = _windowTitlePtr;
     if (windowTitlePtr != null) calloc.free(windowTitlePtr);
     _windowTitlePtr = null;
-    final fontPath = _privateFontPath;
-    if (fontPath != null) {
+    for (final fontPath in _privateFontPaths) {
       final path = fontPath.toNativeUtf16();
       try {
         _removeFontResourceEx(path, FR_PRIVATE, nullptr);
       } finally {
         calloc.free(path);
       }
-      _privateFontPath = null;
     }
+    _privateFontPaths.clear();
   }
 }

@@ -72,6 +72,7 @@ class AndroidLyricsOverlay {
     required bool locked,
     int opacityPercent = 100,
     bool followSystemFont = false,
+    bool fontBold = false,
   }) async {
     _text = text;
     if (!_available) return;
@@ -84,6 +85,7 @@ class AndroidLyricsOverlay {
         'outlineWidth': outlineWidth,
         'opacityPercent': opacityPercent,
         'followSystemFont': followSystemFont,
+        'fontBold': fontBold,
         'locked': locked,
       });
     } catch (_) {}

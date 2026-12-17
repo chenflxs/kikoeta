@@ -129,6 +129,7 @@ class MainActivity : FlutterActivity() {
                         a["locked"] as Boolean,
                         opacityPercent = (a["opacityPercent"] as? Number)?.toInt() ?: 100,
                         followSystemFont = a["followSystemFont"] == true,
+                        fontBold = a["fontBold"] == true,
                     )
                     result.success(null)
                 }
