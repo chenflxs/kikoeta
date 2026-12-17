@@ -169,6 +169,7 @@ class CloudSyncService extends ChangeNotifier with WidgetsBindingObserver {
     error = code;
     if (code == 'webdavSyncCancelled') return;
     AppLog.recordError('webdav sync', failure, stack);
+    if (code == 'webdavConflict') return;
     // A silent hourly failure is invisible outside the settings page.
     if (!automatic || _notifiedError == code) return;
     _notifiedError = code;
@@ -187,8 +188,6 @@ class CloudSyncService extends ChangeNotifier with WidgetsBindingObserver {
     try {
       writeSetting('webdav_last_attempt', now().toUtc().toIso8601String());
       final client = makeClient(config).withCancellation(cancellation);
-      final includeLyrics = syncLyrics;
-      final settingsShare = includeLyrics ? .1 : 1.0;
       void report(double value) {
         if (!identical(_cancellation, cancellation) || cancellation.cancelled) {
           return;
@@ -199,88 +198,19 @@ class CloudSyncService extends ChangeNotifier with WidgetsBindingObserver {
         if (current == null || step > current) _progress.value = step;
       }
 
-      final remoteFile = await client.read(
-        onReadProgress: (received, total) =>
-            report(settingsShare * .4 * (received / total).clamp(0.0, 1.0)),
-      );
-      final remote = remoteFile == null || resolution == SyncResolution.local
-          ? null
-          : await PortableBackup.decode(remoteFile.bytes);
-      cancellation.check();
-      final local = capture();
-      report(settingsShare * .5);
-      final base = readSetting('webdav_base');
-      String agreed;
-      if (resolution == SyncResolution.local) {
-        if (remoteFile == null) {
-          await client.ensureDirectory();
+      for (var attempt = 0; ; attempt++) {
+        try {
+          await _syncOnce(client, cancellation, resolution, report);
+          break;
+        } on WebDavException catch (e) {
+          if (!automatic ||
+              e.code != 'webdavConflict' ||
+              attempt >= 1 ||
+              cancellation.cancelled) {
+            rethrow;
+          }
+          _progress.value = null;
         }
-        await client.write(
-          await local.encode(),
-          etag: remoteFile?.etag,
-          create: remoteFile == null,
-        );
-        agreed = local.fingerprint;
-      } else if (remote?.fingerprint == local.fingerprint) {
-        agreed = local.fingerprint;
-      } else if (resolution == SyncResolution.cloud) {
-        if (remote == null) throw const WebDavException('webdavNoBackup');
-        await applyBackup(remote);
-        agreed = remote.fingerprint;
-      } else if (remote == null) {
-        // A previously synchronized file disappearing can be a remote deletion.
-        if ((base?.isNotEmpty ?? false) && resolution != SyncResolution.merge) {
-          throw const WebDavException('webdavConflict');
-        }
-        await client.ensureDirectory();
-        await client.write(await local.encode(), etag: null, create: true);
-        agreed = local.fingerprint;
-      } else if (resolution == SyncResolution.merge) {
-        final merged = await local.merge(remote);
-        final bytes = await merged.encode();
-        if (capture().fingerprint != local.fingerprint) {
-          throw const WebDavException('webdavConflict');
-        }
-        if (merged.fingerprint != remote.fingerprint) {
-          await client.write(bytes, etag: remoteFile!.etag, create: false);
-        }
-        if (capture().fingerprint != local.fingerprint) {
-          throw const WebDavException('webdavConflict');
-        }
-        if (merged.fingerprint != local.fingerprint) {
-          cancellation.check();
-          await applyBackup(merged);
-        }
-        agreed = merged.fingerprint;
-      } else if (base == remote.fingerprint) {
-        await client.write(
-          await local.encode(),
-          etag: remoteFile!.etag,
-          create: false,
-        );
-        agreed = local.fingerprint;
-      } else if (base == local.fingerprint) {
-        await applyBackup(remote);
-        agreed = remote.fingerprint;
-      } else {
-        throw const WebDavException('webdavConflict');
-      }
-      writeSetting('webdav_base', agreed);
-      cancellation.check();
-      if (includeLyrics) {
-        report(settingsShare);
-        final base = readSetting('webdav_lyrics_base') ?? '';
-        const cacheKey = 'webdav_lyrics_scan_cache';
-        final agreed = await _lyrics.sync(
-          client,
-          base,
-          resolution,
-          scanCache: readSetting(cacheKey) ?? '',
-          saveScanCache: (value) => writeSetting(cacheKey, value),
-          onProgress: (value) =>
-              report(settingsShare + (1 - settingsShare) * value),
-        );
-        if (agreed != base) writeSetting('webdav_lyrics_base', agreed);
       }
       cancellation.check();
       writeSetting('webdav_last_success', now().toUtc().toIso8601String());
@@ -303,6 +233,94 @@ class CloudSyncService extends ChangeNotifier with WidgetsBindingObserver {
       busy = false;
       _scheduleNext();
       notifyListeners();
+    }
+  }
+
+  Future<void> _syncOnce(
+    WebDavClient client,
+    WebDavCancellation cancellation,
+    SyncResolution? resolution,
+    void Function(double) report,
+  ) async {
+    final includeLyrics = syncLyrics;
+    final settingsShare = includeLyrics ? .1 : 1.0;
+
+    final remoteFile = await client.read(
+      onReadProgress: (received, total) =>
+          report(settingsShare * .4 * (received / total).clamp(0.0, 1.0)),
+    );
+    final remote = remoteFile == null || resolution == SyncResolution.local
+        ? null
+        : await PortableBackup.decode(remoteFile.bytes);
+    cancellation.check();
+    final local = capture();
+    report(settingsShare * .5);
+    final base = readSetting('webdav_base');
+    String agreed;
+    if (resolution == SyncResolution.local) {
+      if (remoteFile == null) {
+        await client.ensureDirectory();
+      }
+      await client.write(
+        await local.encode(),
+        etag: remoteFile?.etag,
+        create: remoteFile == null,
+      );
+      agreed = local.fingerprint;
+    } else if (remote?.fingerprint == local.fingerprint) {
+      agreed = local.fingerprint;
+    } else if (resolution == SyncResolution.cloud) {
+      if (remote == null) throw const WebDavException('webdavNoBackup');
+      await applyBackup(remote);
+      agreed = remote.fingerprint;
+    } else if (remote == null) {
+      await client.ensureDirectory();
+      await client.write(await local.encode(), etag: null, create: true);
+      agreed = local.fingerprint;
+    } else if (resolution == null && base == remote.fingerprint) {
+      await client.write(
+        await local.encode(),
+        etag: remoteFile!.etag,
+        create: false,
+      );
+      agreed = local.fingerprint;
+    } else if (resolution == null && base == local.fingerprint) {
+      await applyBackup(remote);
+      agreed = remote.fingerprint;
+    } else {
+      final merged = await local.merge(remote);
+      final bytes = await merged.encode();
+      if (capture().fingerprint != local.fingerprint) {
+        throw const WebDavException('webdavConflict');
+      }
+      if (merged.fingerprint != remote.fingerprint) {
+        await client.write(bytes, etag: remoteFile!.etag, create: false);
+      }
+      if (capture().fingerprint != local.fingerprint) {
+        throw const WebDavException('webdavConflict');
+      }
+      if (merged.fingerprint != local.fingerprint) {
+        cancellation.check();
+        await applyBackup(merged);
+      }
+      agreed = merged.fingerprint;
+    }
+    writeSetting('webdav_base', agreed);
+    cancellation.check();
+    if (includeLyrics) {
+      report(settingsShare);
+      final base = readSetting('webdav_lyrics_base') ?? '';
+      const cacheKey = 'webdav_lyrics_scan_cache';
+      final agreed = await _lyrics.sync(
+        client,
+        base,
+        resolution,
+        scanCache: readSetting(cacheKey) ?? '',
+        saveScanCache: (value) => writeSetting(cacheKey, value),
+        onProgress: (value) =>
+            report(settingsShare + (1 - settingsShare) * value),
+      );
+      if (agreed != base) writeSetting('webdav_lyrics_base', agreed);
     }
   }
 

@@ -63,9 +63,6 @@ class WebDavLyricsSync {
         : null;
     final hasRemote = remoteFile != null || legacyFile != null;
     if (!hasRemote && resolution == SyncResolution.cloud) return base;
-    if (!hasRemote && base.isNotEmpty && resolution == null) {
-      throw const WebDavException('webdavConflict');
-    }
     final legacy = legacyFile == null
         ? null
         : await _readLegacy(legacyFile.bytes);
@@ -627,7 +624,7 @@ Future<_Plan> _makePlan(
       : switch (resolution) {
           SyncResolution.local => local,
           SyncResolution.cloud => remote,
-          _ => _merge(local, remote, previous, resolution),
+          _ => _merge(local, remote, previous),
         };
   _validatePaths(agreed.keys);
   final sorted = SplayTreeMap.of(agreed);
@@ -655,7 +652,6 @@ _Snapshot _merge(
   _Snapshot local,
   _Snapshot remote,
   Map<String, String> base,
-  SyncResolution? resolution,
 ) {
   final merged = <String, _Lyric>{};
   for (final path in {...local.keys, ...remote.keys}) {
@@ -667,10 +663,8 @@ _Snapshot _merge(
       result = mine;
     } else if (mine?.hash == previous) {
       result = theirs;
-    } else if (resolution == SyncResolution.merge) {
-      result = mine ?? theirs;
     } else {
-      throw const WebDavException('webdavConflict');
+      result = mine ?? theirs;
     }
     if (result != null) merged[path] = result;
   }
