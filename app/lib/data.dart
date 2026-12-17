@@ -19,6 +19,7 @@ import 'services/lyrics_library_client_id.dart';
 import 'services/media_title_order.dart';
 import 'services/player_service.dart';
 import 'services/settings_store.dart';
+import 'services/text_viewer_cache.dart';
 import 'services/uuid.dart';
 
 enum Age { all, r15, r18 }
@@ -401,6 +402,8 @@ class AppState extends ChangeNotifier {
   final List<Map<String, dynamic>> blacklist = []; // {type,value}
   final Map<String, Map<String, dynamic>> translated =
       {}; // rj -> {title, tracks}
+  final TextViewerTranslationCache textViewerCache =
+      TextViewerTranslationCache();
 
   bool eqOn = true;
   final List<double> eqGains = List.filled(10, 0);

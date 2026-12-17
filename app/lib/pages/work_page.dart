@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data.dart';
 import '../routes.dart';
 import '../services/api_service.dart';
+import '../services/app_log.dart';
 import '../services/download_service.dart';
 import '../services/dictation_media_matcher.dart';
 import '../services/media_selection.dart';
@@ -1408,214 +1409,36 @@ class _WorkPageState extends State<WorkPage> {
       return;
     }
     final bytes = await apiGetBytes(url: n.url!);
+    final fileKey =
+        '${ApiService.resolveBase(app)}|${work.rj}|${n.path.isNotEmpty ? n.path : n.url!}';
+    final savedEncoding = app.textViewerCache.preferredEncoding(fileKey) ?? '';
     String text;
     String encoding;
     try {
-      final r = apiDecodeText(bytes: bytes, encoding: '');
+      final r = apiDecodeText(bytes: bytes, encoding: savedEncoding);
       text = r.text;
       encoding = r.encoding;
-    } catch (e) {
-      text = utf8.decode(bytes, allowMalformed: true);
-      encoding = 'UTF-8';
+    } catch (_) {
+      try {
+        final r = apiDecodeText(bytes: bytes, encoding: '');
+        text = r.text;
+        encoding = r.encoding;
+      } catch (_) {
+        text = utf8.decode(bytes, allowMalformed: true);
+        encoding = 'UTF-8';
+      }
     }
     if (!mounted) return;
-    String? translated;
-    bool showingTranslation = false;
-    bool translating = false;
-    var translationRequest = 0;
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: p.surface,
-        insetPadding: const EdgeInsets.all(14),
-        child: SizedBox(
-          width: 600,
-          height: 500,
-          child: StatefulBuilder(
-            builder: (ctx2, setState) {
-              void applyEncoding(String enc) {
-                try {
-                  final r = apiDecodeText(bytes: bytes, encoding: enc);
-                  setState(() {
-                    encoding = r.encoding;
-                    text = r.text;
-                    translationRequest++;
-                    translated = null;
-                    showingTranslation = false;
-                    translating = false;
-                  });
-                } catch (e) {
-                  _toast(l10n.workPageApplyEncodingToast((e).toString()));
-                }
-              }
-
-              Future<void> toggleTranslation() async {
-                if (translating) return;
-                if (translated != null) {
-                  setState(() => showingTranslation = !showingTranslation);
-                  return;
-                }
-                final translator = TranslationService.fromApp(
-                  app,
-                  onFallback: (fallback) {
-                    if (mounted) {
-                      _toast(
-                        fallback.message(l10n),
-                        duration: const Duration(seconds: 4),
-                      );
-                    }
-                  },
-                );
-                if (translator.configurationError(l10n) case final error?) {
-                  _toast(error);
-                  return;
-                }
-                final request = ++translationRequest;
-                final source = text;
-                setState(() => translating = true);
-                try {
-                  final result = await translator.translateLines(
-                    source,
-                    isCurrent: () =>
-                        ctx2.mounted && request == translationRequest,
-                  );
-                  if (!ctx2.mounted || request != translationRequest) return;
-                  if (result.trim().isEmpty) return;
-                  setState(() {
-                    translated = result;
-                    showingTranslation = true;
-                  });
-                } catch (e) {
-                  if (ctx2.mounted && request == translationRequest) {
-                    _toast(l10n.workPageTranslateTitlesToast3(e.toString()));
-                  }
-                } finally {
-                  if (ctx2.mounted && request == translationRequest) {
-                    setState(() => translating = false);
-                  }
-                }
-              }
-
-              return Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            n.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          tooltip: showingTranslation
-                              ? l10n.workPageTextViewerShowOriginal
-                              : l10n.translate,
-                          onPressed: translating ? null : toggleTranslation,
-                          icon: translating
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : Icon(
-                                  Icons.translate,
-                                  size: 19,
-                                  color: showingTranslation ? p.accent : p.dim,
-                                ),
-                        ),
-                        AppPopupMenuButton<String>(
-                          initialValue: encoding,
-                          tooltip: l10n.workPageShowTextViewerTooltip,
-                          borderRadius: BorderRadius.circular(14),
-                          onSelected: applyEncoding,
-                          itemBuilder: (_) => _textEncodings.map((e) {
-                            final active = e == encoding;
-                            return PopupMenuItem(
-                              value: e,
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    active ? Icons.check : Icons.text_fields,
-                                    size: 15,
-                                    color: active ? p.accent : p.dim,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    e,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: p.text,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }).toList(),
-                          childBuilder: (_, isOpen) => Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: p.surface2,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: p.line),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.text_fields,
-                                  size: 14,
-                                  color: p.accent,
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  encoding,
-                                  style: TextStyle(fontSize: 12, color: p.text),
-                                ),
-                                DropdownChevron(
-                                  isOpen: isOpen,
-                                  icon: Icons.arrow_drop_down,
-                                  size: 16,
-                                  color: p.dim,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          icon: const Icon(Icons.close),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  Expanded(
-                    child: SmoothSingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: SelectableText(
-                        showingTranslation ? translated! : text,
-                        style: const TextStyle(fontSize: 13, height: 1.6),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
+      builder: (_) => _TextViewerDialog(
+        app: app,
+        fileKey: fileKey,
+        title: n.title,
+        bytes: bytes,
+        initialText: text,
+        initialEncoding: encoding,
+        onToast: _toast,
       ),
     );
   }
@@ -4128,4 +3951,315 @@ class _ImagePreviewDialogState extends State<_ImagePreviewDialog>
       ),
     );
   }
+}
+
+/// 文本查看器弹窗：与 [TextViewerTranslationCache] 联动，关闭重开保留译文、
+/// 展示偏好、所选编码，并支持后台续译与按需重新翻译。
+class _TextViewerDialog extends StatefulWidget {
+  const _TextViewerDialog({
+    required this.app,
+    required this.fileKey,
+    required this.title,
+    required this.bytes,
+    required this.initialText,
+    required this.initialEncoding,
+    required this.onToast,
+    this.translatorBuilder,
+    this.decoder,
+  });
+
+  final AppState app;
+  final String fileKey;
+  final String title;
+  final Uint8List bytes;
+  final String initialText;
+  final String initialEncoding;
+  final void Function(String message, {Duration duration}) onToast;
+  final TranslationService Function(
+    AppState app,
+    void Function(TranslationFallback) onFallback,
+  )?
+  translatorBuilder;
+  final ({String text, String encoding}) Function(
+    Uint8List bytes,
+    String encoding,
+  )?
+  decoder;
+
+  @override
+  State<_TextViewerDialog> createState() => _TextViewerDialogState();
+}
+
+class _TextViewerDialogState extends State<_TextViewerDialog> {
+  late String _text;
+  late String _encoding;
+
+  @override
+  void initState() {
+    super.initState();
+    _text = widget.initialText;
+    _encoding = widget.initialEncoding;
+    widget.app.textViewerCache.addListener(_onCacheChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.app.textViewerCache.removeListener(_onCacheChanged);
+    super.dispose();
+  }
+
+  void _onCacheChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _applyEncoding(String enc) {
+    final l10n = context.l10n;
+    try {
+      final decoded = widget.decoder != null
+          ? widget.decoder!(widget.bytes, enc)
+          : () {
+              final r = apiDecodeText(bytes: widget.bytes, encoding: enc);
+              return (text: r.text, encoding: r.encoding);
+            }();
+      widget.app.textViewerCache.setPreferredEncoding(
+        widget.fileKey,
+        decoded.encoding,
+      );
+      setState(() {
+        _encoding = decoded.encoding;
+        _text = decoded.text;
+      });
+    } catch (e) {
+      widget.onToast(l10n.workPageApplyEncodingToast(e.toString()));
+    }
+  }
+
+  Future<void> _startTranslation({required bool force}) async {
+    final l10n = context.l10n;
+    void onFallback(TranslationFallback fallback) {
+      if (mounted) {
+        widget.onToast(
+          fallback.message(l10n),
+          duration: const Duration(seconds: 4),
+        );
+      }
+    }
+
+    final translator =
+        widget.translatorBuilder?.call(widget.app, onFallback) ??
+        TranslationService.fromApp(widget.app, onFallback: onFallback);
+    if (translator.configurationError(l10n) case final error?) {
+      widget.onToast(error);
+      return;
+    }
+
+    final source = _text;
+    final encoding = _encoding;
+    try {
+      await widget.app.textViewerCache.translate(
+        fileKey: widget.fileKey,
+        encoding: encoding,
+        targetLanguage: translator.targetLanguage,
+        force: force,
+        run: (isCurrent) =>
+            translator.translateLines(source, isCurrent: isCurrent),
+      );
+    } catch (e, stack) {
+      if (mounted) {
+        widget.onToast(l10n.workPageTranslateTitlesToast3(e.toString()));
+      } else {
+        AppLog.recordError('Text viewer background translation', e, stack);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final p = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.dark
+        : AppColors.light;
+    final cache = widget.app.textViewerCache;
+    final targetLanguage = widget.app.resolvedTranslationTarget;
+    final cached = cache.translationFor(
+      widget.fileKey,
+      encoding: _encoding,
+      targetLanguage: targetLanguage,
+    );
+    final translating = cache.isTranslating(
+      widget.fileKey,
+      encoding: _encoding,
+      targetLanguage: targetLanguage,
+    );
+    final showingTranslation =
+        cached != null && cache.isShowingTranslation(widget.fileKey);
+
+    return Dialog(
+      backgroundColor: p.surface,
+      insetPadding: const EdgeInsets.all(14),
+      child: SizedBox(
+        width: 600,
+        height: 500,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (cached != null && !translating)
+                    IconButton(
+                      tooltip: l10n.batchTranslationRetranslate,
+                      onPressed: () => _startTranslation(force: true),
+                      icon: Icon(
+                        Icons.refresh_rounded,
+                        size: 19,
+                        color: p.dim,
+                      ),
+                    ),
+                  IconButton(
+                    tooltip: showingTranslation
+                        ? l10n.workPageTextViewerShowOriginal
+                        : l10n.translate,
+                    onPressed: translating
+                        ? null
+                        : () {
+                            if (cached != null) {
+                              cache.setShowingTranslation(
+                                widget.fileKey,
+                                !showingTranslation,
+                              );
+                            } else {
+                              _startTranslation(force: false);
+                            }
+                          },
+                    icon: translating
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            Icons.translate,
+                            size: 19,
+                            color: showingTranslation ? p.accent : p.dim,
+                          ),
+                  ),
+                  AppPopupMenuButton<String>(
+                    initialValue: _encoding,
+                    tooltip: l10n.workPageShowTextViewerTooltip,
+                    borderRadius: BorderRadius.circular(14),
+                    onSelected: _applyEncoding,
+                    itemBuilder: (_) => _WorkPageState._textEncodings.map((e) {
+                      final active = e == _encoding;
+                      return PopupMenuItem(
+                        value: e,
+                        child: Row(
+                          children: [
+                            Icon(
+                              active ? Icons.check : Icons.text_fields,
+                              size: 15,
+                              color: active ? p.accent : p.dim,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              e,
+                              style: TextStyle(fontSize: 13, color: p.text),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                    childBuilder: (_, isOpen) => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.surface2,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: p.line),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.text_fields, size: 14, color: p.accent),
+                          const SizedBox(width: 5),
+                          Text(
+                            _encoding,
+                            style: TextStyle(fontSize: 12, color: p.text),
+                          ),
+                          DropdownChevron(
+                            isOpen: isOpen,
+                            icon: Icons.arrow_drop_down,
+                            size: 16,
+                            color: p.dim,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: SmoothSingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: SelectableText(
+                  showingTranslation ? cached : _text,
+                  style: const TextStyle(fontSize: 13, height: 1.6),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+@visibleForTesting
+Widget buildTextViewerDialogForTest({
+  required AppState app,
+  required String fileKey,
+  required String title,
+  required Uint8List bytes,
+  required String initialText,
+  required String initialEncoding,
+  required void Function(String message, {Duration duration}) onToast,
+  TranslationService Function(
+    AppState app,
+    void Function(TranslationFallback) onFallback,
+  )?
+  translatorBuilder,
+  ({String text, String encoding}) Function(Uint8List bytes, String encoding)?
+  decoder,
+}) {
+  return _TextViewerDialog(
+    app: app,
+    fileKey: fileKey,
+    title: title,
+    bytes: bytes,
+    initialText: initialText,
+    initialEncoding: initialEncoding,
+    onToast: onToast,
+    translatorBuilder: translatorBuilder,
+    decoder: decoder,
+  );
 }
