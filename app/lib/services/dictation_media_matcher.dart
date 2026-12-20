@@ -12,15 +12,26 @@ class DictationMediaMatcher {
     caseSensitive: false,
   );
   static final _fullOff = RegExp(
-    r'(?<![a-z])(?:no[ _-]*se|non[ _-]*se|se[ _-]*less)(?![a-z])|'
-    r'(?:se[・\s]*(?:エフェクト|効果音)?|効果音|效果音|音效)[ _-]*(?:無し?|無し|なし|カット|off)|'
-    r'(?:无|無)(?:se|効果音|效果音|音效)|(?:声|ボイス|voice)[ _-]*(?:のみ|only)',
+    r'(?<![a-z])(?:no[ _-]*(?:se|sfx)|non[ _-]*se|se[ _-]*less|se[ _-]*free|'
+    r'sfx[ _-]*off|without[ _-]*se|voices?[ _-]*only)(?![a-z])|'
+    r'(?:se|効果音|效果音|音效)[・&+、\s]*(?:bgm|環境音|环境音)[ _-]*(?:無し?|なし|抜き|ぬき|カット|off|オフ)|'
+    r'(?:bgm|環境音|环境音)[・&+、\s]*(?:se|効果音|效果音|音效)[ _-]*(?:無し?|なし|抜き|ぬき|カット|off|オフ)|'
+    r'(?:se[・\s]*(?:エフェクト|効果音)?|効果音|效果音|音效)[ _-]*(?:無し?|なし|抜き|ぬき|カット|off|オフ)|'
+    r'(?:无|無)(?:se|効果音|效果音|音效)|(?:去|去除|消)音效|'
+    r'(?:纯|純|仅|僅)人[声聲]|'
+    r'(?:声|ボイス|音声|voice)[ _-]*(?:のみ|だけ|only)',
+  );
+  static final _specificPartialOff = RegExp(
+    r'(?:射精|時計|オルゴール|魔法|環境|环境)(?:の)?(?:se|効果音|音效|音)?[ _-]*(?:なし|無し?|抜き|ぬき|off|オフ|无|無)|'
+    r'(?:无|無)(?:射精|魔法|環境|环境)(?:音效|音)?|'
+    r'無オルゴール音|時計なし',
+  );
+  static final _bgmOff = RegExp(
+    r'(?:bgm|背景音)[ _-]*(?:なし|無し?|抜き|ぬき|off|オフ)|(?:无|無)背景音',
   );
   static final _partialOff = RegExp(
-    r'(?:環境音|环境音)[・&+](?:bgm)[ _-]*(?:なし|無し?|off)|'
-    r'(?:射精|時計|オルゴール|魔法|環境|环境)(?:の)?(?:se|効果音|音效|音)?[ _-]*(?:なし|無し?|无|無)|'
-    r'(?:无|無)(?:射精|魔法|環境|环境)(?:音效|音)?|(?:bgm)[ _-]*(?:なし|無し?|off)|'
-    r'無オルゴール音|時計なし',
+    r'(?:環境音|环境音)[・&+](?:bgm)[ _-]*(?:なし|無し?|抜き|ぬき|off|オフ)|'
+    '${_specificPartialOff.pattern}|${_bgmOff.pattern}',
   );
   static final _soundOn = RegExp(
     r'(?:se|効果音|效果音|音效)[ _-]*(?:有り?|あり|on)|(?:有)(?:se|効果音|效果音|音效)|'
@@ -30,13 +41,28 @@ class DictationMediaMatcher {
     r'(?<![a-z])(?:se[ _-]*(?:low|reduced|quiet)|(?:low|reduced)[ _-]*se)(?![a-z])',
   );
   static final _offTag = RegExp('(?:${_fullOff.pattern})(?:版|ver\\.?)?');
+  static final _specificPartialTag = RegExp(
+    '(?:${_specificPartialOff.pattern})(?:版|ver\\.?)?',
+  );
   static final _partialTag = RegExp('(?:${_partialOff.pattern})(?:版|ver\\.?)?');
   static final _onTag = RegExp('(?:${_soundOn.pattern})(?:版|ver\\.?)?');
   static final _reducedTag = RegExp('(?:${_reduced.pattern})(?:版|ver\\.?)?');
   static final _bitDepth = RegExp(r'(?<!\d)(16|24|32)[ _-]*bit');
   static final _bitSuffix = RegExp(r'[_ -](16|24|32)$');
   static final _trailingSe = RegExp(r'(?<![a-z])se$');
-  static final _bonusNumber = RegExp(r'特典[①-⑳\d]*');
+  static final _mainRef = RegExp(r'本[編篇]|(?<![a-z])main(?![a-z])');
+  static final _bonusWrapper = RegExp(
+    r'^(?:特典[①-⑳\d]*|おまけ|オマケ|omake|bonus|ex\d*)$',
+  );
+  static final _bonusPrefixInMain = RegExp(
+    r'特典[①-⑳\d]*|おまけ|オマケ|omake|bonus',
+  );
+  static final _distinctScopeMarker = RegExp(
+    r'(?:^|/)(?:disc|cd|vol|disk)\d*|右耳|左耳|右のみ|左のみ|side[a-z]|ルート|route|エンド|end(?:/|$)|cv',
+  );
+  static final _genericPrefix = RegExp(
+    r'^(?:(?:tr(?:ack)?|トラック|音轨|音軌|ex)\d*|\d+)+',
+  );
   static final _skipNote = RegExp(r'スキップ可');
   static final _versionEnd = RegExp(r'(?:version|ver\.?)$');
   static final _numberOnly = RegExp(r'^\d+$');
@@ -48,7 +74,7 @@ class DictationMediaMatcher {
   static final _quality = RegExp(
     r'\d+(?:kbps|bit|khz)|最高品質|高音質版?|ハイレゾ|ロスレス形式|圧縮形式|'
     r'軽量版|全\d+パターン|おすすめ|推奨|通常|ノーマル|normal|standard|'
-    r'本編|音声|データ|ファイル|形式|バージョン|(?<![a-z])(?:version|ver\.?)(?![a-z])|版',
+    r'本[編篇]|音声|データ|ファイル|形式|バージョン|(?<![a-z])(?:version|ver\.?)(?![a-z])|版',
   );
   static final _bonus = RegExp(
     r'特典|おまけ|オマケ|omake|bonus|フリートーク|キャストトーク|free[ _-]*talk|prtalk|^ex(?:\d|データ|トラック)',
@@ -143,6 +169,7 @@ class DictationMediaMatcher {
   /// reuse the work page's full tree, independent of the visible media filter.
   static List<MediaNode> select(MediaTreeIndex index) {
     final scopes = List<String>.filled(index.rows.length, '');
+    final nonBonusScopes = List<String>.filled(index.rows.length, '');
     final ranks = List<int>.filled(index.rows.length, 0);
     final excluded = List<bool>.filled(index.rows.length, false);
     final bonuses = List<bool>.filled(index.rows.length, false);
@@ -201,12 +228,32 @@ class DictationMediaMatcher {
           (languageSiblings[parent ?? -1] ??= {}).add(language);
         }
         final parentScope = parent == null ? '' : scopes[parent];
-        scopes[row.index] = scope.isEmpty
-            ? parentScope
-            : '${parentScope.isEmpty ? '' : '$parentScope/'}$scope';
+        final parentNonBonusScope = parent == null
+            ? ''
+            : nonBonusScopes[parent];
+        final isPureBonusWrapper = _bonusWrapper.hasMatch(scope);
+        // A main-story diff folder nested under a bonus wrapper (e.g.
+        // 02おまけ/本編SE無し差分) belongs to the parent non-bonus scope.
+        final resetsBonusWrapper =
+            parent != null &&
+            bonuses[parent] &&
+            _mainRef.hasMatch(name) &&
+            scope.isEmpty;
+        if (resetsBonusWrapper) {
+          scopes[row.index] = parentNonBonusScope;
+          nonBonusScopes[row.index] = parentNonBonusScope;
+          bonuses[row.index] = false;
+        } else {
+          scopes[row.index] = scope.isEmpty
+              ? parentScope
+              : '${parentScope.isEmpty ? '' : '$parentScope/'}$scope';
+          nonBonusScopes[row.index] = (scope.isEmpty || isPureBonusWrapper)
+              ? parentNonBonusScope
+              : '${parentNonBonusScope.isEmpty ? '' : '$parentNonBonusScope/'}$scope';
+          bonuses[row.index] = bonus;
+        }
         ranks[row.index] = rank;
         excluded[row.index] = blocked;
-        bonuses[row.index] = bonus;
         bits[row.index] = bitDepth;
         earlyEditions[row.index] = early;
         speechless[row.index] = noSpeech;
@@ -235,6 +282,7 @@ class DictationMediaMatcher {
         bonus,
         row.index,
         scope,
+        titleKey,
         bitDepth,
         _combined.hasMatch(name) ||
             (parent != null &&
@@ -247,6 +295,13 @@ class DictationMediaMatcher {
     }
 
     final selected = winners.values.toList();
+    final editions = _buildLanguageEditions(
+      index,
+      scopes,
+      languages,
+      languageSiblings,
+    );
+    _deduplicateCrossScope(selected, index, editions);
     _deduplicatePerspectives(selected, index);
     // Only remove a named full track when chapters in the same semantic scope
     // cover its duration. Missing metadata or an uncertain sum retains both.
@@ -266,7 +321,7 @@ class DictationMediaMatcher {
           parts.$1 >= 2 &&
           (parts.$2 - item.node.duration).abs() <= parts.$1 + 2;
     });
-    _deduplicateLanguages(selected, index, scopes, languages, languageSiblings);
+    if (editions != null) _deduplicateLanguages(selected, editions);
     selected.sort((a, b) => a.order.compareTo(b.order));
     return selected.map((item) => item.node).toList();
   }
@@ -274,6 +329,190 @@ class DictationMediaMatcher {
   static bool hasSource(MediaNode node) =>
       (node.downloadUrl?.isNotEmpty ?? false) ||
       (node.url?.isNotEmpty ?? false);
+
+  static List<_LanguageEdition?>? _buildLanguageEditions(
+    MediaTreeIndex index,
+    List<String> scopes,
+    Map<int, int> languages,
+    Map<int, Set<int>> siblings,
+  ) {
+    if (!siblings.values.any((codes) => codes.length >= 2)) return null;
+    final editions = List<_LanguageEdition?>.filled(index.rows.length, null);
+    for (final row in index.rows) {
+      final parent = row.parentIndex;
+      final language = languages[row.index];
+      editions[row.index] =
+          language != null && siblings[parent ?? -1]!.length >= 2
+          ? (group: parent ?? -1, language: language, prefix: scopes[row.index])
+          : (parent == null ? null : editions[parent]);
+    }
+    return editions;
+  }
+
+  /// Conservative fallback for duplicate tracks stored in unrelated wrapper
+  /// folders (e.g. 02おまけ/SE無し差分/mp3 without "本編"). Requires matching
+  /// titleKey, close durations (<= 2s), no disc/channel/route/language conflict,
+  /// and either an explicit version difference or mirrored directories (>= 2
+  /// matching tracks).
+  static void _deduplicateCrossScope(
+    List<_Candidate> selected,
+    MediaTreeIndex index,
+    List<_LanguageEdition?>? editions,
+  ) {
+    final byTitle = <String, List<_Candidate>>{};
+    for (final item in selected) {
+      if (item.titleKey.isEmpty) continue;
+      (byTitle[item.titleKey] ??= []).add(item);
+    }
+
+    final mirrorCounts = <(int, int), int>{};
+    for (final group in byTitle.values) {
+      if (group.length < 2) continue;
+      final countedPairs = <(int, int)>{};
+      for (var i = 0; i < group.length; i++) {
+        final a = group[i];
+        if (a.node.duration <= 0) continue;
+        final parentA = index.rows[a.order].parentIndex ?? -1;
+        for (var j = i + 1; j < group.length; j++) {
+          final b = group[j];
+          if (b.node.duration <= 0) continue;
+          final parentB = index.rows[b.order].parentIndex ?? -1;
+          if (parentA == parentB) continue;
+          if (_isLanguageEditionPair(a, b, editions)) continue;
+          if (_hasDistinctScopeConflict(a.scope, b.scope)) continue;
+          if ((a.node.duration - b.node.duration).abs() > 2) continue;
+          final pair = parentA < parentB
+              ? (parentA, parentB)
+              : (parentB, parentA);
+          if (countedPairs.add(pair)) {
+            mirrorCounts[pair] = (mirrorCounts[pair] ?? 0) + 1;
+          }
+        }
+      }
+    }
+    final mirroredPairs = {
+      for (final entry in mirrorCounts.entries)
+        if (entry.value >= 2) entry.key,
+    };
+
+    final removed = <int>{};
+    for (final entry in byTitle.entries) {
+      final group = entry.value;
+      if (group.length < 2) continue;
+      final specificTitle = _hasSpecificTitle(entry.key);
+      final clusters = <List<_Candidate>>[];
+      for (final item in group) {
+        List<_Candidate>? target;
+        for (final cluster in clusters) {
+          if (cluster.every(
+            (other) => _canMergeCrossScope(
+              item,
+              other,
+              index,
+              editions,
+              mirroredPairs,
+              specificTitle,
+            ),
+          )) {
+            target = cluster;
+            break;
+          }
+        }
+        if (target != null) {
+          target.add(item);
+        } else {
+          clusters.add([item]);
+        }
+      }
+      for (final cluster in clusters) {
+        if (cluster.length < 2) continue;
+        var winner = cluster.first;
+        for (final item in cluster.skip(1)) {
+          final itemPreferred = item.preferredTo(winner);
+          final winnerPreferred = winner.preferredTo(item);
+          if (itemPreferred) {
+            winner = item;
+          } else if (!winnerPreferred) {
+            final preferMain = !item.bonus && winner.bonus;
+            final sameBonus = item.bonus == winner.bonus;
+            if (preferMain || (sameBonus && item.order < winner.order)) {
+              winner = item;
+            }
+          }
+        }
+        for (final item in cluster) {
+          if (item != winner) removed.add(item.order);
+        }
+      }
+    }
+    selected.removeWhere((item) => removed.contains(item.order));
+  }
+
+  static bool _canMergeCrossScope(
+    _Candidate a,
+    _Candidate b,
+    MediaTreeIndex index,
+    List<_LanguageEdition?>? editions,
+    Set<(int, int)> mirroredPairs,
+    bool specificTitle,
+  ) {
+    if (a.scope == b.scope) return false;
+    if (_isLanguageEditionPair(a, b, editions)) return false;
+    if (_hasDistinctScopeConflict(a.scope, b.scope)) return false;
+    final hasVersionDiff =
+        a.rank != b.rank ||
+        a.early != b.early ||
+        _ext(a.node) != _ext(b.node) ||
+        (a.bitDepth > 0 && b.bitDepth > 0 && a.bitDepth != b.bitDepth);
+    final bothTimed = a.node.duration > 0 && b.node.duration > 0;
+    if (bothTimed) {
+      if ((a.node.duration - b.node.duration).abs() > 2) return false;
+    } else if (!specificTitle || !hasVersionDiff) {
+      return false;
+    }
+    if (hasVersionDiff) return true;
+    final parentA = index.rows[a.order].parentIndex ?? -1;
+    final parentB = index.rows[b.order].parentIndex ?? -1;
+    final pair = parentA < parentB ? (parentA, parentB) : (parentB, parentA);
+    return mirroredPairs.contains(pair);
+  }
+
+  static bool _isLanguageEditionPair(
+    _Candidate a,
+    _Candidate b,
+    List<_LanguageEdition?>? editions,
+  ) {
+    if (editions == null) return false;
+    final edA = editions[a.order];
+    final edB = editions[b.order];
+    return edA != null &&
+        edB != null &&
+        edA.group == edB.group &&
+        edA.language != edB.language;
+  }
+
+  static bool _hasDistinctScopeConflict(String scopeA, String scopeB) {
+    final markersA = _distinctMarkers(scopeA);
+    final markersB = _distinctMarkers(scopeB);
+    if (markersA.isEmpty && markersB.isEmpty) return false;
+    return !setEquals(markersA, markersB);
+  }
+
+  static Set<String> _distinctMarkers(String scope) {
+    if (scope.isEmpty) return const {};
+    return {
+      for (final segment in scope.split('/'))
+        if (_distinctScopeMarker.hasMatch(segment)) segment,
+    };
+  }
+
+  static bool _hasSpecificTitle(String titleKey) =>
+      titleKey.replaceFirst(_genericPrefix, '').runes.length >= 4;
+
+  static String _ext(MediaNode node) {
+    final dot = node.title.lastIndexOf('.');
+    return dot < 0 ? '' : node.title.substring(dot + 1).toLowerCase();
+  }
 
   /// Numbered A/B/C mixes of the same simultaneous scene need one transcript.
   /// Require sibling files, perspective labels, close durations and similar
@@ -365,25 +604,8 @@ class DictationMediaMatcher {
   /// Unknown scopes, unnumbered files and ambiguous chapter numbers survive.
   static void _deduplicateLanguages(
     List<_Candidate> selected,
-    MediaTreeIndex index,
-    List<String> scopes,
-    Map<int, int> languages,
-    Map<int, Set<int>> siblings,
+    List<_LanguageEdition?> editions,
   ) {
-    if (!siblings.values.any((codes) => codes.length >= 2)) return;
-
-    final editions = List<({int group, int language, String prefix})?>.filled(
-      index.rows.length,
-      null,
-    );
-    for (final row in index.rows) {
-      final parent = row.parentIndex;
-      final language = languages[row.index];
-      editions[row.index] =
-          language != null && siblings[parent ?? -1]!.length >= 2
-          ? (group: parent ?? -1, language: language, prefix: scopes[row.index])
-          : (parent == null ? null : editions[parent]);
-    }
     final groups = <(int, String, String), List<_Candidate>>{};
     for (final item in selected) {
       final edition = editions[item.order];
@@ -450,12 +672,13 @@ class DictationMediaMatcher {
 
   static int _rank(String name, int inherited) {
     final partial = _partialOff.hasMatch(name);
-    // 射精SEなし must not be mistaken for complete SE removal.
-    final withoutPartial = name.replaceAll(_partialOff, '');
-    if (_fullOff.hasMatch(withoutPartial)) return 3;
+    // 射精SEなし must not be mistaken for complete SE removal, while
+    // SE・BGMなし must not be stripped down to SE・ and downgraded to rank 1.
+    final withoutSpecific = name.replaceAll(_specificPartialOff, '');
+    if (_fullOff.hasMatch(withoutSpecific)) return 3;
     if (partial) {
       if (inherited == 3) return 3;
-      return name.contains('bgm') &&
+      return _bgmOff.hasMatch(name) &&
               !name.contains('環境') &&
               !name.contains('环境')
           ? 1
@@ -470,8 +693,9 @@ class DictationMediaMatcher {
       .replaceAll(_earlyEdition, '')
       .replaceAll(_regularEdition, '')
       .replaceAll(_reducedTag, '')
-      .replaceAll(_partialTag, '')
+      .replaceAll(_specificPartialTag, '')
       .replaceAll(_offTag, '')
+      .replaceAll(_partialTag, '')
       .replaceAll(_onTag, '')
       .replaceAll(_trailingSe, '')
       .replaceAll(_format, '');
@@ -480,7 +704,7 @@ class DictationMediaMatcher {
     if (_numberOnly.hasMatch(_compact(name))) return _compact(name);
     var key = _stripVersions(name);
     // Some publishers distribute the main no-SE edition as a numbered bonus.
-    if (name.contains('本編')) key = key.replaceAll(_bonusNumber, '');
+    if (_mainRef.hasMatch(name)) key = key.replaceAll(_bonusPrefixInMain, '');
     key = _compact(key.replaceAll(_quality, '').replaceFirst(_ordinal, ''));
     if (_editionHearts.hasMatch(key)) return '';
     if (key == 'main' || key == '差分') return '';
@@ -509,6 +733,8 @@ class DictationMediaMatcher {
   ).toLowerCase();
 }
 
+typedef _LanguageEdition = ({int group, int language, String prefix});
+
 class _Candidate {
   final MediaNode node;
   final int rank;
@@ -516,6 +742,7 @@ class _Candidate {
   final bool bonus;
   final int order;
   final String scope;
+  final String titleKey;
   final int bitDepth;
   final bool combined;
   const _Candidate(
@@ -525,13 +752,14 @@ class _Candidate {
     this.bonus,
     this.order,
     this.scope,
+    this.titleKey,
     this.bitDepth,
     this.combined,
   );
 
   bool preferredTo(_Candidate other) {
-    if (early != other.early) return early;
     if (rank != other.rank) return rank > other.rank;
+    if (early != other.early) return early;
     // Dictation caches source media: prefer small compressed audio over PCM.
     const formats = [
       'mp3',
