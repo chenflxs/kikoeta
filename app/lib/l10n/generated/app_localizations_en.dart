@@ -125,58 +125,173 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get writebackCheck => 'Check writeback permission';
+  String get writebackReady => 'Ready to write back';
 
   @override
-  String get writebackChecking => 'Checking writeback permission…';
+  String get writebackUnsupported =>
+      'Server does not support work file management. Please upgrade the server.';
 
   @override
-  String get writebackUnknown => 'Writeback permission not checked';
+  String get writebackRemoteReadonly => 'Remote media library is read-only';
 
   @override
-  String get writebackReady => 'Writeback allowed';
-
-  @override
-  String get writebackDisabled => 'Writeback is disabled on the server';
-
-  @override
-  String get writebackUnsupported => 'This server does not support writeback';
+  String get writebackRemoteReadonlyHint =>
+      'This work is stored on a read-only remote media library (e.g. OpenList) and cannot be modified.';
 
   @override
   String get writebackLoginRequired =>
       'Sign in to this site or update your credentials';
 
   @override
-  String get writebackRoleForbidden => 'This account cannot write back lyrics';
+  String get writebackRoleForbidden =>
+      'A user or administrator account is required to write work files';
 
   @override
-  String get writebackKeyRequired => 'Enter the writeback key';
+  String get writebackInvalidRequest => 'Invalid target path or parameter';
 
   @override
-  String get writebackKeyInvalid => 'Incorrect writeback key';
+  String get writebackSourceUnavailable => 'Work or target directory not found';
 
   @override
-  String get writebackUnconfigured =>
-      'The server has no writeback key configured';
+  String get writebackLocalLyricsMissing => 'Local lyric file not found';
 
   @override
-  String get writebackSourceUnavailable =>
-      'The source track or folder is unavailable';
+  String get writebackConflict =>
+      'File name conflict or target is a directory/symlink';
 
   @override
-  String get writebackDirectoryUnwritable => 'Cannot write to the track folder';
+  String get writebackInsufficientStorage =>
+      'Server disk space is insufficient';
 
   @override
-  String get writebackConflict => 'Different writeback lyrics already exist';
+  String get writebackNetworkError => 'Cannot connect to the server';
 
   @override
-  String get writebackNetworkError => 'Cannot connect to the writeback service';
+  String get writebackFailed => 'Writeback failed';
 
   @override
-  String get writebackFailed => 'Writeback verification or saving failed';
+  String get writebackToServer => 'Write back';
 
   @override
-  String get writebackRetry => 'Retry writeback';
+  String get dictationWritebackSwitch => 'Write back to server';
+
+  @override
+  String get dictationWritebackTooltip =>
+      'Requires a Kikoeru server that supports the work files API (/api/files). Read-only remote libraries are not supported.';
+
+  @override
+  String get dictationWritebackDefaultLocation => 'Default write location';
+
+  @override
+  String get writebackLocationDialogTitle => 'Default write location';
+
+  @override
+  String get writebackLocationKikoetaLrc => 'kikoeta.lrc';
+
+  @override
+  String get writebackLocationKikoetaLrcHint =>
+      'Write to the kikoeta.lrc folder in the work root';
+
+  @override
+  String get writebackLocationMediaDir => 'Media file folder (default)';
+
+  @override
+  String get writebackLocationMediaDirHint =>
+      'Write alongside each audio track';
+
+  @override
+  String get writebackLocationCustom => 'Custom path';
+
+  @override
+  String get writebackLocationCustomHint =>
+      'Specify a folder relative to the work root or media folder';
+
+  @override
+  String get writebackCustomPathAbsolute => 'Absolute (work root)';
+
+  @override
+  String get writebackCustomPathRelative => 'Relative (media folder)';
+
+  @override
+  String get writebackCustomFolderLabel => 'Folder name';
+
+  @override
+  String get writebackCustomFolderHint => 'e.g. lyrics or lyrics/zh';
+
+  @override
+  String get writebackCustomFolderEmpty => 'Enter a folder name';
+
+  @override
+  String writebackLocationPreviewWorkRoot(String folder) {
+    return 'Work root/$folder';
+  }
+
+  @override
+  String writebackLocationPreviewMediaDir(String folder) {
+    return 'Media folder/$folder';
+  }
+
+  @override
+  String get writebackDialogTitle => 'Write lyrics to server';
+
+  @override
+  String get writebackLoadingTree => 'Loading work directory…';
+
+  @override
+  String get writebackTargetDirLabel => 'Target folder';
+
+  @override
+  String get writebackTargetDirHint =>
+      'Leave empty for work root; nested paths like lyrics/zh are supported';
+
+  @override
+  String get writebackRootDir => 'Work root (/)';
+
+  @override
+  String get writebackDirModeTrack => 'Each track\'s folder (default)';
+
+  @override
+  String get writebackDirModeCustom => 'Single custom folder';
+
+  @override
+  String get writebackWillCreateDir =>
+      'Folder does not exist and will be created automatically';
+
+  @override
+  String get writebackFileNameLabel => 'File name';
+
+  @override
+  String get writebackConflictStrategyLabel => 'On name conflict';
+
+  @override
+  String get writebackConflictRename => 'Rename (default)';
+
+  @override
+  String get writebackConflictOverwrite => 'Overwrite file';
+
+  @override
+  String get writebackConflictError => 'Report error';
+
+  @override
+  String get writebackInvalidPath =>
+      'Invalid path (no leading /, empty segment //, . / .., drive letters, control/invalid chars, or reserved names)';
+
+  @override
+  String get writebackInvalidFileName =>
+      'File name cannot be empty or contain separators or invalid characters';
+
+  @override
+  String get writebackConfirm => 'Write back';
+
+  @override
+  String writebackSavedPath(String path) {
+    return 'Written to: $path';
+  }
+
+  @override
+  String writebackSuccessSummary(String count) {
+    return 'Wrote $count lyric file(s) to the server.';
+  }
 
   @override
   String get webdavUploadOverwrite => 'Upload local data and overwrite cloud';
@@ -556,14 +671,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictationSourceWritebackFailed =>
-      'Some lyrics could not be written next to the audio and were saved to the local lyrics library.';
-
-  @override
-  String get sheetsLyricsWritebackKey => 'Lyrics writeback key';
-
-  @override
-  String get sheetsLyricsWritebackKeyHint =>
-      '16 ASCII letters or digits, case-sensitive';
+      'Some lyrics could not be written to the server and were saved to the local lyrics library.';
 
   @override
   String dictationTranslationPageStartAppendLog(String error) {

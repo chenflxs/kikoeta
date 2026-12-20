@@ -15,10 +15,10 @@ class DictationQueueEntry {
   final String label;
   final String? sourceBase;
   final int? sourceLoginEpoch;
-  final String lyricsWritebackKey;
   final Map<String, String> sourceHeaders;
   KtJobReference? backendJob;
   final Set<String> pendingWritebackPaths = {};
+  bool writebackUnsupported = false;
   bool retryingWriteback = false;
   DictationQueueStatus _status = DictationQueueStatus.pending;
 
@@ -29,7 +29,6 @@ class DictationQueueEntry {
     required this.label,
     required this.sourceBase,
     required this.sourceLoginEpoch,
-    required this.lyricsWritebackKey,
     required Map<String, String> sourceHeaders,
   }) : tracks = List.unmodifiable(tracks),
        sourceHeaders = Map.unmodifiable(sourceHeaders);
@@ -80,7 +79,6 @@ class DictationQueue extends ChangeNotifier {
     bool automaticallyMatched = false,
     String? sourceBase,
     int? sourceLoginEpoch,
-    String lyricsWritebackKey = '',
     Map<String, String> sourceHeaders = const {},
   }) {
     final id = work.rj.toUpperCase();
@@ -106,7 +104,6 @@ class DictationQueue extends ChangeNotifier {
       label: batch == 0 ? work.rj : '${work.rj}-$batch',
       sourceBase: sourceBase,
       sourceLoginEpoch: sourceLoginEpoch,
-      lyricsWritebackKey: lyricsWritebackKey,
       sourceHeaders: sourceHeaders,
     );
     _entries.insert(0, entry);

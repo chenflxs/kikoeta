@@ -426,9 +426,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
     final base = isDlsite
         ? 'https://play.dlsite.com'
         : ApiService.resolveBase(app);
-    final writebackKey = isDlsite
-        ? ''
-        : app.customSites[app.customServerIdx].lyricsWritebackKey;
     final playlistId = _reviewsMode ? null : _playlist?.id;
     final order = _reviewSort;
     final sort = _reviewOrderAsc ? 'asc' : 'desc';
@@ -490,7 +487,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
           automaticallyMatched: true,
           sourceBase: base,
           sourceLoginEpoch: isDlsite ? loginEpoch : null,
-          lyricsWritebackKey: writebackKey,
           sourceHeaders: isDlsite || token == null || token.isEmpty
               ? const {}
               : {'Authorization': 'Bearer $token'},

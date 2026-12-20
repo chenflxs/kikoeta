@@ -1,9 +1,26 @@
 import '../data.dart';
+import '../widgets/kikoeru_writeback_dialog.dart';
 import 'api_service.dart';
 import 'dlsite_play_service.dart';
-import 'kt_service.dart';
 import 'kikoeru_lyrics_writeback.dart';
 import 'kikoeru_writeback_access.dart';
+import 'kt_service.dart';
+
+class KtCacheWritebackRequest {
+  final String sourceBase;
+  final String workRj;
+  final int workId;
+  final KikoeruLyricsWriteback writer;
+  final List<KikoeruWritebackItem> items;
+
+  const KtCacheWritebackRequest({
+    required this.sourceBase,
+    required this.workRj,
+    required this.workId,
+    required this.writer,
+    required this.items,
+  });
+}
 
 class KtCacheSyncReport {
   int saved = 0;
@@ -13,21 +30,49 @@ class KtCacheSyncReport {
   int notWritten = 0;
   bool missingSource = false;
   final failures = <KikoeruWritebackStatus, int>{};
+  final errorDetails = <String>[];
   final errors = <({String jobId, String name, Object error})>[];
 
-  void writebackFailed(KikoeruWritebackStatus status) {
+  void writebackFailed(KikoeruWritebackStatus status, {String? detail}) {
     notWritten++;
     failures.update(status, (count) => count + 1, ifAbsent: () => 1);
+    if (detail != null && detail.isNotEmpty) {
+      errorDetails.add(detail);
+    }
   }
 }
 
-/// Shares the normal writeback protocol, but resolves current media metadata
-/// before using a cached path. Cache data never selects an unconfigured site.
+class _PendingRemoteItem {
+  final String workRj;
+  final int workId;
+  final String trackPath;
+  final String content;
+
+  const _PendingRemoteItem({
+    required this.workRj,
+    required this.workId,
+    required this.trackPath,
+    required this.content,
+  });
+}
+
+/// Saves cached KT lyrics locally first, then optionally writes them back to
+/// configured Kikoeru servers via `/api/files/:id/*` using a user-chosen plan.
 class KtCacheSync {
   final Future<String> Function(String url) download;
   final Future<void> Function(String workId, String path, String content) save;
   final Future<List<MediaNode>> Function(String base, int id) loadTracks;
   final KikoeruWritebackCredentials Function(String base) credentials;
+  final Future<KikoeruWritebackPlan?> Function(KtCacheWritebackRequest request)?
+  choosePlan;
+  final String Function(String trackPath)? defaultDirForTrack;
+  final bool autoWriteback;
+  final KikoeruWritebackConflictStrategy onConflict;
+  final KikoeruLyricsWriteback? Function(
+    String base,
+    KikoeruWritebackCredentials Function() credentials,
+  )?
+  writerFactory;
   final Map<String, String> _configuredBases;
   final String? legacySourceBase;
 
@@ -37,6 +82,11 @@ class KtCacheSync {
     required this.loadTracks,
     required this.credentials,
     required Iterable<String> configuredBases,
+    this.choosePlan,
+    this.defaultDirForTrack,
+    this.autoWriteback = false,
+    this.onConflict = KikoeruWritebackConflictStrategy.rename,
+    this.writerFactory,
     this.legacySourceBase,
   }) : _configuredBases = _bindSites(configuredBases);
 
@@ -54,12 +104,23 @@ class KtCacheSync {
     return bindings;
   }
 
+  KikoeruLyricsWriteback? _createWriter(String base) {
+    if (writerFactory != null) {
+      return writerFactory!(base, () => credentials(base));
+    }
+    return KikoeruLyricsWriteback.connect(
+      base,
+      credentials: () => credentials(base),
+    );
+  }
+
   Future<KtCacheSyncReport> run(List<KtCachedResult> entries) async {
     final report = KtCacheSyncReport();
     final localTargets = <String>{};
     final remoteTargets = <String>{};
     final writers = <String, KikoeruLyricsWriteback>{};
     final metadata = <String, Future<Map<String, List<MediaNode>>>>{};
+    final groupedRemote = <String, List<_PendingRemoteItem>>{};
     try {
       for (final entry in entries) {
         final work = entry.workId.trim().toUpperCase();
@@ -102,20 +163,7 @@ class KtCacheSync {
               if (local && !dlsite) report.notWritten++;
               continue;
             }
-            final writer = writers.putIfAbsent(
-              base,
-              () => KikoeruLyricsWriteback.connect(
-                base,
-                const {},
-                key: '',
-                credentials: () => credentials(base),
-              )!,
-            );
-            if (await writer.check() != true) {
-              report.writebackFailed(writer.status);
-              continue;
-            }
-            final id = RegExp(r'^RJ[0-9]+$').hasMatch(work)
+            final id = RegExp(r'^[A-Z]{2}[0-9]+$').hasMatch(work)
                 ? ApiService.apiIdFromRj(work)
                 : null;
             if (id == null || id <= 0) {
@@ -130,7 +178,6 @@ class KtCacheSync {
                 () => loadTracks(base, id).then(_indexTracks),
               );
             } catch (_) {
-              // 作品不在该站点（或曲目接口失败）时按来源不可用处理，避免误报为保存失败
               metadata.remove(trackKey);
               report.writebackFailed(KikoeruWritebackStatus.sourceUnavailable);
               continue;
@@ -142,26 +189,17 @@ class KtCacheSync {
               continue;
             }
             final track = matches.single;
-            final result = await writer.write(
-              workId: id,
-              mediaUrl: track.downloadUrl ?? track.url,
-              trackPath: track.path,
-              content: content,
-            );
-            if (result == true) {
-              report.written++;
-              ApiService.invalidateTracks(base, id);
-            } else {
-              report.writebackFailed(
-                result == null &&
-                        writer.status == KikoeruWritebackStatus.allowed
-                    ? KikoeruWritebackStatus.sourceUnavailable
-                    : writer.status,
-              );
-            }
+            groupedRemote
+                .putIfAbsent('$base\u0000$id', () => [])
+                .add(
+                  _PendingRemoteItem(
+                    workRj: work,
+                    workId: id,
+                    trackPath: track.path,
+                    content: content,
+                  ),
+                );
           } catch (error) {
-            // A failed upload must not turn a successfully saved local lyric
-            // into a local-import failure.
             if (!localSaved) {
               report.failed++;
               report.errors.add((
@@ -173,6 +211,113 @@ class KtCacheSync {
               report.writebackFailed(KikoeruWritebackStatus.failed);
             }
           }
+        }
+      }
+
+      if (choosePlan == null && !autoWriteback) {
+        for (final group in groupedRemote.values) {
+          report.notWritten += group.length;
+        }
+        return report;
+      }
+
+      for (final entry in groupedRemote.entries) {
+        final sep = entry.key.indexOf('\u0000');
+        final base = entry.key.substring(0, sep);
+        final items = entry.value;
+        final workId = items.first.workId;
+        final workRj = items.first.workRj;
+
+        final writer = writers.putIfAbsent(base, () => _createWriter(base)!);
+        final capability = await writer.checkCapability();
+        if (capability != KikoeruWritebackStatus.allowed) {
+          for (var i = 0; i < items.length; i++) {
+            report.writebackFailed(capability);
+          }
+          continue;
+        }
+        final tree = await writer.fetchTree(workId);
+        if (tree == null) {
+          for (var i = 0; i < items.length; i++) {
+            report.writebackFailed(
+              writer.status,
+              detail: writer.lastErrorMessage,
+            );
+          }
+          continue;
+        }
+        if (!tree.writable) {
+          for (var i = 0; i < items.length; i++) {
+            report.writebackFailed(KikoeruWritebackStatus.remoteReadonly);
+          }
+          continue;
+        }
+
+        final requestItems = [
+          for (final item in items)
+            KikoeruWritebackItem(
+              trackPath: item.trackPath,
+              defaultDir: (defaultDirForTrack ?? suggestedTrackDir)(
+                item.trackPath,
+              ),
+              defaultFileName: suggestedLrcFileName(item.trackPath),
+            ),
+        ];
+        final plan = choosePlan != null
+            ? await choosePlan!(
+                KtCacheWritebackRequest(
+                  sourceBase: base,
+                  workRj: workRj,
+                  workId: workId,
+                  writer: writer,
+                  items: requestItems,
+                ),
+              )
+            : KikoeruWritebackPlan(
+                onConflict: onConflict,
+                existingDirs: tree.existingDirectories,
+                targets: [
+                  for (final reqItem in requestItems)
+                    KikoeruWritebackFileTarget(
+                      trackPath: reqItem.trackPath,
+                      targetDir: reqItem.defaultDir,
+                      fileName: reqItem.defaultFileName,
+                    ),
+                ],
+              );
+        if (plan == null) {
+          report.notWritten += items.length;
+          continue;
+        }
+
+        final targetByPath = {
+          for (final target in plan.targets) target.trackPath: target,
+        };
+        final knownDirs = Set<String>.of(plan.existingDirs);
+        var wroteAny = false;
+        for (final item in items) {
+          final target = targetByPath[item.trackPath];
+          if (target == null) {
+            report.notWritten++;
+            continue;
+          }
+          final result = await writer.upload(
+            workId: workId,
+            targetDir: target.targetDir,
+            fileName: target.fileName,
+            content: item.content,
+            onConflict: plan.onConflict,
+            knownExistingDirs: knownDirs,
+          );
+          if (result.success) {
+            report.written++;
+            wroteAny = true;
+          } else {
+            report.writebackFailed(result.status, detail: result.errorMessage);
+          }
+        }
+        if (wroteAny) {
+          ApiService.invalidateTracks(base, workId);
         }
       }
       return report;

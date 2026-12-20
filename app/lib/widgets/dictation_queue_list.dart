@@ -170,6 +170,53 @@ class _DictationQueueListState extends State<DictationQueueList> {
     final color = _statusColor(entry.status);
     final active = entry.status == DictationQueueStatus.running;
     final single = queue.entries.length == 1;
+    final actionButton =
+        entry.status == DictationQueueStatus.completed &&
+            entry.pendingWritebackPaths.isNotEmpty &&
+            !entry.writebackUnsupported &&
+            widget.onRetryWriteback != null
+        ? TextButton(
+            onPressed: entry.retryingWriteback
+                ? null
+                : () => widget.onRetryWriteback!(entry),
+            style: TextButton.styleFrom(
+              foregroundColor: p.muted,
+              textStyle: const TextStyle(
+                fontFamily: kAppFontFamily,
+                fontSize: 12,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              context.l10n.writebackToServer,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          )
+        : entry.status == DictationQueueStatus.failed
+        ? TextButton(
+            onPressed: widget.onRetry == null
+                ? null
+                : () => widget.onRetry!(entry),
+            style: TextButton.styleFrom(
+              foregroundColor: p.muted,
+              textStyle: const TextStyle(
+                fontFamily: kAppFontFamily,
+                fontSize: 12,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              context.l10n.retry,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          )
+        : null;
     final title = Row(
       children: [
         Expanded(
@@ -186,82 +233,65 @@ class _DictationQueueListState extends State<DictationQueueList> {
           ),
         ),
         const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            _status(context, entry.status),
-            style: TextStyle(
-              fontFamily: kAppFontFamily,
-              fontSize: 10.5,
-              color: color,
+        Flexible(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(6),
             ),
-          ),
-        ),
-        if (entry.status == DictationQueueStatus.completed &&
-            entry.pendingWritebackPaths.isNotEmpty)
-          TextButton(
-            onPressed:
-                entry.retryingWriteback || widget.onRetryWriteback == null
-                ? null
-                : () => widget.onRetryWriteback!(entry),
-            style: TextButton.styleFrom(
-              foregroundColor: p.muted,
-              textStyle: const TextStyle(
-                fontFamily: kAppFontFamily,
-                fontSize: 12,
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: const Size(0, 36),
-            ),
-            child: Text(context.l10n.writebackRetry),
-          ),
-        if (entry.status == DictationQueueStatus.failed)
-          TextButton(
-            onPressed: widget.onRetry == null
-                ? null
-                : () => widget.onRetry!(entry),
-            style: TextButton.styleFrom(
-              foregroundColor: p.muted,
-              textStyle: const TextStyle(
-                fontFamily: kAppFontFamily,
-                fontSize: 12,
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: const Size(0, 36),
-            ),
-            child: Text(context.l10n.retry),
-          ),
-      ],
-    );
-    final subtitle = Padding(
-      padding: const EdgeInsets.only(top: 5),
-      child: Row(
-        children: [
-          Expanded(
             child: Text(
-              entry.work.title,
+              _status(context, entry.status),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontFamily: kAppFontFamily,
-                color: p.muted,
-                fontSize: 11.5,
+                fontSize: 10.5,
+                color: color,
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          Text(
-            context.l10n.dictationQueueTracks(entry.tracks.length.toString()),
-            style: TextStyle(
-              fontFamily: kAppFontFamily,
-              color: p.dim,
-              fontSize: 11,
-            ),
+        ),
+      ],
+    );
+    final subtitle = Padding(
+      padding: const EdgeInsets.only(top: 5),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  entry.work.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: kAppFontFamily,
+                    color: p.muted,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                context.l10n.dictationQueueTracks(
+                  entry.tracks.length.toString(),
+                ),
+                style: TextStyle(
+                  fontFamily: kAppFontFamily,
+                  color: p.dim,
+                  fontSize: 11,
+                ),
+              ),
+            ],
           ),
+          if (actionButton != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: actionButton,
+            ),
         ],
       ),
     );

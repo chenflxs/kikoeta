@@ -16,6 +16,5 @@ KikoeruWritebackCredentials writebackCredentialsFor(AppState app, String base) {
   final token = ApiService.tokenFor(app, tokenBase);
   return KikoeruWritebackCredentials(
     authorization: token == null || token.isEmpty ? null : 'Bearer $token',
-    key: site?.lyricsWritebackKey ?? '',
   );
 }

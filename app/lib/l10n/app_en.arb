@@ -44,23 +44,83 @@
       }
     }
   },
-  "writebackCheck": "Check writeback permission",
-  "writebackChecking": "Checking writeback permission…",
-  "writebackUnknown": "Writeback permission not checked",
-  "writebackReady": "Writeback allowed",
-  "writebackDisabled": "Writeback is disabled on the server",
-  "writebackUnsupported": "This server does not support writeback",
+  "writebackReady": "Ready to write back",
+  "writebackUnsupported": "Server does not support work file management. Please upgrade the server.",
+  "writebackRemoteReadonly": "Remote media library is read-only",
+  "writebackRemoteReadonlyHint": "This work is stored on a read-only remote media library (e.g. OpenList) and cannot be modified.",
   "writebackLoginRequired": "Sign in to this site or update your credentials",
-  "writebackRoleForbidden": "This account cannot write back lyrics",
-  "writebackKeyRequired": "Enter the writeback key",
-  "writebackKeyInvalid": "Incorrect writeback key",
-  "writebackUnconfigured": "The server has no writeback key configured",
-  "writebackSourceUnavailable": "The source track or folder is unavailable",
-  "writebackDirectoryUnwritable": "Cannot write to the track folder",
-  "writebackConflict": "Different writeback lyrics already exist",
-  "writebackNetworkError": "Cannot connect to the writeback service",
-  "writebackFailed": "Writeback verification or saving failed",
-  "writebackRetry": "Retry writeback",
+  "writebackRoleForbidden": "A user or administrator account is required to write work files",
+  "writebackInvalidRequest": "Invalid target path or parameter",
+  "writebackSourceUnavailable": "Work or target directory not found",
+  "writebackLocalLyricsMissing": "Local lyric file not found",
+  "writebackConflict": "File name conflict or target is a directory/symlink",
+  "writebackInsufficientStorage": "Server disk space is insufficient",
+  "writebackNetworkError": "Cannot connect to the server",
+  "writebackFailed": "Writeback failed",
+  "writebackToServer": "Write back",
+  "dictationWritebackSwitch": "Write back to server",
+  "dictationWritebackTooltip": "Requires a Kikoeru server that supports the work files API (/api/files). Read-only remote libraries are not supported.",
+  "dictationWritebackDefaultLocation": "Default write location",
+  "writebackLocationDialogTitle": "Default write location",
+  "writebackLocationKikoetaLrc": "kikoeta.lrc",
+  "writebackLocationKikoetaLrcHint": "Write to the kikoeta.lrc folder in the work root",
+  "writebackLocationMediaDir": "Media file folder (default)",
+  "writebackLocationMediaDirHint": "Write alongside each audio track",
+  "writebackLocationCustom": "Custom path",
+  "writebackLocationCustomHint": "Specify a folder relative to the work root or media folder",
+  "writebackCustomPathAbsolute": "Absolute (work root)",
+  "writebackCustomPathRelative": "Relative (media folder)",
+  "writebackCustomFolderLabel": "Folder name",
+  "writebackCustomFolderHint": "e.g. lyrics or lyrics/zh",
+  "writebackCustomFolderEmpty": "Enter a folder name",
+  "writebackLocationPreviewWorkRoot": "Work root/{folder}",
+  "@writebackLocationPreviewWorkRoot": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "writebackLocationPreviewMediaDir": "Media folder/{folder}",
+  "@writebackLocationPreviewMediaDir": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "writebackDialogTitle": "Write lyrics to server",
+  "writebackLoadingTree": "Loading work directory…",
+  "writebackTargetDirLabel": "Target folder",
+  "writebackTargetDirHint": "Leave empty for work root; nested paths like lyrics/zh are supported",
+  "writebackRootDir": "Work root (/)",
+  "writebackDirModeTrack": "Each track''s folder (default)",
+  "writebackDirModeCustom": "Single custom folder",
+  "writebackWillCreateDir": "Folder does not exist and will be created automatically",
+  "writebackFileNameLabel": "File name",
+  "writebackConflictStrategyLabel": "On name conflict",
+  "writebackConflictRename": "Rename (default)",
+  "writebackConflictOverwrite": "Overwrite file",
+  "writebackConflictError": "Report error",
+  "writebackInvalidPath": "Invalid path (no leading /, empty segment //, . / .., drive letters, control/invalid chars, or reserved names)",
+  "writebackInvalidFileName": "File name cannot be empty or contain separators or invalid characters",
+  "writebackConfirm": "Write back",
+  "writebackSavedPath": "Written to: {path}",
+  "@writebackSavedPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "writebackSuccessSummary": "Wrote {count} lyric file(s) to the server.",
+  "@writebackSuccessSummary": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "webdavUploadOverwrite": "Upload local data and overwrite cloud",
   "webdavDownloadOverwrite": "Overwrite local data with cloud data",
   "webdavMergeData": "Merge local and cloud data",
@@ -176,9 +236,7 @@
   "dictationTranslationPageConnectionCardText": "Use default credentials",
   "dictationTranslationPageWorkCardText3": "Start transcription and translation",
   "dictationTranslationPageStartUpdate5": "Saving to lyrics library",
-  "dictationSourceWritebackFailed": "Some lyrics could not be written next to the audio and were saved to the local lyrics library.",
-  "sheetsLyricsWritebackKey": "Lyrics writeback key",
-  "sheetsLyricsWritebackKeyHint": "16 ASCII letters or digits, case-sensitive",
+  "dictationSourceWritebackFailed": "Some lyrics could not be written to the server and were saved to the local lyrics library.",
   "dictationTranslationPageStartAppendLog": "Error: {error}",
   "dictationTranslationPageConnectionCardInputDecoration2": "Local service URL (fixed)",
   "dictationTranslationPageConnectionCardText2": "Android devices only support network connections",

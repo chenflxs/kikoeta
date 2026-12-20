@@ -2,103 +2,243 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+
 import 'kikoeru_writeback_access.dart';
 
-/// Writes a copy to the original self-hosted site after the local save.
-///
-/// 服务端把回写复用在现成的歌词保存接口上：`POST /api/media/save-lrc/:workId`，
-/// `writePath` 形如 `kikoeta.lrc/<源文件名>.kikoeta.lrc` 时走回写规则
-/// （写入作品根目录的 `kikoeta.lrc` 文件夹、独占创建、内容相同幂等）。
+class KikoeruWritebackUploadResult {
+  final bool success;
+  final KikoeruWritebackStatus status;
+  final String? savedPath;
+  final String? savedName;
+  final String? errorMessage;
+  final bool? isContainLyric;
+  final bool? workScanQueued;
+
+  const KikoeruWritebackUploadResult({
+    required this.success,
+    required this.status,
+    this.savedPath,
+    this.savedName,
+    this.errorMessage,
+    this.isContainLyric,
+    this.workScanQueued,
+  });
+}
+
+/// Uploads translated `.lrc` files to a Kikoeru server using `/api/files/:id/*`.
 class KikoeruLyricsWriteback {
   KikoeruLyricsWriteback._(this._access);
 
-  static final _mediaRoute = RegExp(r'/(?:stream|download)/([0-9]+)/[0-9]+$');
   final KikoeruWritebackAccess _access;
-  Uri get _endpoint => _access.endpoint;
+  Uri get endpoint => _access.endpoint;
   KikoeruWritebackStatus get status => _access.status;
-  Future<bool?>? _supported;
-  Future<bool?> check() => _supported ??= _probe();
-
-  static bool isValidKey(String key) =>
-      KikoeruWritebackCredentials.isValidKey(key);
+  String? get lastErrorMessage => _access.lastErrorMessage;
+  Future<KikoeruWritebackStatus>? _capabilityCheck;
 
   static KikoeruLyricsWriteback? connect(
-    String? sourceBase,
-    Map<String, String> headers, {
-    required String key,
-    KikoeruWritebackCredentials Function()? credentials,
+    String? sourceBase, {
+    required KikoeruWritebackCredentials Function() credentials,
+    http.Client? client,
   }) {
     final access = KikoeruWritebackAccess.connect(
       sourceBase,
-      credentials ??
-          () => KikoeruWritebackCredentials(
-            authorization: headers['Authorization'],
-            key: key,
-          ),
+      credentials,
+      client: client,
     );
     return access == null ? null : KikoeruLyricsWriteback._(access);
   }
 
-  /// null means writeback was skipped for this track or account.
-  Future<bool?> write({
-    required int workId,
-    required String? mediaUrl,
-    required String trackPath,
-    required String content,
-  }) async {
-    final media = mediaUrl == null ? null : Uri.tryParse(mediaUrl);
-    if (media == null ||
-        media.scheme != _endpoint.scheme ||
-        media.host != _endpoint.host ||
-        media.port != _endpoint.port ||
-        media.userInfo.isNotEmpty ||
-        trackPath.isEmpty) {
-      return null;
+  Future<KikoeruWritebackStatus> checkCapability({bool forceRefresh = false}) {
+    if (forceRefresh) {
+      _capabilityCheck = null;
     }
-    final mediaPrefix = _endpoint.resolve('.').path;
-    if (!media.path.startsWith(mediaPrefix)) return null;
-    final route = _mediaRoute.firstMatch(media.path);
-    if (route == null || int.tryParse(route[1]!) != workId) return null;
-    final supported = await check();
-    if (supported != true) return supported;
-    final uri = _endpoint.replace(
-      path: '${_endpoint.path}/api/media/save-lrc/$workId',
-    );
-    // 回写统一放在作品根目录的 kikoeta.lrc 文件夹里，文件名为源文件名（去掉扩展名）。
-    final trackName = trackPath.replaceAll('\\', '/').split('/').last;
-    final dot = trackName.lastIndexOf('.');
-    final sourceName = dot > 0 ? trackName.substring(0, dot) : trackName;
-    if (sourceName.isEmpty) return null;
-    final writePath = 'kikoeta.lrc/$sourceName.kikoeta.lrc';
-    final request = http.Request('POST', uri)
-      ..headers['Content-Type'] = 'application/json'
-      ..body = jsonEncode({'writePath': writePath, 'content': content});
-    try {
-      final response = await _access.send(request);
-      if (response.statusCode == 200) {
-        _access.status = KikoeruWritebackStatus.allowed;
-        return true;
+    return _capabilityCheck ??= _access.checkCapability();
+  }
+
+  Future<KikoeruWorkFilesTree?> fetchTree(int workId) =>
+      _access.fetchTree(workId);
+
+  Future<bool> ensureDirectory(
+    int workId,
+    String relativeDir, {
+    Set<String>? knownExisting,
+  }) => _access.ensureDirectory(
+    workId,
+    relativeDir,
+    knownExisting: knownExisting,
+  );
+
+  Future<KikoeruWritebackUploadResult> upload({
+    required int workId,
+    required String targetDir,
+    required String fileName,
+    required String content,
+    KikoeruWritebackConflictStrategy onConflict =
+        KikoeruWritebackConflictStrategy.rename,
+    Set<String>? knownExistingDirs,
+    bool createMissingDirs = true,
+  }) async {
+    final normalizedDir = normalizeRelativeDir(targetDir);
+    final cleanFileName = validateFileName(fileName);
+    if (normalizedDir == null || cleanFileName == null) {
+      _access.status = KikoeruWritebackStatus.invalidRequest;
+      return const KikoeruWritebackUploadResult(
+        success: false,
+        status: KikoeruWritebackStatus.invalidRequest,
+      );
+    }
+
+    if (createMissingDirs && normalizedDir.isNotEmpty) {
+      final created = await _access.ensureDirectory(
+        workId,
+        normalizedDir,
+        knownExisting: knownExistingDirs,
+      );
+      if (!created) {
+        return KikoeruWritebackUploadResult(
+          success: false,
+          status: _access.status,
+          errorMessage: _access.lastErrorMessage,
+        );
       }
-      _access.status = _access.failure(response);
-      return false;
+    }
+
+    final request =
+        http.MultipartRequest('POST', _access.uri('/api/files/$workId/upload'))
+          ..fields['path'] = normalizedDir
+          ..fields['onConflict'] = onConflict.apiValue
+          ..files.add(
+            http.MultipartFile.fromBytes(
+              'files',
+              utf8.encode(content),
+              filename: cleanFileName,
+            ),
+          );
+
+    try {
+      final response = await _access.send(
+        request,
+        timeout: const Duration(seconds: 30),
+      );
+      if (response.statusCode != 200) {
+        final status = _access.failure(response);
+        _access.status = status;
+        return KikoeruWritebackUploadResult(
+          success: false,
+          status: status,
+          errorMessage: _access.lastErrorMessage,
+        );
+      }
+      return _parseUploadResponse(response.body, onConflict);
     } on Exception {
-      // A transport failure applies to the site. Keep saving later tracks locally.
-      _supported = Future.value(null);
       _access.status = KikoeruWritebackStatus.networkError;
-      return false;
+      return const KikoeruWritebackUploadResult(
+        success: false,
+        status: KikoeruWritebackStatus.networkError,
+      );
     }
   }
 
-  Future<bool?> _probe() async {
-    final result = await _access.check();
-    if (result == KikoeruWritebackStatus.allowed) return true;
-    if (const {
-      KikoeruWritebackStatus.disabled,
-      KikoeruWritebackStatus.unsupported,
-    }.contains(result)) {
-      return null;
+  /// Parses an HTTP 200 upload response.
+  ///
+  /// The server can return HTTP 200 with `success: false` and non-empty
+  /// `errors` when `onConflict=error` hits an existing file or
+  /// `onConflict=overwrite` collides with a directory/symlink.
+  KikoeruWritebackUploadResult _parseUploadResponse(
+    String body,
+    KikoeruWritebackConflictStrategy onConflict,
+  ) {
+    final dynamic decoded;
+    try {
+      decoded = jsonDecode(body);
+    } on FormatException {
+      _access.status = KikoeruWritebackStatus.failed;
+      return const KikoeruWritebackUploadResult(
+        success: false,
+        status: KikoeruWritebackStatus.failed,
+      );
     }
-    return false;
+    if (decoded is! Map) {
+      _access.status = KikoeruWritebackStatus.failed;
+      return const KikoeruWritebackUploadResult(
+        success: false,
+        status: KikoeruWritebackStatus.failed,
+      );
+    }
+    final rawErrors = decoded['errors'];
+    final errors = rawErrors is List ? rawErrors : const [];
+    final isSuccess = decoded['success'] == true && errors.isEmpty;
+    if (!isSuccess) {
+      final errorMessages = <String>[];
+      for (final err in errors) {
+        if (err is Map) {
+          final name = err['name']?.toString().trim() ?? '';
+          final detail = err['error']?.toString().trim() ?? '';
+          if (name.isNotEmpty && detail.isNotEmpty) {
+            errorMessages.add('$name: $detail');
+          } else if (detail.isNotEmpty) {
+            errorMessages.add(detail);
+          } else if (name.isNotEmpty) {
+            errorMessages.add(name);
+          }
+        } else if (err != null) {
+          final text = err.toString().trim();
+          if (text.isNotEmpty) errorMessages.add(text);
+        }
+      }
+      final joined = errorMessages.isNotEmpty
+          ? errorMessages.join('; ')
+          : decoded['error']?.toString().trim();
+      final isConflict = _isConflictError(onConflict, joined);
+      final failureStatus = isConflict
+          ? KikoeruWritebackStatus.conflict
+          : KikoeruWritebackStatus.failed;
+      _access.status = failureStatus;
+      _access.lastErrorMessage = joined;
+      return KikoeruWritebackUploadResult(
+        success: false,
+        status: failureStatus,
+        errorMessage: joined,
+      );
+    }
+
+    String? savedPath;
+    String? savedName;
+    final rawFiles = decoded['files'];
+    if (rawFiles is List && rawFiles.isNotEmpty && rawFiles.first is Map) {
+      final first = rawFiles.first as Map;
+      savedPath = first['path']?.toString();
+      savedName = first['name']?.toString();
+    }
+    final memo = decoded['memo'];
+    final isContainLyric = memo is Map ? memo['isContainLyric'] as bool? : null;
+    final workScanQueued = decoded['workScanQueued'] as bool?;
+    _access.status = KikoeruWritebackStatus.allowed;
+    _access.lastErrorMessage = null;
+    return KikoeruWritebackUploadResult(
+      success: true,
+      status: KikoeruWritebackStatus.allowed,
+      savedPath: savedPath,
+      savedName: savedName,
+      isContainLyric: isContainLyric,
+      workScanQueued: workScanQueued,
+    );
+  }
+
+  bool _isConflictError(
+    KikoeruWritebackConflictStrategy onConflict,
+    String? message,
+  ) {
+    if (onConflict == KikoeruWritebackConflictStrategy.error) return true;
+    final lower = message?.toLowerCase() ?? '';
+    return lower.contains('exist') ||
+        lower.contains('conflict') ||
+        lower.contains('directory') ||
+        lower.contains('symlink') ||
+        lower.contains('同名') ||
+        lower.contains('已存在') ||
+        lower.contains('目录') ||
+        lower.contains('符号链接');
   }
 
   void close() => _access.close();

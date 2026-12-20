@@ -314,41 +314,29 @@ abstract class AppLocalizations {
   /// **'缓存歌词写回 {written} 个，未写回 {skipped} 个。'**
   String cacheWritebackSummary(String written, String skipped);
 
-  /// No description provided for @writebackCheck.
-  ///
-  /// In zh, this message translates to:
-  /// **'检查写回权限'**
-  String get writebackCheck;
-
-  /// No description provided for @writebackChecking.
-  ///
-  /// In zh, this message translates to:
-  /// **'正在检查写回权限…'**
-  String get writebackChecking;
-
-  /// No description provided for @writebackUnknown.
-  ///
-  /// In zh, this message translates to:
-  /// **'尚未检查写回权限'**
-  String get writebackUnknown;
-
   /// No description provided for @writebackReady.
   ///
   /// In zh, this message translates to:
-  /// **'已允许写回'**
+  /// **'可写回服务端'**
   String get writebackReady;
-
-  /// No description provided for @writebackDisabled.
-  ///
-  /// In zh, this message translates to:
-  /// **'服务端未开启写回'**
-  String get writebackDisabled;
 
   /// No description provided for @writebackUnsupported.
   ///
   /// In zh, this message translates to:
-  /// **'服务端暂不支持写回'**
+  /// **'服务端版本不支持作品文件管理，请升级服务端'**
   String get writebackUnsupported;
+
+  /// No description provided for @writebackRemoteReadonly.
+  ///
+  /// In zh, this message translates to:
+  /// **'远程媒体库只读'**
+  String get writebackRemoteReadonly;
+
+  /// No description provided for @writebackRemoteReadonlyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'该作品位于远程只读媒体库（如 OpenList），不支持写入文件。'**
+  String get writebackRemoteReadonlyHint;
 
   /// No description provided for @writebackLoginRequired.
   ///
@@ -359,62 +347,266 @@ abstract class AppLocalizations {
   /// No description provided for @writebackRoleForbidden.
   ///
   /// In zh, this message translates to:
-  /// **'该账号没有写回权限'**
+  /// **'需要普通用户或管理员账号才能写入作品文件'**
   String get writebackRoleForbidden;
 
-  /// No description provided for @writebackKeyRequired.
+  /// No description provided for @writebackInvalidRequest.
   ///
   /// In zh, this message translates to:
-  /// **'请填写写回密钥'**
-  String get writebackKeyRequired;
-
-  /// No description provided for @writebackKeyInvalid.
-  ///
-  /// In zh, this message translates to:
-  /// **'写回密钥不正确'**
-  String get writebackKeyInvalid;
-
-  /// No description provided for @writebackUnconfigured.
-  ///
-  /// In zh, this message translates to:
-  /// **'服务端尚未配置写回密钥'**
-  String get writebackUnconfigured;
+  /// **'目标路径或参数非法'**
+  String get writebackInvalidRequest;
 
   /// No description provided for @writebackSourceUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'音轨或源目录不可用'**
+  /// **'作品或目标目录不存在'**
   String get writebackSourceUnavailable;
 
-  /// No description provided for @writebackDirectoryUnwritable.
+  /// No description provided for @writebackLocalLyricsMissing.
   ///
   /// In zh, this message translates to:
-  /// **'音轨目录无法写入'**
-  String get writebackDirectoryUnwritable;
+  /// **'本地歌词文件不存在'**
+  String get writebackLocalLyricsMissing;
 
   /// No description provided for @writebackConflict.
   ///
   /// In zh, this message translates to:
-  /// **'已有不同内容的写回歌词'**
+  /// **'同名文件冲突或目标为目录/符号链接'**
   String get writebackConflict;
+
+  /// No description provided for @writebackInsufficientStorage.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务端磁盘空间不足'**
+  String get writebackInsufficientStorage;
 
   /// No description provided for @writebackNetworkError.
   ///
   /// In zh, this message translates to:
-  /// **'无法连接写回服务'**
+  /// **'无法连接服务端'**
   String get writebackNetworkError;
 
   /// No description provided for @writebackFailed.
   ///
   /// In zh, this message translates to:
-  /// **'写回验证或保存失败'**
+  /// **'写回失败'**
   String get writebackFailed;
 
-  /// No description provided for @writebackRetry.
+  /// No description provided for @writebackToServer.
   ///
   /// In zh, this message translates to:
-  /// **'重试写回'**
-  String get writebackRetry;
+  /// **'写回服务端'**
+  String get writebackToServer;
+
+  /// No description provided for @dictationWritebackSwitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'回写服务端'**
+  String get dictationWritebackSwitch;
+
+  /// No description provided for @dictationWritebackTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要支持作品文件管理接口（/api/files）的 Kikoeru 服务端，且远程只读媒体库不支持写回。'**
+  String get dictationWritebackTooltip;
+
+  /// No description provided for @dictationWritebackDefaultLocation.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认写入位置'**
+  String get dictationWritebackDefaultLocation;
+
+  /// No description provided for @writebackLocationDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认写入位置'**
+  String get writebackLocationDialogTitle;
+
+  /// No description provided for @writebackLocationKikoetaLrc.
+  ///
+  /// In zh, this message translates to:
+  /// **'kikoeta.lrc'**
+  String get writebackLocationKikoetaLrc;
+
+  /// No description provided for @writebackLocationKikoetaLrcHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'统一写入作品根目录下的 kikoeta.lrc 文件夹'**
+  String get writebackLocationKikoetaLrcHint;
+
+  /// No description provided for @writebackLocationMediaDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'媒体文件路径（默认）'**
+  String get writebackLocationMediaDir;
+
+  /// No description provided for @writebackLocationMediaDirHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'写入各音轨所在的文件夹'**
+  String get writebackLocationMediaDirHint;
+
+  /// No description provided for @writebackLocationCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义路径'**
+  String get writebackLocationCustom;
+
+  /// No description provided for @writebackLocationCustomHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'指定相对于作品目录或媒体目录的文件夹名'**
+  String get writebackLocationCustomHint;
+
+  /// No description provided for @writebackCustomPathAbsolute.
+  ///
+  /// In zh, this message translates to:
+  /// **'绝对路径（作品目录）'**
+  String get writebackCustomPathAbsolute;
+
+  /// No description provided for @writebackCustomPathRelative.
+  ///
+  /// In zh, this message translates to:
+  /// **'相对路径（媒体目录）'**
+  String get writebackCustomPathRelative;
+
+  /// No description provided for @writebackCustomFolderLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件夹名称'**
+  String get writebackCustomFolderLabel;
+
+  /// No description provided for @writebackCustomFolderHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'例如 lyrics 或 lyrics/zh'**
+  String get writebackCustomFolderHint;
+
+  /// No description provided for @writebackCustomFolderEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入文件夹名称'**
+  String get writebackCustomFolderEmpty;
+
+  /// No description provided for @writebackLocationPreviewWorkRoot.
+  ///
+  /// In zh, this message translates to:
+  /// **'作品根目录/{folder}'**
+  String writebackLocationPreviewWorkRoot(String folder);
+
+  /// No description provided for @writebackLocationPreviewMediaDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'媒体目录/{folder}'**
+  String writebackLocationPreviewMediaDir(String folder);
+
+  /// No description provided for @writebackDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'写回歌词到服务端'**
+  String get writebackDialogTitle;
+
+  /// No description provided for @writebackLoadingTree.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取作品目录…'**
+  String get writebackLoadingTree;
+
+  /// No description provided for @writebackTargetDirLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标目录'**
+  String get writebackTargetDirLabel;
+
+  /// No description provided for @writebackTargetDirHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空表示作品根目录，支持多级路径如 lyrics/zh'**
+  String get writebackTargetDirHint;
+
+  /// No description provided for @writebackRootDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'作品根目录（/）'**
+  String get writebackRootDir;
+
+  /// No description provided for @writebackDirModeTrack.
+  ///
+  /// In zh, this message translates to:
+  /// **'各音轨所在目录（默认）'**
+  String get writebackDirModeTrack;
+
+  /// No description provided for @writebackDirModeCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'统一指定目录'**
+  String get writebackDirModeCustom;
+
+  /// No description provided for @writebackWillCreateDir.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标目录不存在，写回时将自动逐级创建'**
+  String get writebackWillCreateDir;
+
+  /// No description provided for @writebackFileNameLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件名'**
+  String get writebackFileNameLabel;
+
+  /// No description provided for @writebackConflictStrategyLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'同名冲突策略'**
+  String get writebackConflictStrategyLabel;
+
+  /// No description provided for @writebackConflictRename.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动重命名（默认）'**
+  String get writebackConflictRename;
+
+  /// No description provided for @writebackConflictOverwrite.
+  ///
+  /// In zh, this message translates to:
+  /// **'覆盖同名文件'**
+  String get writebackConflictOverwrite;
+
+  /// No description provided for @writebackConflictError.
+  ///
+  /// In zh, this message translates to:
+  /// **'同名时报错'**
+  String get writebackConflictError;
+
+  /// No description provided for @writebackInvalidPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'目录路径无效（禁止前导 /、空段 //、. / ..、盘符、控制/非法字符及保留名）'**
+  String get writebackInvalidPath;
+
+  /// No description provided for @writebackInvalidFileName.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件名不能为空且不能包含路径分隔符或非法字符'**
+  String get writebackInvalidFileName;
+
+  /// No description provided for @writebackConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始写回'**
+  String get writebackConfirm;
+
+  /// No description provided for @writebackSavedPath.
+  ///
+  /// In zh, this message translates to:
+  /// **'已写回：{path}'**
+  String writebackSavedPath(String path);
+
+  /// No description provided for @writebackSuccessSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'已成功写回 {count} 个歌词文件到服务端。'**
+  String writebackSuccessSummary(String count);
 
   /// No description provided for @webdavUploadOverwrite.
   ///
@@ -1103,20 +1295,8 @@ abstract class AppLocalizations {
   /// No description provided for @dictationSourceWritebackFailed.
   ///
   /// In zh, this message translates to:
-  /// **'部分歌词未能写入音轨目录，已保存在本地歌词库。'**
+  /// **'部分歌词未能写入服务端，已保存在本地歌词库。'**
   String get dictationSourceWritebackFailed;
-
-  /// No description provided for @sheetsLyricsWritebackKey.
-  ///
-  /// In zh, this message translates to:
-  /// **'歌词写回密钥'**
-  String get sheetsLyricsWritebackKey;
-
-  /// No description provided for @sheetsLyricsWritebackKeyHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'16 位英文字母或数字，区分大小写'**
-  String get sheetsLyricsWritebackKeyHint;
 
   /// pages/dictation_translation_page.dart: _start
   ///

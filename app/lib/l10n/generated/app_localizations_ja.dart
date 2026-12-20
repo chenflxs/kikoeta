@@ -122,55 +122,163 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get writebackCheck => '書き戻し権限を確認';
+  String get writebackReady => 'サーバーへの書き戻しが可能';
 
   @override
-  String get writebackChecking => '書き戻し権限を確認中…';
+  String get writebackUnsupported => 'サーバーが作品ファイル管理に対応していません。サーバーを更新してください。';
 
   @override
-  String get writebackUnknown => '書き戻し権限は未確認です';
+  String get writebackRemoteReadonly => 'リモートメディアライブラリは読み取り専用です';
 
   @override
-  String get writebackReady => '書き戻しが許可されています';
-
-  @override
-  String get writebackDisabled => 'サーバーの書き戻しは無効です';
-
-  @override
-  String get writebackUnsupported => 'このサーバーは書き戻しに対応していません';
+  String get writebackRemoteReadonlyHint =>
+      'この作品は読み取り専用のリモートライブラリ（OpenList など）にあるため書き込めません。';
 
   @override
   String get writebackLoginRequired => 'このサイトにログインするか、認証情報を更新してください';
 
   @override
-  String get writebackRoleForbidden => 'このアカウントには書き戻し権限がありません';
+  String get writebackRoleForbidden => '作品ファイルを書き込むには一般ユーザーまたは管理者アカウントが必要です';
 
   @override
-  String get writebackKeyRequired => '書き戻しキーを入力してください';
+  String get writebackInvalidRequest => '対象パスまたはパラメーターが無効です';
 
   @override
-  String get writebackKeyInvalid => '書き戻しキーが正しくありません';
+  String get writebackSourceUnavailable => '作品または対象フォルダーが見つかりません';
 
   @override
-  String get writebackUnconfigured => 'サーバーに書き戻しキーが設定されていません';
+  String get writebackLocalLyricsMissing => 'ローカルの歌詞ファイルが見つかりません';
 
   @override
-  String get writebackSourceUnavailable => '元の音声またはフォルダーが利用できません';
+  String get writebackConflict => '同名ファイルの競合、または対象がフォルダー/シンボリックリンクです';
 
   @override
-  String get writebackDirectoryUnwritable => '音声フォルダーに書き込めません';
+  String get writebackInsufficientStorage => 'サーバーのディスク容量が不足しています';
 
   @override
-  String get writebackConflict => '内容の異なる書き戻し歌詞が既に存在します';
+  String get writebackNetworkError => 'サーバーに接続できません';
 
   @override
-  String get writebackNetworkError => '書き戻しサービスに接続できません';
+  String get writebackFailed => '書き戻しに失敗しました';
 
   @override
-  String get writebackFailed => '書き戻しの認証または保存に失敗しました';
+  String get writebackToServer => 'サーバーへ書き戻す';
 
   @override
-  String get writebackRetry => '書き戻しを再試行';
+  String get dictationWritebackSwitch => 'サーバーへ書き戻す';
+
+  @override
+  String get dictationWritebackTooltip =>
+      '作品ファイル管理API（/api/files）に対応した Kikoeru サーバーが必要です。読み取り専用のリモートライブラリには書き戻せません。';
+
+  @override
+  String get dictationWritebackDefaultLocation => '既定の書き込み先';
+
+  @override
+  String get writebackLocationDialogTitle => '既定の書き込み先';
+
+  @override
+  String get writebackLocationKikoetaLrc => 'kikoeta.lrc';
+
+  @override
+  String get writebackLocationKikoetaLrcHint =>
+      '作品ルート直下の kikoeta.lrc フォルダーに書き込む';
+
+  @override
+  String get writebackLocationMediaDir => '音声ファイルのフォルダー（既定）';
+
+  @override
+  String get writebackLocationMediaDirHint => '各音声トラックと同じフォルダーに書き込む';
+
+  @override
+  String get writebackLocationCustom => 'カスタムパス';
+
+  @override
+  String get writebackLocationCustomHint => '作品ルートまたは音声フォルダーからの相対フォルダー名を指定';
+
+  @override
+  String get writebackCustomPathAbsolute => '絶対パス（作品ルート）';
+
+  @override
+  String get writebackCustomPathRelative => '相対パス（音声フォルダー）';
+
+  @override
+  String get writebackCustomFolderLabel => 'フォルダー名';
+
+  @override
+  String get writebackCustomFolderHint => '例：lyrics または lyrics/zh';
+
+  @override
+  String get writebackCustomFolderEmpty => 'フォルダー名を入力してください';
+
+  @override
+  String writebackLocationPreviewWorkRoot(String folder) {
+    return '作品ルート/$folder';
+  }
+
+  @override
+  String writebackLocationPreviewMediaDir(String folder) {
+    return '音声フォルダー/$folder';
+  }
+
+  @override
+  String get writebackDialogTitle => '歌詞をサーバーへ書き戻す';
+
+  @override
+  String get writebackLoadingTree => '作品フォルダーを読み込み中…';
+
+  @override
+  String get writebackTargetDirLabel => '保存先フォルダー';
+
+  @override
+  String get writebackTargetDirHint => '空欄で作品ルート。lyrics/zh のような多階層パスも指定できます';
+
+  @override
+  String get writebackRootDir => '作品ルート（/）';
+
+  @override
+  String get writebackDirModeTrack => '各音声のフォルダー（既定）';
+
+  @override
+  String get writebackDirModeCustom => '単一フォルダーを指定';
+
+  @override
+  String get writebackWillCreateDir => '存在しないフォルダーは書き戻し時に自動作成されます';
+
+  @override
+  String get writebackFileNameLabel => 'ファイル名';
+
+  @override
+  String get writebackConflictStrategyLabel => '同名ファイルの競合時';
+
+  @override
+  String get writebackConflictRename => '自動リネーム（既定）';
+
+  @override
+  String get writebackConflictOverwrite => '上書き';
+
+  @override
+  String get writebackConflictError => 'エラーにする';
+
+  @override
+  String get writebackInvalidPath =>
+      'パスが無効です（先頭 /、空の区切り //、. / ..、ドライブ文字、制御/無効文字、予約名は使用不可）';
+
+  @override
+  String get writebackInvalidFileName => 'ファイル名は空にできず、区切り文字や無効文字を含められません';
+
+  @override
+  String get writebackConfirm => '書き戻す';
+
+  @override
+  String writebackSavedPath(String path) {
+    return '書き戻し済み：$path';
+  }
+
+  @override
+  String writebackSuccessSummary(String count) {
+    return '$count 件の歌詞ファイルをサーバーへ書き戻しました。';
+  }
 
   @override
   String get webdavUploadOverwrite => 'ローカルデータでクラウドを上書き';
@@ -532,13 +640,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get dictationSourceWritebackFailed =>
-      '一部の歌詞を音声と同じフォルダーに書き込めなかったため、ローカルの歌詞ライブラリに保存しました。';
-
-  @override
-  String get sheetsLyricsWritebackKey => '歌詞の書き戻しキー';
-
-  @override
-  String get sheetsLyricsWritebackKeyHint => '半角英数字16文字、大文字と小文字を区別します';
+      '一部の歌詞をサーバーへ書き込めなかったため、ローカルの歌詞ライブラリに保存しました。';
 
   @override
   String dictationTranslationPageStartAppendLog(String error) {

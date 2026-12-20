@@ -120,55 +120,161 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get writebackCheck => '检查写回权限';
+  String get writebackReady => '可写回服务端';
 
   @override
-  String get writebackChecking => '正在检查写回权限…';
+  String get writebackUnsupported => '服务端版本不支持作品文件管理，请升级服务端';
 
   @override
-  String get writebackUnknown => '尚未检查写回权限';
+  String get writebackRemoteReadonly => '远程媒体库只读';
 
   @override
-  String get writebackReady => '已允许写回';
-
-  @override
-  String get writebackDisabled => '服务端未开启写回';
-
-  @override
-  String get writebackUnsupported => '服务端暂不支持写回';
+  String get writebackRemoteReadonlyHint => '该作品位于远程只读媒体库（如 OpenList），不支持写入文件。';
 
   @override
   String get writebackLoginRequired => '请登录该站或更新登录信息';
 
   @override
-  String get writebackRoleForbidden => '该账号没有写回权限';
+  String get writebackRoleForbidden => '需要普通用户或管理员账号才能写入作品文件';
 
   @override
-  String get writebackKeyRequired => '请填写写回密钥';
+  String get writebackInvalidRequest => '目标路径或参数非法';
 
   @override
-  String get writebackKeyInvalid => '写回密钥不正确';
+  String get writebackSourceUnavailable => '作品或目标目录不存在';
 
   @override
-  String get writebackUnconfigured => '服务端尚未配置写回密钥';
+  String get writebackLocalLyricsMissing => '本地歌词文件不存在';
 
   @override
-  String get writebackSourceUnavailable => '音轨或源目录不可用';
+  String get writebackConflict => '同名文件冲突或目标为目录/符号链接';
 
   @override
-  String get writebackDirectoryUnwritable => '音轨目录无法写入';
+  String get writebackInsufficientStorage => '服务端磁盘空间不足';
 
   @override
-  String get writebackConflict => '已有不同内容的写回歌词';
+  String get writebackNetworkError => '无法连接服务端';
 
   @override
-  String get writebackNetworkError => '无法连接写回服务';
+  String get writebackFailed => '写回失败';
 
   @override
-  String get writebackFailed => '写回验证或保存失败';
+  String get writebackToServer => '写回服务端';
 
   @override
-  String get writebackRetry => '重试写回';
+  String get dictationWritebackSwitch => '回写服务端';
+
+  @override
+  String get dictationWritebackTooltip =>
+      '需要支持作品文件管理接口（/api/files）的 Kikoeru 服务端，且远程只读媒体库不支持写回。';
+
+  @override
+  String get dictationWritebackDefaultLocation => '默认写入位置';
+
+  @override
+  String get writebackLocationDialogTitle => '默认写入位置';
+
+  @override
+  String get writebackLocationKikoetaLrc => 'kikoeta.lrc';
+
+  @override
+  String get writebackLocationKikoetaLrcHint => '统一写入作品根目录下的 kikoeta.lrc 文件夹';
+
+  @override
+  String get writebackLocationMediaDir => '媒体文件路径（默认）';
+
+  @override
+  String get writebackLocationMediaDirHint => '写入各音轨所在的文件夹';
+
+  @override
+  String get writebackLocationCustom => '自定义路径';
+
+  @override
+  String get writebackLocationCustomHint => '指定相对于作品目录或媒体目录的文件夹名';
+
+  @override
+  String get writebackCustomPathAbsolute => '绝对路径（作品目录）';
+
+  @override
+  String get writebackCustomPathRelative => '相对路径（媒体目录）';
+
+  @override
+  String get writebackCustomFolderLabel => '文件夹名称';
+
+  @override
+  String get writebackCustomFolderHint => '例如 lyrics 或 lyrics/zh';
+
+  @override
+  String get writebackCustomFolderEmpty => '请输入文件夹名称';
+
+  @override
+  String writebackLocationPreviewWorkRoot(String folder) {
+    return '作品根目录/$folder';
+  }
+
+  @override
+  String writebackLocationPreviewMediaDir(String folder) {
+    return '媒体目录/$folder';
+  }
+
+  @override
+  String get writebackDialogTitle => '写回歌词到服务端';
+
+  @override
+  String get writebackLoadingTree => '正在读取作品目录…';
+
+  @override
+  String get writebackTargetDirLabel => '目标目录';
+
+  @override
+  String get writebackTargetDirHint => '留空表示作品根目录，支持多级路径如 lyrics/zh';
+
+  @override
+  String get writebackRootDir => '作品根目录（/）';
+
+  @override
+  String get writebackDirModeTrack => '各音轨所在目录（默认）';
+
+  @override
+  String get writebackDirModeCustom => '统一指定目录';
+
+  @override
+  String get writebackWillCreateDir => '目标目录不存在，写回时将自动逐级创建';
+
+  @override
+  String get writebackFileNameLabel => '文件名';
+
+  @override
+  String get writebackConflictStrategyLabel => '同名冲突策略';
+
+  @override
+  String get writebackConflictRename => '自动重命名（默认）';
+
+  @override
+  String get writebackConflictOverwrite => '覆盖同名文件';
+
+  @override
+  String get writebackConflictError => '同名时报错';
+
+  @override
+  String get writebackInvalidPath =>
+      '目录路径无效（禁止前导 /、空段 //、. / ..、盘符、控制/非法字符及保留名）';
+
+  @override
+  String get writebackInvalidFileName => '文件名不能为空且不能包含路径分隔符或非法字符';
+
+  @override
+  String get writebackConfirm => '开始写回';
+
+  @override
+  String writebackSavedPath(String path) {
+    return '已写回：$path';
+  }
+
+  @override
+  String writebackSuccessSummary(String count) {
+    return '已成功写回 $count 个歌词文件到服务端。';
+  }
 
   @override
   String get webdavUploadOverwrite => '上传本地数据覆盖云端';
@@ -521,13 +627,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dictationTranslationPageStartUpdate5 => '正在写入歌词库';
 
   @override
-  String get dictationSourceWritebackFailed => '部分歌词未能写入音轨目录，已保存在本地歌词库。';
-
-  @override
-  String get sheetsLyricsWritebackKey => '歌词写回密钥';
-
-  @override
-  String get sheetsLyricsWritebackKeyHint => '16 位英文字母或数字，区分大小写';
+  String get dictationSourceWritebackFailed => '部分歌词未能写入服务端，已保存在本地歌词库。';
 
   @override
   String dictationTranslationPageStartAppendLog(String error) {
@@ -3542,55 +3642,161 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get writebackCheck => '檢查寫回權限';
+  String get writebackReady => '可寫回伺服器';
 
   @override
-  String get writebackChecking => '正在檢查寫回權限…';
+  String get writebackUnsupported => '伺服器版本不支援作品檔案管理，請升級伺服器';
 
   @override
-  String get writebackUnknown => '尚未檢查寫回權限';
+  String get writebackRemoteReadonly => '遠端媒體庫唯讀';
 
   @override
-  String get writebackReady => '已允許寫回';
-
-  @override
-  String get writebackDisabled => '伺服器未開啟寫回';
-
-  @override
-  String get writebackUnsupported => '伺服器暫不支援寫回';
+  String get writebackRemoteReadonlyHint => '此作品位於遠端唯讀媒體庫（如 OpenList），不支援寫入檔案。';
 
   @override
   String get writebackLoginRequired => '請登入該站或更新登入資訊';
 
   @override
-  String get writebackRoleForbidden => '此帳號沒有寫回權限';
+  String get writebackRoleForbidden => '需要一般使用者或管理員帳號才能寫入作品檔案';
 
   @override
-  String get writebackKeyRequired => '請填寫寫回金鑰';
+  String get writebackInvalidRequest => '目標路徑或參數無效';
 
   @override
-  String get writebackKeyInvalid => '寫回金鑰不正確';
+  String get writebackSourceUnavailable => '作品或目標目錄不存在';
 
   @override
-  String get writebackUnconfigured => '伺服器尚未設定寫回金鑰';
+  String get writebackLocalLyricsMissing => '本機歌詞檔案不存在';
 
   @override
-  String get writebackSourceUnavailable => '音軌或來源目錄無法使用';
+  String get writebackConflict => '同名檔案衝突或目標為目錄/符號連結';
 
   @override
-  String get writebackDirectoryUnwritable => '音軌目錄無法寫入';
+  String get writebackInsufficientStorage => '伺服器磁碟空間不足';
 
   @override
-  String get writebackConflict => '已有不同內容的寫回歌詞';
+  String get writebackNetworkError => '無法連線至伺服器';
 
   @override
-  String get writebackNetworkError => '無法連線至寫回服務';
+  String get writebackFailed => '寫回失敗';
 
   @override
-  String get writebackFailed => '寫回驗證或儲存失敗';
+  String get writebackToServer => '寫回伺服器';
 
   @override
-  String get writebackRetry => '重試寫回';
+  String get dictationWritebackSwitch => '寫回伺服器';
+
+  @override
+  String get dictationWritebackTooltip =>
+      '需要支援作品檔案管理介面（/api/files）的 Kikoeru 伺服器，且遠端唯讀媒體庫不支援寫回。';
+
+  @override
+  String get dictationWritebackDefaultLocation => '預設寫入位置';
+
+  @override
+  String get writebackLocationDialogTitle => '預設寫入位置';
+
+  @override
+  String get writebackLocationKikoetaLrc => 'kikoeta.lrc';
+
+  @override
+  String get writebackLocationKikoetaLrcHint => '統一寫入作品根目錄下的 kikoeta.lrc 資料夾';
+
+  @override
+  String get writebackLocationMediaDir => '媒體檔案路徑（預設）';
+
+  @override
+  String get writebackLocationMediaDirHint => '寫入各音軌所在的資料夾';
+
+  @override
+  String get writebackLocationCustom => '自訂路徑';
+
+  @override
+  String get writebackLocationCustomHint => '指定相對於作品目錄或媒體目錄的資料夾名稱';
+
+  @override
+  String get writebackCustomPathAbsolute => '絕對路徑（作品目錄）';
+
+  @override
+  String get writebackCustomPathRelative => '相對路徑（媒體目錄）';
+
+  @override
+  String get writebackCustomFolderLabel => '資料夾名稱';
+
+  @override
+  String get writebackCustomFolderHint => '例如 lyrics 或 lyrics/zh';
+
+  @override
+  String get writebackCustomFolderEmpty => '請輸入資料夾名稱';
+
+  @override
+  String writebackLocationPreviewWorkRoot(String folder) {
+    return '作品根目錄/$folder';
+  }
+
+  @override
+  String writebackLocationPreviewMediaDir(String folder) {
+    return '媒體目錄/$folder';
+  }
+
+  @override
+  String get writebackDialogTitle => '寫回歌詞至伺服器';
+
+  @override
+  String get writebackLoadingTree => '正在讀取作品目錄…';
+
+  @override
+  String get writebackTargetDirLabel => '目標目錄';
+
+  @override
+  String get writebackTargetDirHint => '留空代表作品根目錄，支援多層路徑如 lyrics/zh';
+
+  @override
+  String get writebackRootDir => '作品根目錄（/）';
+
+  @override
+  String get writebackDirModeTrack => '各音軌所在目錄（預設）';
+
+  @override
+  String get writebackDirModeCustom => '統一指定目錄';
+
+  @override
+  String get writebackWillCreateDir => '目標目錄不存在，寫回時將自動逐層建立';
+
+  @override
+  String get writebackFileNameLabel => '檔名';
+
+  @override
+  String get writebackConflictStrategyLabel => '同名衝突策略';
+
+  @override
+  String get writebackConflictRename => '自動重新命名（預設）';
+
+  @override
+  String get writebackConflictOverwrite => '覆蓋同名檔案';
+
+  @override
+  String get writebackConflictError => '同名時報錯';
+
+  @override
+  String get writebackInvalidPath =>
+      '目錄路徑無效（禁止前導 /、空段 //、. / ..、磁碟機代號、控制/無效字元及保留名稱）';
+
+  @override
+  String get writebackInvalidFileName => '檔名不可為空且不可包含路徑分隔符號或無效字元';
+
+  @override
+  String get writebackConfirm => '開始寫回';
+
+  @override
+  String writebackSavedPath(String path) {
+    return '已寫回：$path';
+  }
+
+  @override
+  String writebackSuccessSummary(String count) {
+    return '已成功寫回 $count 個歌詞檔案至伺服器。';
+  }
 
   @override
   String get webdavUploadOverwrite => '上傳本機資料覆蓋雲端';
@@ -3943,13 +4149,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get dictationTranslationPageStartUpdate5 => '正在寫入歌詞庫';
 
   @override
-  String get dictationSourceWritebackFailed => '部分歌詞未能寫入音軌目錄，已儲存在本機歌詞庫。';
-
-  @override
-  String get sheetsLyricsWritebackKey => '歌詞寫回金鑰';
-
-  @override
-  String get sheetsLyricsWritebackKeyHint => '16 位英文字母或數字，區分大小寫';
+  String get dictationSourceWritebackFailed => '部分歌詞未能寫入伺服器，已儲存在本機歌詞庫。';
 
   @override
   String dictationTranslationPageStartAppendLog(String error) {

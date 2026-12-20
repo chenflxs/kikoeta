@@ -52,23 +52,83 @@
       }
     }
   },
-  "writebackCheck": "检查写回权限",
-  "writebackChecking": "正在检查写回权限…",
-  "writebackUnknown": "尚未检查写回权限",
-  "writebackReady": "已允许写回",
-  "writebackDisabled": "服务端未开启写回",
-  "writebackUnsupported": "服务端暂不支持写回",
+  "writebackReady": "可写回服务端",
+  "writebackUnsupported": "服务端版本不支持作品文件管理，请升级服务端",
+  "writebackRemoteReadonly": "远程媒体库只读",
+  "writebackRemoteReadonlyHint": "该作品位于远程只读媒体库（如 OpenList），不支持写入文件。",
   "writebackLoginRequired": "请登录该站或更新登录信息",
-  "writebackRoleForbidden": "该账号没有写回权限",
-  "writebackKeyRequired": "请填写写回密钥",
-  "writebackKeyInvalid": "写回密钥不正确",
-  "writebackUnconfigured": "服务端尚未配置写回密钥",
-  "writebackSourceUnavailable": "音轨或源目录不可用",
-  "writebackDirectoryUnwritable": "音轨目录无法写入",
-  "writebackConflict": "已有不同内容的写回歌词",
-  "writebackNetworkError": "无法连接写回服务",
-  "writebackFailed": "写回验证或保存失败",
-  "writebackRetry": "重试写回",
+  "writebackRoleForbidden": "需要普通用户或管理员账号才能写入作品文件",
+  "writebackInvalidRequest": "目标路径或参数非法",
+  "writebackSourceUnavailable": "作品或目标目录不存在",
+  "writebackLocalLyricsMissing": "本地歌词文件不存在",
+  "writebackConflict": "同名文件冲突或目标为目录/符号链接",
+  "writebackInsufficientStorage": "服务端磁盘空间不足",
+  "writebackNetworkError": "无法连接服务端",
+  "writebackFailed": "写回失败",
+  "writebackToServer": "写回服务端",
+  "dictationWritebackSwitch": "回写服务端",
+  "dictationWritebackTooltip": "需要支持作品文件管理接口（/api/files）的 Kikoeru 服务端，且远程只读媒体库不支持写回。",
+  "dictationWritebackDefaultLocation": "默认写入位置",
+  "writebackLocationDialogTitle": "默认写入位置",
+  "writebackLocationKikoetaLrc": "kikoeta.lrc",
+  "writebackLocationKikoetaLrcHint": "统一写入作品根目录下的 kikoeta.lrc 文件夹",
+  "writebackLocationMediaDir": "媒体文件路径（默认）",
+  "writebackLocationMediaDirHint": "写入各音轨所在的文件夹",
+  "writebackLocationCustom": "自定义路径",
+  "writebackLocationCustomHint": "指定相对于作品目录或媒体目录的文件夹名",
+  "writebackCustomPathAbsolute": "绝对路径（作品目录）",
+  "writebackCustomPathRelative": "相对路径（媒体目录）",
+  "writebackCustomFolderLabel": "文件夹名称",
+  "writebackCustomFolderHint": "例如 lyrics 或 lyrics/zh",
+  "writebackCustomFolderEmpty": "请输入文件夹名称",
+  "writebackLocationPreviewWorkRoot": "作品根目录/{folder}",
+  "@writebackLocationPreviewWorkRoot": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "writebackLocationPreviewMediaDir": "媒体目录/{folder}",
+  "@writebackLocationPreviewMediaDir": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "writebackDialogTitle": "写回歌词到服务端",
+  "writebackLoadingTree": "正在读取作品目录…",
+  "writebackTargetDirLabel": "目标目录",
+  "writebackTargetDirHint": "留空表示作品根目录，支持多级路径如 lyrics/zh",
+  "writebackRootDir": "作品根目录（/）",
+  "writebackDirModeTrack": "各音轨所在目录（默认）",
+  "writebackDirModeCustom": "统一指定目录",
+  "writebackWillCreateDir": "目标目录不存在，写回时将自动逐级创建",
+  "writebackFileNameLabel": "文件名",
+  "writebackConflictStrategyLabel": "同名冲突策略",
+  "writebackConflictRename": "自动重命名（默认）",
+  "writebackConflictOverwrite": "覆盖同名文件",
+  "writebackConflictError": "同名时报错",
+  "writebackInvalidPath": "目录路径无效（禁止前导 /、空段 //、. / ..、盘符、控制/非法字符及保留名）",
+  "writebackInvalidFileName": "文件名不能为空且不能包含路径分隔符或非法字符",
+  "writebackConfirm": "开始写回",
+  "writebackSavedPath": "已写回：{path}",
+  "@writebackSavedPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "writebackSuccessSummary": "已成功写回 {count} 个歌词文件到服务端。",
+  "@writebackSuccessSummary": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "webdavUploadOverwrite": "上传本地数据覆盖云端",
   "webdavDownloadOverwrite": "使用云端数据覆盖本地",
   "webdavMergeData": "合并本地与云端数据",
@@ -354,9 +414,7 @@
   "@dictationTranslationPageStartUpdate5": {
     "description": "pages/dictation_translation_page.dart: _start"
   },
-  "dictationSourceWritebackFailed": "部分歌词未能写入音轨目录，已保存在本地歌词库。",
-  "sheetsLyricsWritebackKey": "歌词写回密钥",
-  "sheetsLyricsWritebackKeyHint": "16 位英文字母或数字，区分大小写",
+  "dictationSourceWritebackFailed": "部分歌词未能写入服务端，已保存在本地歌词库。",
   "dictationTranslationPageStartAppendLog": "错误：{error}",
   "@dictationTranslationPageStartAppendLog": {
     "description": "pages/dictation_translation_page.dart: _start",

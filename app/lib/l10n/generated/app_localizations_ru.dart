@@ -124,59 +124,174 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get writebackCheck => 'Проверить право записи текстов';
+  String get writebackReady => 'Можно записать на сервер';
 
   @override
-  String get writebackChecking => 'Проверка права записи текстов…';
+  String get writebackUnsupported =>
+      'Сервер не поддерживает управление файлами произведений. Обновите сервер.';
 
   @override
-  String get writebackUnknown => 'Право записи текстов не проверено';
+  String get writebackRemoteReadonly => 'Удалённая медиатека только для чтения';
 
   @override
-  String get writebackReady => 'Запись текстов разрешена';
-
-  @override
-  String get writebackDisabled => 'Запись текстов отключена на сервере';
-
-  @override
-  String get writebackUnsupported => 'Сервер не поддерживает запись текстов';
+  String get writebackRemoteReadonlyHint =>
+      'Это произведение находится в удалённой библиотеке только для чтения (например, OpenList), запись невозможна.';
 
   @override
   String get writebackLoginRequired =>
       'Войдите на этот сервер или обновите учётные данные';
 
   @override
-  String get writebackRoleForbidden => 'У аккаунта нет права записи текстов';
+  String get writebackRoleForbidden =>
+      'Для записи файлов нужен аккаунт пользователя или администратора';
 
   @override
-  String get writebackKeyRequired => 'Введите ключ записи текстов';
+  String get writebackInvalidRequest => 'Недопустимый путь или параметр';
 
   @override
-  String get writebackKeyInvalid => 'Неверный ключ записи текстов';
+  String get writebackSourceUnavailable =>
+      'Произведение или целевая папка не найдены';
 
   @override
-  String get writebackUnconfigured =>
-      'На сервере не настроен ключ записи текстов';
+  String get writebackLocalLyricsMissing => 'Локальный файл текста не найден';
 
   @override
-  String get writebackSourceUnavailable => 'Исходный трек или папка недоступны';
+  String get writebackConflict =>
+      'Конфликт имени файла или цель является папкой/символьной ссылкой';
 
   @override
-  String get writebackDirectoryUnwritable =>
-      'Невозможно записать файл в папку трека';
+  String get writebackInsufficientStorage =>
+      'Недостаточно места на диске сервера';
 
   @override
-  String get writebackConflict => 'Уже существует текст с другим содержимым';
+  String get writebackNetworkError => 'Не удалось подключиться к серверу';
 
   @override
-  String get writebackNetworkError =>
-      'Не удалось подключиться к службе записи текстов';
+  String get writebackFailed => 'Не удалось записать файл';
 
   @override
-  String get writebackFailed => 'Ошибка проверки доступа или записи текстов';
+  String get writebackToServer => 'Записать на сервер';
 
   @override
-  String get writebackRetry => 'Повторить запись текстов';
+  String get dictationWritebackSwitch => 'Записывать на сервер';
+
+  @override
+  String get dictationWritebackTooltip =>
+      'Требуется сервер Kikoeru с поддержкой API файлов произведения (/api/files). Удалённые библиотеки только для чтения не поддерживаются.';
+
+  @override
+  String get dictationWritebackDefaultLocation => 'Папка записи по умолчанию';
+
+  @override
+  String get writebackLocationDialogTitle => 'Папка записи по умолчанию';
+
+  @override
+  String get writebackLocationKikoetaLrc => 'kikoeta.lrc';
+
+  @override
+  String get writebackLocationKikoetaLrcHint =>
+      'Записывать в папку kikoeta.lrc в корне произведения';
+
+  @override
+  String get writebackLocationMediaDir => 'Папка аудиофайла (по умолчанию)';
+
+  @override
+  String get writebackLocationMediaDirHint =>
+      'Записывать рядом с каждым аудиофайлом';
+
+  @override
+  String get writebackLocationCustom => 'Свой путь';
+
+  @override
+  String get writebackLocationCustomHint =>
+      'Укажите папку относительно корня произведения или папки трека';
+
+  @override
+  String get writebackCustomPathAbsolute => 'Абсолютный (корень)';
+
+  @override
+  String get writebackCustomPathRelative => 'Относительный (папка трека)';
+
+  @override
+  String get writebackCustomFolderLabel => 'Имя папки';
+
+  @override
+  String get writebackCustomFolderHint => 'например, lyrics или lyrics/zh';
+
+  @override
+  String get writebackCustomFolderEmpty => 'Введите имя папки';
+
+  @override
+  String writebackLocationPreviewWorkRoot(String folder) {
+    return 'Корень/$folder';
+  }
+
+  @override
+  String writebackLocationPreviewMediaDir(String folder) {
+    return 'Папка трека/$folder';
+  }
+
+  @override
+  String get writebackDialogTitle => 'Запись текстов на сервер';
+
+  @override
+  String get writebackLoadingTree => 'Загрузка каталога произведения…';
+
+  @override
+  String get writebackTargetDirLabel => 'Целевая папка';
+
+  @override
+  String get writebackTargetDirHint =>
+      'Пусто — корень произведения; поддерживаются пути вроде lyrics/zh';
+
+  @override
+  String get writebackRootDir => 'Корень произведения (/)';
+
+  @override
+  String get writebackDirModeTrack => 'Папка каждого трека (по умолчанию)';
+
+  @override
+  String get writebackDirModeCustom => 'Одна выбранная папка';
+
+  @override
+  String get writebackWillCreateDir =>
+      'Отсутствующая папка будет создана автоматически';
+
+  @override
+  String get writebackFileNameLabel => 'Имя файла';
+
+  @override
+  String get writebackConflictStrategyLabel => 'При совпадении имени';
+
+  @override
+  String get writebackConflictRename => 'Переименовать (по умолчанию)';
+
+  @override
+  String get writebackConflictOverwrite => 'Перезаписать файл';
+
+  @override
+  String get writebackConflictError => 'Вернуть ошибку';
+
+  @override
+  String get writebackInvalidPath =>
+      'Недопустимый путь (без начального /, пустых //, . / .., буквы диска, служебных/запрещённых символов и зарезервированных имён)';
+
+  @override
+  String get writebackInvalidFileName =>
+      'Имя файла не может быть пустым или содержать разделители и недопустимые символы';
+
+  @override
+  String get writebackConfirm => 'Записать';
+
+  @override
+  String writebackSavedPath(String path) {
+    return 'Записано: $path';
+  }
+
+  @override
+  String writebackSuccessSummary(String count) {
+    return 'На сервер записано файлов: $count.';
+  }
 
   @override
   String get webdavUploadOverwrite =>
@@ -562,14 +677,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dictationSourceWritebackFailed =>
-      'Некоторые тексты не удалось записать рядом с аудио. Они сохранены в локальной библиотеке текстов.';
-
-  @override
-  String get sheetsLyricsWritebackKey => 'Ключ записи текстов';
-
-  @override
-  String get sheetsLyricsWritebackKeyHint =>
-      '16 латинских букв или цифр с учётом регистра';
+      'Некоторые тексты не удалось записать на сервер. Они сохранены в локальной библиотеке текстов.';
 
   @override
   String dictationTranslationPageStartAppendLog(String error) {

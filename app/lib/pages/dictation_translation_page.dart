@@ -17,6 +17,7 @@ import '../services/kt_settings_cipher.dart';
 import '../services/kt_cache_sync.dart';
 import '../services/dictation_queue.dart';
 import '../widgets/dictation_queue_list.dart';
+import '../widgets/kikoeru_writeback_dialog.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/lyrics_library_service.dart';
 import '../services/settings_store.dart';
@@ -49,6 +50,10 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
   late final TextEditingController _usernameController;
   late final TextEditingController _passwordController;
   late bool _useLocal;
+  late bool _writebackEnabled;
+  late WritebackDefaultLocation _writebackLocation;
+  late KikoeruWritebackConflictStrategy _writebackConflict;
+  final _writebackTooltipKey = GlobalKey<TooltipState>();
   late final DictationQueue _session;
   bool _testing = false;
   bool _obscurePassword = true;
@@ -75,16 +80,30 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
         automaticallyMatched: widget.automaticallyMatched,
         sourceBase: app.isDlsite ? base : site?.url,
         sourceLoginEpoch: app.isDlsite ? app.dlsiteSessionEpoch : null,
-        lyricsWritebackKey: site?.lyricsWritebackKey ?? '',
         sourceHeaders: token == null || token.isEmpty
             ? const {}
             : {'Authorization': 'Bearer $token'},
       );
     }
     _session.addListener(_onSessionChanged);
+    widget.app.addListener(_onAppChanged);
     _useLocal =
         !Platform.isAndroid &&
         SettingsStore.get('kt_connection_mode') != 'network';
+    _lastCanWriteback = showDictationWritebackOption(widget.app);
+    _writebackEnabled = SettingsStore.get('kt_writeback_enabled') == '1';
+    _writebackLocation = WritebackDefaultLocation(
+      mode: WritebackLocationMode.fromStorage(
+        SettingsStore.get('kt_writeback_loc_mode'),
+      ),
+      customBase: WritebackCustomPathBase.fromStorage(
+        SettingsStore.get('kt_writeback_custom_base'),
+      ),
+      customFolder: SettingsStore.get('kt_writeback_custom_folder') ?? '',
+    );
+    _writebackConflict = KikoeruWritebackConflictStrategy.fromStorage(
+      SettingsStore.get('kt_writeback_conflict'),
+    );
     _networkController = TextEditingController(
       text: SettingsStore.get('kt_network_endpoint') ?? '',
     );
@@ -98,6 +117,7 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
 
   @override
   void dispose() {
+    widget.app.removeListener(_onAppChanged);
     _session.removeListener(_onSessionChanged);
     _networkController.dispose();
     _usernameController.dispose();
@@ -107,6 +127,16 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
 
   void _onSessionChanged() {
     if (mounted) setState(() {});
+  }
+
+  bool _lastCanWriteback = false;
+
+  void _onAppChanged() {
+    final canWriteback = showDictationWritebackOption(widget.app);
+    if (mounted && canWriteback != _lastCanWriteback) {
+      _lastCanWriteback = canWriteback;
+      setState(() {});
+    }
   }
 
   List<MediaNode> get _tracks => _session.tracks;
@@ -500,84 +530,144 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
     final work = entry.work;
     final workId = work.apiId;
     final sourceBase = entry.sourceBase;
-    final writeback =
+    final isCustomWork =
         job['status'] == 'completed' &&
-            workId != null &&
-            !_isDlsitePlayBase(sourceBase)
-        ? KikoeruLyricsWriteback.connect(
-            sourceBase,
-            entry.sourceHeaders,
-            key: entry.lyricsWritebackKey,
-            credentials: sourceBase == null
-                ? null
-                : () => writebackCredentialsFor(widget.app, sourceBase),
-          )
-        : null;
+        workId != null &&
+        sourceBase != null &&
+        !_isDlsitePlayBase(sourceBase);
     var saved = 0;
-    var wroteToSource = false;
-    final sourceFailures = <KikoeruWritebackStatus>{};
-    try {
-      for (
-        var index = 0;
-        index < rawResults.length && index < tracks.length;
-        index++
-      ) {
-        final raw = rawResults[index];
-        if (raw is! Map || raw['status'] != 'done') continue;
-        final trackIndex =
-            (raw['file_index'] as num?)?.toInt() ??
-            (files is List ? files.indexOf(raw['path']) : index);
-        if (trackIndex < 0 || trackIndex >= tracks.length) continue;
-        final urls = raw['download_urls'];
-        if (urls is! List || urls.isEmpty) continue;
-        String? lrcUrl;
-        final outputs = raw['outputs'];
-        if (outputs is List) {
-          for (var i = 0; i < outputs.length && i < urls.length; i++) {
-            if (outputs[i].toString().toLowerCase().endsWith('.lrc')) {
-              lrcUrl = urls[i].toString();
-              break;
+    final savedItems = <({String trackPath, String content})>[];
+    for (
+      var index = 0;
+      index < rawResults.length && index < tracks.length;
+      index++
+    ) {
+      final raw = rawResults[index];
+      if (raw is! Map || raw['status'] != 'done') continue;
+      final trackIndex =
+          (raw['file_index'] as num?)?.toInt() ??
+          (files is List ? files.indexOf(raw['path']) : index);
+      if (trackIndex < 0 || trackIndex >= tracks.length) continue;
+      final urls = raw['download_urls'];
+      if (urls is! List || urls.isEmpty) continue;
+      String? lrcUrl;
+      final outputs = raw['outputs'];
+      if (outputs is List) {
+        for (var i = 0; i < outputs.length && i < urls.length; i++) {
+          if (outputs[i].toString().toLowerCase().endsWith('.lrc')) {
+            lrcUrl = urls[i].toString();
+            break;
+          }
+        }
+      }
+      final bytes = await service.download(lrcUrl ?? urls.first.toString());
+      final content = utf8.decode(bytes, allowMalformed: true);
+      final track = tracks[trackIndex];
+      await LyricsLibraryService.instance.saveTranslatedLyrics(
+        workId: work.rj,
+        relativePath: ktLyricsRelativePath(work.rj, track.path),
+        content: content,
+      );
+      saved++;
+      if (isCustomWork && lrcUrl != null) {
+        savedItems.add((trackPath: track.path, content: content));
+      }
+    }
+    if (isCustomWork && savedItems.isNotEmpty) {
+      if (!_writebackEnabled) {
+        // Keep paths so toggling writeback on later allows manual upload.
+        entry.pendingWritebackPaths.addAll(savedItems.map((e) => e.trackPath));
+      } else {
+        final writer = KikoeruLyricsWriteback.connect(
+          sourceBase,
+          credentials: () => writebackCredentialsFor(widget.app, sourceBase),
+        );
+        if (writer != null) {
+          var wroteCount = 0;
+          final failures = <String>{};
+          try {
+            final capability = await writer.checkCapability();
+            if (capability == KikoeruWritebackStatus.unsupported) {
+              entry.writebackUnsupported = true;
+              _appendLog(l10n.writebackUnsupported);
+            } else if (capability != KikoeruWritebackStatus.allowed) {
+              entry.pendingWritebackPaths.addAll(
+                savedItems.map((e) => e.trackPath),
+              );
+              failures.add(capability.label(l10n));
+            } else {
+              final tree = await writer.fetchTree(workId);
+              if (tree == null) {
+                entry.pendingWritebackPaths.addAll(
+                  savedItems.map((e) => e.trackPath),
+                );
+                final label = writer.status.label(l10n);
+                final detail = writer.lastErrorMessage;
+                failures.add(
+                  detail != null && detail.isNotEmpty
+                      ? '$label: $detail'
+                      : label,
+                );
+              } else if (!tree.writable) {
+                _appendLog(l10n.writebackRemoteReadonly);
+              } else {
+                final knownDirs = Set<String>.of(tree.existingDirectories);
+                for (final item in savedItems) {
+                  final targetDir = _writebackLocation.resolveDirForTrack(
+                    item.trackPath,
+                  );
+                  final fileName = suggestedLrcFileName(item.trackPath);
+                  final result = await writer.upload(
+                    workId: workId,
+                    targetDir: targetDir,
+                    fileName: fileName,
+                    content: item.content,
+                    onConflict: _writebackConflict,
+                    knownExistingDirs: knownDirs,
+                  );
+                  if (result.success) {
+                    entry.pendingWritebackPaths.remove(item.trackPath);
+                    wroteCount++;
+                    final path =
+                        result.savedPath ??
+                        joinWorkRelativePath(targetDir, fileName);
+                    _appendLog(l10n.writebackSavedPath(path));
+                  } else {
+                    entry.pendingWritebackPaths.add(item.trackPath);
+                    final label = result.status.label(l10n);
+                    final detail = result.errorMessage;
+                    failures.add(
+                      detail != null && detail.isNotEmpty
+                          ? '$label: $detail'
+                          : label,
+                    );
+                  }
+                }
+              }
+            }
+          } catch (error) {
+            entry.pendingWritebackPaths.addAll(
+              savedItems.map((e) => e.trackPath),
+            );
+            failures.add(
+              '${KikoeruWritebackStatus.failed.label(l10n)}: $error',
+            );
+          } finally {
+            writer.close();
+            if (wroteCount > 0) {
+              ApiService.invalidateTracks(sourceBase, workId);
+            }
+            for (final failure in failures) {
+              _appendLog(failure);
+            }
+            if (failures.isNotEmpty) {
+              _appendLog(l10n.dictationSourceWritebackFailed);
             }
           }
         }
-        final bytes = await service.download(lrcUrl ?? urls.first.toString());
-        final content = utf8.decode(bytes, allowMalformed: true);
-        final track = tracks[trackIndex];
-        await LyricsLibraryService.instance.saveTranslatedLyrics(
-          workId: work.rj,
-          relativePath: ktLyricsRelativePath(work.rj, track.path),
-          content: content,
-        );
-        saved++;
-        if (writeback != null && workId != null && lrcUrl != null) {
-          final written = await writeback.write(
-            workId: workId,
-            mediaUrl: track.downloadUrl ?? track.url,
-            trackPath: track.path,
-            content: content,
-          );
-          if (written == true) {
-            wroteToSource = true;
-            entry.pendingWritebackPaths.remove(track.path);
-          }
-          if (written == false) {
-            entry.pendingWritebackPaths.add(track.path);
-            sourceFailures.add(writeback.status);
-          }
-        }
-      }
-      return saved;
-    } finally {
-      writeback?.close();
-      if (wroteToSource && sourceBase != null && workId != null) {
-        ApiService.invalidateTracks(sourceBase, workId);
-      }
-      if (sourceFailures.isNotEmpty) {
-        _appendLog(
-          '${l10n.dictationSourceWritebackFailed} ${sourceFailures.map((status) => status.label(l10n)).join(' / ')}',
-        );
       }
     }
+    return saved;
   }
 
   void _applyEvent(Map<String, dynamic> event) {
@@ -616,63 +706,110 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
     if (!_session.running) await _start(restartCancelled: false);
   }
 
-  Future<void> _retryWriteback(DictationQueueEntry entry) async {
+  Future<void> _writebackEntry(DictationQueueEntry entry) async {
     final base = entry.sourceBase;
     final id = entry.work.apiId;
     if (base == null ||
         id == null ||
         _isDlsitePlayBase(base) ||
-        entry.retryingWriteback) {
+        entry.retryingWriteback ||
+        entry.writebackUnsupported ||
+        !mounted) {
       return;
     }
+    final pendingTracks = entry.tracks
+        .where((track) => entry.pendingWritebackPaths.contains(track.path))
+        .toList();
+    if (pendingTracks.isEmpty) return;
+
     final writer = KikoeruLyricsWriteback.connect(
       base,
-      const {},
-      key: '',
       credentials: () => writebackCredentialsFor(widget.app, base),
     );
     if (writer == null) return;
+
     final l10n = context.l10n;
-    _session.update(() => entry.retryingWriteback = true);
-    final failures = <KikoeruWritebackStatus>{};
-    var wrote = false;
-    try {
-      for (final track
-          in entry.tracks
-              .where(
-                (track) => entry.pendingWritebackPaths.contains(track.path),
-              )
-              .toList()) {
-        final local = await LyricsLibraryService.instance.readForTranslation(
-          workId: entry.work.rj,
-          relativePath: ktLyricsRelativePath(entry.work.rj, track.path),
-        );
-        if (local == null) {
-          failures.add(KikoeruWritebackStatus.sourceUnavailable);
-          continue;
-        }
-        final result = await writer.write(
-          workId: id,
-          mediaUrl: track.downloadUrl ?? track.url,
+    final items = [
+      for (final track in pendingTracks)
+        KikoeruWritebackItem(
           trackPath: track.path,
-          content: local.sourceText,
-        );
-        if (result == true) {
-          entry.pendingWritebackPaths.remove(track.path);
-          wrote = true;
-        } else {
-          failures.add(writer.status);
+          defaultDir: _writebackLocation.resolveDirForTrack(track.path),
+          defaultFileName: suggestedLrcFileName(track.path),
+        ),
+    ];
+
+    try {
+      final plan = await showKikoeruWritebackDialog(
+        context,
+        workLabel: entry.label,
+        workTitle: entry.work.title,
+        workId: id,
+        writer: writer,
+        items: items,
+        initialConflict: _writebackConflict,
+      );
+      if (plan == null || !mounted) return;
+
+      final targetByPath = {
+        for (final target in plan.targets) target.trackPath: target,
+      };
+      final knownDirs = Set<String>.of(plan.existingDirs);
+      _session.update(() => entry.retryingWriteback = true);
+      final failures = <String>{};
+      var wroteCount = 0;
+      try {
+        for (final track in pendingTracks) {
+          final target = targetByPath[track.path];
+          if (target == null) continue;
+          final local = await LyricsLibraryService.instance.readForTranslation(
+            workId: entry.work.rj,
+            relativePath: ktLyricsRelativePath(entry.work.rj, track.path),
+          );
+          if (local == null) {
+            failures.add(
+              KikoeruWritebackStatus.localLyricsMissing.label(l10n),
+            );
+            continue;
+          }
+          final result = await writer.upload(
+            workId: id,
+            targetDir: target.targetDir,
+            fileName: target.fileName,
+            content: local.sourceText,
+            onConflict: plan.onConflict,
+            knownExistingDirs: knownDirs,
+          );
+          if (result.success) {
+            entry.pendingWritebackPaths.remove(track.path);
+            wroteCount++;
+            final path =
+                result.savedPath ??
+                joinWorkRelativePath(target.targetDir, target.fileName);
+            _appendLog(l10n.writebackSavedPath(path));
+          } else {
+            final label = result.status.label(l10n);
+            final detail = result.errorMessage;
+            failures.add(
+              detail != null && detail.isNotEmpty ? '$label: $detail' : label,
+            );
+          }
+        }
+      } catch (error) {
+        failures.add('${KikoeruWritebackStatus.failed.label(l10n)}: $error');
+      } finally {
+        if (wroteCount > 0) ApiService.invalidateTracks(base, id);
+        _session.update(() => entry.retryingWriteback = false);
+        for (final failure in failures) {
+          _appendLog(failure);
+        }
+        if (failures.isNotEmpty && mounted) {
+          _toast('${l10n.dictationSourceWritebackFailed} ${failures.first}');
+        } else if (wroteCount > 0 && mounted) {
+          _toast(l10n.writebackSuccessSummary(wroteCount.toString()));
         }
       }
-    } catch (_) {
-      failures.add(KikoeruWritebackStatus.failed);
     } finally {
       writer.close();
-      if (wrote) ApiService.invalidateTracks(base, id);
-      _session.update(() => entry.retryingWriteback = false);
-      for (final failure in failures) {
-        _appendLog(failure.label(l10n));
-      }
     }
   }
 
@@ -830,7 +967,8 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
       final hasLegacy = entries.any(
         (entry) => entry.sourceBase?.trim().isNotEmpty != true,
       );
-      final legacyBase = hasLegacy && sites.isNotEmpty && mounted
+      final legacyBase =
+          _writebackEnabled && hasLegacy && sites.isNotEmpty && mounted
           ? await _chooseCachedWritebackSite(sites)
           : null;
       if (!mounted) return;
@@ -850,6 +988,9 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
         credentials: (base) => writebackCredentialsFor(app, base),
         configuredBases: sites.map((site) => site.url),
         legacySourceBase: legacyBase,
+        defaultDirForTrack: _writebackLocation.resolveDirForTrack,
+        autoWriteback: _writebackEnabled,
+        onConflict: _writebackConflict,
       ).run(entries);
       saved = report.saved;
       skipped = report.skipped;
@@ -871,6 +1012,9 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
       );
       for (final status in report.failures.keys) {
         _appendLog(status.label(l10n));
+      }
+      for (final detail in report.errorDetails.toSet()) {
+        _appendLog(detail);
       }
       if (report.missingSource) _appendLog(l10n.cacheWritebackSourceMissing);
       _appendLog(
@@ -1192,6 +1336,46 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
     ],
   );
 
+  void _setWritebackEnabled(bool value) {
+    setState(() => _writebackEnabled = value);
+    SettingsStore.set('kt_writeback_enabled', value ? '1' : '0');
+  }
+
+  Future<void> _editWritebackLocation() async {
+    final result = await showWritebackLocationDialog(
+      context,
+      initial: _writebackLocation,
+    );
+    if (result == null || !mounted) return;
+    setState(() => _writebackLocation = result);
+    SettingsStore.set('kt_writeback_loc_mode', result.mode.storageValue);
+    SettingsStore.set(
+      'kt_writeback_custom_base',
+      result.customBase.storageValue,
+    );
+    SettingsStore.set('kt_writeback_custom_folder', result.customFolder);
+  }
+
+  Future<void> _editWritebackConflict() async {
+    final result = await showWritebackConflictDialog(
+      context,
+      initial: _writebackConflict,
+    );
+    if (result == null || !mounted) return;
+    setState(() => _writebackConflict = result);
+    SettingsStore.set('kt_writeback_conflict', result.apiValue);
+  }
+
+  Widget _writebackToggleRow() => DictationWritebackSwitchRow(
+    value: _writebackEnabled,
+    location: _writebackLocation,
+    conflictStrategy: _writebackConflict,
+    onChanged: _setWritebackEnabled,
+    onEditLocation: _editWritebackLocation,
+    onEditConflict: _editWritebackConflict,
+    tooltipKey: _writebackTooltipKey,
+  );
+
   Widget _workCard() {
     final clearButton = TextButton.icon(
       onPressed: _session.entries.isEmpty ? null : _clearQueue,
@@ -1204,6 +1388,7 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
         minimumSize: const Size(0, 36),
       ),
     );
+    final canWriteback = showDictationWritebackOption(app);
     if (_session.entries.isEmpty) {
       return _card(
         title: context.l10n.dictationQueueTitle,
@@ -1219,6 +1404,7 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
               ),
             ),
           ),
+          if (canWriteback) _writebackToggleRow(),
         ],
       );
     }
@@ -1232,8 +1418,14 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
           onDelete: _deleteEntry,
           onJump: _jumpEntry,
           onRetry: _syncing || _session.cancelling ? null : _retryEntry,
-          onRetryWriteback: _retryWriteback,
+          onRetryWriteback: canWriteback && _writebackEnabled
+              ? _writebackEntry
+              : null,
         ),
+        if (canWriteback) ...[
+          const SizedBox(height: 10),
+          _writebackToggleRow(),
+        ],
         const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
@@ -1395,6 +1587,261 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+/// Whether the server writeback option should be shown on the dictation page.
+///
+/// Only enabled for self-hosted Kikoeru custom sites (never for asmr.one or DLsite Play).
+bool showDictationWritebackOption(AppState app) =>
+    app.customServer && !app.isDlsite && app.customSites.isNotEmpty;
+
+class DictationWritebackSwitchRow extends StatelessWidget {
+  final bool value;
+  final WritebackDefaultLocation location;
+  final KikoeruWritebackConflictStrategy conflictStrategy;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback? onEditLocation;
+  final VoidCallback? onEditConflict;
+  final GlobalKey<TooltipState>? tooltipKey;
+
+  const DictationWritebackSwitchRow({
+    super.key,
+    required this.value,
+    this.location = const WritebackDefaultLocation(),
+    this.conflictStrategy = KikoeruWritebackConflictStrategy.rename,
+    required this.onChanged,
+    this.onEditLocation,
+    this.onEditConflict,
+    this.tooltipKey,
+  });
+
+  String _conflictSummary(AppLocalizations l10n) => switch (conflictStrategy) {
+    KikoeruWritebackConflictStrategy.rename => l10n.writebackConflictRename,
+    KikoeruWritebackConflictStrategy.overwrite =>
+      l10n.writebackConflictOverwrite,
+    KikoeruWritebackConflictStrategy.error => l10n.writebackConflictError,
+  };
+
+  String _locationSummary(AppLocalizations l10n) => switch (location.mode) {
+    WritebackLocationMode.kikoetaLrc => l10n.writebackLocationKikoetaLrc,
+    WritebackLocationMode.mediaDir => l10n.writebackLocationMediaDir,
+    WritebackLocationMode.custom => () {
+      final folder = normalizeRelativeDir(location.customFolder) ?? '';
+      if (folder.isEmpty) return l10n.writebackLocationCustom;
+      return location.customBase == WritebackCustomPathBase.workRoot
+          ? l10n.writebackLocationPreviewWorkRoot(folder)
+          : l10n.writebackLocationPreviewMediaDir(folder);
+    }(),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.dark
+        : AppColors.light;
+    final l10n = context.l10n;
+    final key = tooltipKey;
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surface2,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: p.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Icon(
+                    Icons.cloud_upload_outlined,
+                    size: 16,
+                    color: value ? p.accent : p.muted,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          l10n.dictationWritebackSwitch,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: kAppFontFamily,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: p.text,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Tooltip(
+                        key: key,
+                        message: l10n.dictationWritebackTooltip,
+                        triggerMode: TooltipTriggerMode.tap,
+                        waitDuration: const Duration(milliseconds: 200),
+                        showDuration: const Duration(seconds: 4),
+                        preferBelow: false,
+                        verticalOffset: 18,
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        constraints: const BoxConstraints(maxWidth: 300),
+                        decoration: BoxDecoration(
+                          color: p.toast,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: p.border),
+                        ),
+                        textStyle: TextStyle(
+                          fontFamily: kAppFontFamily,
+                          fontSize: 12,
+                          height: 1.4,
+                          color: p.text,
+                        ),
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: GestureDetector(
+                            key: const Key('dictation_writeback_hint'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () =>
+                                key?.currentState?.ensureTooltipVisible(),
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: Icon(
+                                Icons.error_outline,
+                                size: 16,
+                                color: p.orange,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Switch(
+                  key: const Key('dictation_writeback_switch'),
+                  value: value,
+                  onChanged: onChanged,
+                  activeTrackColor: p.accent,
+                ),
+              ],
+            ),
+          ),
+          if (value) ...[
+            Divider(height: 1, indent: 12, endIndent: 12, color: p.line),
+            InkWell(
+              key: const Key('dictation_writeback_location_row'),
+              onTap: onEditLocation,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.folder_outlined, size: 16, color: p.muted),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        l10n.dictationWritebackDefaultLocation,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: kAppFontFamily,
+                          fontSize: 12.5,
+                          color: p.text,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        _locationSummary(l10n),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontFamily: kAppFontFamily,
+                          fontSize: 12,
+                          color: p.accent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(Icons.chevron_right, size: 18, color: p.dim),
+                  ],
+                ),
+              ),
+            ),
+            Divider(height: 1, indent: 12, endIndent: 12, color: p.line),
+            InkWell(
+              key: const Key('dictation_writeback_conflict_row'),
+              onTap: onEditConflict,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.rule_outlined, size: 16, color: p.muted),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        l10n.writebackConflictStrategyLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: kAppFontFamily,
+                          fontSize: 12.5,
+                          color: p.text,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        _conflictSummary(l10n),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontFamily: kAppFontFamily,
+                          fontSize: 12,
+                          color: p.accent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(Icons.chevron_right, size: 18, color: p.dim),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 

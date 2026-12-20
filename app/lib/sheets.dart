@@ -6,8 +6,6 @@ import 'data.dart';
 import 'pages/dlsite_login_page.dart';
 import 'services/api_service.dart';
 import 'services/audio_effects.dart';
-import 'services/kikoeru_lyrics_writeback.dart';
-import 'widgets/kikoeru_writeback_settings.dart';
 import 'widgets/form_sheet.dart';
 import 'services/player_service.dart';
 import 'services/sleep_timer.dart';
@@ -334,9 +332,6 @@ Future<void> showSiteSheet(
   final passCtrl = TextEditingController(
     text: isEdit ? app.customSites[editIndex].pass : '',
   );
-  final savedUrl = urlCtrl.text.trim().replaceFirst(RegExp(r'/+$'), '');
-  final savedKey = isEdit ? app.customSites[editIndex].lyricsWritebackKey : '';
-  final writebackKeyCtrl = TextEditingController(text: savedKey);
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -360,12 +355,6 @@ Future<void> showSiteSheet(
             context.l10n.sheetsShowSiteSheetField2,
             urlCtrl,
             hint: 'http://192.168.1.100:3000',
-            onChanged: (value) {
-              if (writebackKeyCtrl.text == savedKey &&
-                  value.trim().replaceFirst(RegExp(r'/+$'), '') != savedUrl) {
-                writebackKeyCtrl.clear();
-              }
-            },
           ),
           sheetField(
             ctx,
@@ -380,42 +369,18 @@ Future<void> showSiteSheet(
             hint: context.l10n.loginPageBuildSiteConfigHint,
             obscure: true,
           ),
-          KikoeruWritebackSettings(
-            app: app,
-            url: urlCtrl,
-            user: userCtrl,
-            password: passCtrl,
-            writebackKey: writebackKeyCtrl,
-            keyField: (fieldContext) => sheetField(
-              fieldContext,
-              context.l10n.sheetsLyricsWritebackKey,
-              writebackKeyCtrl,
-              hint: context.l10n.sheetsLyricsWritebackKeyHint,
-              obscure: true,
-            ),
-          ),
           ElevatedButton(
             onPressed: () async {
               final alias = aliasCtrl.text.trim();
               final url = urlCtrl.text.trim().replaceFirst(RegExp(r'/+$'), '');
               final user = userCtrl.text.trim();
               final pass = passCtrl.text;
-              final writebackKey = writebackKeyCtrl.text;
               if (alias.isEmpty ||
                   url.isEmpty ||
                   user.isEmpty != pass.isEmpty) {
                 ScaffoldMessenger.of(ctx).showSnackBar(
                   SnackBar(
                     content: Text(context.l10n.loginPageSaveNewSiteToast),
-                  ),
-                );
-                return;
-              }
-              if (writebackKey.isNotEmpty &&
-                  !KikoeruLyricsWriteback.isValidKey(writebackKey)) {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(
-                    content: Text(context.l10n.sheetsLyricsWritebackKeyHint),
                   ),
                 );
                 return;
@@ -431,13 +396,7 @@ Future<void> showSiteSheet(
               }
               if (!ctx.mounted) return;
               app.saveSite(
-                CustomSite(
-                  alias: alias,
-                  url: url,
-                  user: user,
-                  pass: pass,
-                  lyricsWritebackKey: writebackKey,
-                ),
+                CustomSite(alias: alias, url: url, user: user, pass: pass),
                 index: editIndex,
               );
               Navigator.pop(ctx);
