@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import '../l10n/app_language.dart';
 import '../l10n/translation_language.dart';
 import 'desktop_lyrics_shortcut.dart';
 import 'lyrics_library_remote_client.dart';
@@ -508,7 +509,7 @@ class PortableBackup {
     }
     const choices = {
       'theme': ['system', 'light', 'dark'],
-      'ui_language': ['system', 'zh-CN', 'zh-TW', 'en'],
+      'ui_language': AppLanguage.selectablePreferences,
       'translation_source': ['auto', 'ja', 'zh', 'en'],
       'audio_channel_mode': ['stereo', 'swap', 'mono'],
       'initial_path_behavior': ['auto', 'root'],
