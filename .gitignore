@@ -72,3 +72,5 @@ releases
 # ---------- 本地构建脚本 ----------
 build.py
 start build.bat
+fast build.py
+start fast build.bat

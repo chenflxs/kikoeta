@@ -48,6 +48,12 @@ configure<ApplicationExtension> {
         }
     }
 
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             // 正式签名：key.properties 存在时使用 release 签名；缺失时回退 debug（便于 CI/他人构建）
