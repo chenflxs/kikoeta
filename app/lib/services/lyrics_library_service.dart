@@ -18,6 +18,10 @@ import 'lyrics_library_remote_client.dart';
 import '../src/rust/api/textcodec.dart';
 import '../l10n/strings.dart';
 
+part 'lyrics_library/lyrics_library_models.dart';
+part 'lyrics_library/lyrics_archive_utils.dart';
+part 'lyrics_library/lyrics_remote_helpers.dart';
+
 String _normalizeRelative(String value) => value
     .replaceAll('\\', '/')
     .replaceAll(RegExp(r'^/+'), '')
@@ -31,172 +35,6 @@ const _translatedSuffixes = {
   'ru': 'ru',
   'tl': 'tl', // Imported translation with no known target language.
 };
-
-class LyricsLibraryRecord {
-  final String workId;
-  final String relativePath;
-  final bool isAi;
-  final bool isTranslated;
-  final bool online;
-  final String remoteUrl;
-  final int fileCount;
-  const LyricsLibraryRecord({
-    required this.workId,
-    required this.relativePath,
-    this.isAi = false,
-    this.isTranslated = false,
-    this.online = false,
-    this.remoteUrl = '',
-    this.fileCount = 0,
-  });
-
-  Map<String, dynamic> toJson() => {
-    'workId': workId,
-    'relativePath': relativePath,
-    'isAi': isAi,
-    if (isTranslated) 'isTranslated': true,
-    'online': online,
-    if (remoteUrl.isNotEmpty) 'remoteUrl': remoteUrl,
-    if (online) 'fileCount': fileCount,
-  };
-
-  factory LyricsLibraryRecord.fromJson(Map<String, dynamic> json) {
-    final storedId = (json['workId'] as String? ?? '').toUpperCase();
-    final relativePath = _normalizeRelative(
-      json['relativePath'] as String? ?? '',
-    );
-    // Older ZIP imports could use the full translated folder as the index key.
-    final baseId = storedId.contains('-')
-        ? LyricsLibraryService._workIdFromName(storedId)
-        : null;
-    final workId =
-        baseId != null &&
-            LyricsLibraryService.translatedDirectoryName(baseId, storedId) !=
-                null
-        ? baseId
-        : storedId;
-    return LyricsLibraryRecord(
-      workId: workId,
-      relativePath: relativePath,
-      isAi: json['isAi'] == true,
-      isTranslated:
-          json['isTranslated'] == true ||
-          LyricsLibraryService.translatedDirectoryName(
-                workId,
-                relativePath.split('/').last,
-              ) !=
-              null,
-      online: json['online'] == true || json['isOnline'] == true,
-      remoteUrl: json['remoteUrl'] as String? ?? '',
-      fileCount: json['fileCount'] is num
-          ? (json['fileCount'] as num).toInt()
-          : 0,
-    );
-  }
-}
-
-class LyricsLibraryFile {
-  final String workId;
-  final String relativePath;
-  final String name;
-  final String extension;
-  final String absolutePath;
-  final bool isTranslated;
-  final int score;
-  const LyricsLibraryFile({
-    required this.workId,
-    required this.relativePath,
-    required this.name,
-    required this.extension,
-    required this.absolutePath,
-    this.isTranslated = false,
-    this.score = 0,
-  });
-}
-
-/// Compatibility name used by translation and player integrations.
-typedef LyricsLibraryEntry = LyricsLibraryFile;
-
-class LyricsTranslationInput {
-  final String workId;
-  final String relativePath;
-  final String extension;
-  final String sourceText;
-  final List<LyricLine> lines;
-  const LyricsTranslationInput({
-    required this.workId,
-    required this.relativePath,
-    required this.extension,
-    required this.sourceText,
-    required this.lines,
-  });
-}
-
-enum LyricsImportConflict { skip, overwrite, cancel }
-
-enum LyricsLibraryStatus { none, local, online, ai, translated }
-
-class RemoteLibrarySource {
-  final String url;
-  final String token;
-  final int workCount;
-
-  bool get hasToken => token.isNotEmpty;
-
-  const RemoteLibrarySource({
-    required this.url,
-    this.token = '',
-    this.workCount = 0,
-  });
-}
-
-class LyricsImportProgress {
-  final String phase;
-  final int current;
-  final int total;
-  final String? currentPath;
-
-  const LyricsImportProgress({
-    required this.phase,
-    required this.current,
-    required this.total,
-    this.currentPath,
-  });
-
-  double? get value => total > 0 ? (current / total).clamp(0.0, 1.0) : null;
-}
-
-class _ArchiveBudget {
-  // 大型前置包会包含一万多个子 ZIP，每个子包又有多条歌词/目录记录。
-  // 例如 16347 部的实包共 142400 条目，原来的 10 万上限会静默截断。
-  // 内容展开量仍受 2 GiB 限制，避免提高条目数后放宽压缩炸弹防护。
-  static const maxEntries = 250000;
-  static const maxExpandedBytes = 2 * 1024 * 1024 * 1024;
-  int entries = 0;
-  int expandedBytes = 0;
-
-  bool accept(ArchiveFile entry) {
-    entries++;
-    expandedBytes += entry.size;
-    return entries <= maxEntries && expandedBytes <= maxExpandedBytes;
-  }
-}
-
-/// ZIP 中央目录里保存的原始文件名。ZIP 规范只有在 bit 11 置位时才保证
-/// 文件名为 UTF-8；不少旧的日系/中文资源包会直接写入 GBK 或 Shift_JIS。
-class _ZipEntryName {
-  final List<int> bytes;
-  final bool isUtf8;
-
-  const _ZipEntryName(this.bytes, this.isUtf8);
-}
-
-class _ZipCentralDirectory {
-  final int offset;
-  final int size;
-
-  const _ZipCentralDirectory(this.offset, this.size);
-}
 
 /// 本地歌词库。文件系统负责内容，SettingsStore 只保存作品目录索引。
 class LyricsLibraryService {
@@ -449,23 +287,6 @@ class LyricsLibraryService {
     return save;
   }
 
-  void _saveRemoteUrls() =>
-      _writeSetting(_remoteSourcesKey, jsonEncode(_remoteUrls));
-
-  void _saveRemoteTokens() =>
-      _writeSetting(_remoteTokensKey, jsonEncode(_remoteTokens));
-
-  String _tokenForRemoteUrl(String url) => _remoteTokens[url] ?? '';
-
-  void _setRemoteToken(String url, String token) {
-    final normalized = LyricsLibraryRemoteClient.normalizeToken(token);
-    if (normalized.isEmpty) {
-      if (_remoteTokens.remove(url) != null) _saveRemoteTokens();
-    } else if (_remoteTokens[url] != normalized) {
-      _remoteTokens[url] = normalized;
-      _saveRemoteTokens();
-    }
-  }
 
   List<LyricsLibraryRecord> _orderedOnlineRecords(
     Iterable<LyricsLibraryRecord> records,
@@ -561,95 +382,6 @@ class LyricsLibraryService {
       normalized,
       token: _tokenForRemoteUrl(normalized),
     );
-  }
-
-  /// Serializes index requests, coalesces overlapping requests to the same
-  /// source, and spaces repeat requests without skipping an explicit refresh.
-  Future<List<RemoteLibraryWork>> _fetchRemoteWorks(
-    String url, {
-    String? token,
-  }) {
-    final effectiveToken = LyricsLibraryRemoteClient.normalizeToken(
-      token ?? _tokenForRemoteUrl(url),
-    );
-    final key = (url, effectiveToken);
-    final pending = _pendingIndexRequests[key];
-    if (pending != null) return pending;
-    final request = _indexRequestTail.then((_) async {
-      var next = DateTime.now();
-      final lastGlobal = _lastIndexRequestAt;
-      if (lastGlobal != null) {
-        final allowed = lastGlobal.add(_globalRequestGap);
-        if (allowed.isAfter(next)) next = allowed;
-      }
-      final lastSource = _lastSourceRequestAt[url];
-      if (lastSource != null) {
-        final allowed = lastSource.add(_sourceRequestGap);
-        if (allowed.isAfter(next)) next = allowed;
-      }
-      final delay = next.difference(DateTime.now());
-      if (delay > Duration.zero) await Future.delayed(delay);
-      final started = DateTime.now();
-      _lastIndexRequestAt = started;
-      _lastSourceRequestAt[url] = started;
-      return LyricsLibraryRemoteClient.fetchWorks(url, token: effectiveToken);
-    });
-    _pendingIndexRequests[key] = request;
-    _indexRequestTail = request.then<void>((_) {}, onError: (_) {});
-    request.then(
-      (_) {
-        _pendingIndexRequests.remove(key);
-      },
-      onError: (_) {
-        _pendingIndexRequests.remove(key);
-      },
-    );
-    return request;
-  }
-
-  Future<void> _replaceRemoteIndex(
-    String url, {
-    bool register = false,
-    String? tokenOverride,
-    bool Function()? shouldCancel,
-  }) async {
-    final works = await _fetchRemoteWorks(url, token: tokenOverride);
-    if (shouldCancel?.call() ?? false) return;
-    final localWorkIds = _records
-        .where((record) => !record.online)
-        .map((record) => record.workId)
-        .toSet();
-    final addedWorkIds = <String>{};
-    _records.removeWhere((record) => record.online && record.remoteUrl == url);
-    for (final work in works) {
-      if (localWorkIds.contains(work.workId) ||
-          !addedWorkIds.add(work.workId)) {
-        continue;
-      }
-      _records.add(
-        LyricsLibraryRecord(
-          workId: work.workId,
-          relativePath: work.workId,
-          isAi: work.isAi,
-          isTranslated: work.isTranslated,
-          online: true,
-          remoteUrl: url,
-          fileCount: work.fileCount,
-        ),
-      );
-    }
-    if (tokenOverride != null) {
-      _setRemoteToken(url, tokenOverride);
-    }
-    if (register) {
-      if (!_remoteUrls.contains(url)) {
-        _remoteUrls.add(url);
-        _saveRemoteUrls();
-      }
-      _writeSetting('lyrics_library_remote_last_url', url);
-    }
-    await _save();
-    _notifyChanged();
   }
 
   /// Reloads remote library sources/tokens from settings (e.g. after WebDAV
@@ -769,126 +501,6 @@ class LyricsLibraryService {
     return const [];
   }
 
-  Future<bool> _downloadOnlineWork(String workId) {
-    final id = workId.toUpperCase();
-    final pending = _pendingOnlineDownloads[id];
-    if (pending != null) return pending;
-    final download = _downloadOnlineWorkNow(id);
-    _pendingOnlineDownloads[id] = download;
-    download.then(
-      (_) {
-        if (identical(_pendingOnlineDownloads[id], download)) {
-          _pendingOnlineDownloads.remove(id);
-        }
-      },
-      onError: (Object _) {
-        if (identical(_pendingOnlineDownloads[id], download)) {
-          _pendingOnlineDownloads.remove(id);
-        }
-      },
-    );
-    return download;
-  }
-
-  Future<bool> _downloadOnlineWorkNow(String workId) async {
-    await _load();
-    final id = workId.toUpperCase();
-    final remoteRecords = _orderedOnlineRecords(_workRecords(id));
-    for (final record in remoteRecords) {
-      if (record.remoteUrl.isEmpty) continue;
-      try {
-        final files = await LyricsLibraryRemoteClient.fetchLyrics(
-          record.remoteUrl,
-          id,
-          token: _tokenForRemoteUrl(record.remoteUrl),
-        );
-        await _importRemoteWork(id, files);
-        return true;
-      } catch (_) {
-        // Try another connected source for the same work before giving up.
-      }
-    }
-    return false;
-  }
-
-  Future<void> _importRemoteWork(
-    String workId,
-    List<RemoteLibraryFile> files,
-  ) async {
-    final id = workId.toUpperCase();
-    final existing = await listFiles(workId: id);
-    if (existing.isNotEmpty) {
-      _records.removeWhere((record) => record.online && record.workId == id);
-      await _save();
-      _notifyChanged();
-      return;
-    }
-    final base = await root;
-    final stage = Directory(
-      _join(base, '.online-${DateTime.now().microsecondsSinceEpoch}'),
-    );
-    await stage.create(recursive: true);
-    var hasAi = false;
-    final translatedRoots = <String>{};
-    try {
-      for (final file in files) {
-        final clean = _cleanRelative(file.relativePath);
-        if (clean.isEmpty ||
-            clean.split('/').any((part) => part == '.' || part == '..') ||
-            !supportedExtensions.contains(_extension(clean))) {
-          continue;
-        }
-        var output = clean;
-        if (file.isTranslated) {
-          final first = clean.split('/').first;
-          final prefixed = translatedDirectoryName(id, first);
-          final translationRoot = prefixed ?? '$id-tl';
-          output = prefixed == null
-              ? '$translationRoot/$clean'
-              : '$translationRoot/${clean.substring(first.length + 1)}';
-          translatedRoots.add(translationRoot);
-        }
-        final target = File(_join(stage.path, output));
-        await target.parent.create(recursive: true);
-        await target.writeAsBytes(file.bytes, flush: true);
-        hasAi = hasAi || file.isAi;
-      }
-      if (!(await _containsSupportedFile(stage))) {
-        throw FormatException(
-          appL10n.lyricsLibraryServiceImportRemoteWorkFormatException,
-        );
-      }
-      final target = Directory(_join(base, id));
-      if (await target.exists()) {
-        if (await _containsSupportedFile(target)) {
-          await _updateImportedWorks({id});
-          return;
-        }
-        await target.delete(recursive: true);
-      }
-      await stage.rename(target.path);
-      _records
-        ..removeWhere((record) => record.workId == id)
-        ..add(LyricsLibraryRecord(workId: id, relativePath: id, isAi: hasAi));
-      for (final translationRoot in translatedRoots) {
-        _records.add(
-          LyricsLibraryRecord(
-            workId: id,
-            relativePath: '$id/$translationRoot',
-            isTranslated: true,
-          ),
-        );
-      }
-      await _save(changedWorkIds: {id});
-      _notifyChanged();
-    } finally {
-      if (await stage.exists()) {
-        try {
-          await stage.delete(recursive: true);
-        } catch (_) {}
-      }
-    }
-  }
 
   static const largeImportBytes = 200 * 1024 * 1024;
   static const largeImportFileCount = 10000;
@@ -2071,50 +1683,6 @@ class LyricsLibraryService {
     return hash.toRadixString(16).padLeft(8, '0');
   }
 
-  /// archive 包目前会把未标记为 UTF-8 的 ZIP 文件名按单字节字符直接
-  /// 转成 String。这里从中央目录取回原始字节，交给已有的编码探测器
-  /// 解码，再将修复后的名称写回条目。文件内容仍完全由 archive 包解压。
-  Future<void> _repairZipEntryNamesFromFile(
-    Archive archive,
-    String source,
-  ) async {
-    final names = await _readZipEntryNamesFromFile(source);
-    await _repairZipEntryNames(archive, names);
-  }
-
-  Future<Archive> _decodeZipBytes(List<int> bytes) async {
-    final archive = ZipDecoder().decodeBytes(bytes);
-    await _repairZipEntryNames(archive, _readZipEntryNames(bytes));
-    return archive;
-  }
-
-  Future<void> _repairZipEntryNames(
-    Archive archive,
-    List<_ZipEntryName> rawNames,
-  ) async {
-    if (rawNames.isEmpty ||
-        archive.isEmpty ||
-        !rawNames.any(
-          (raw) => !raw.isUtf8 && raw.bytes.any((byte) => byte >= 0x80),
-        )) {
-      return;
-    }
-    final decoded = await (_zipNameDecoder ?? _decodeZipNames)(rawNames);
-    final pending = <String, Queue<String?>>{};
-    for (var index = 0; index < rawNames.length; index++) {
-      (pending[_archivePackageName(rawNames[index].bytes)] ??= Queue()).add(
-        decoded[index],
-      );
-    }
-    for (final entry in archive) {
-      final candidates = pending[entry.name];
-      if (candidates == null || candidates.isEmpty) continue;
-      final name = candidates.removeFirst();
-      if (name != null && name.isNotEmpty && !name.contains('\u0000')) {
-        entry.name = name;
-      }
-    }
-  }
 
   static Future<List<String?>> _decodeZipNames(
     List<_ZipEntryName> rawNames,
@@ -2447,20 +2015,6 @@ List<LyricsLibraryRecord> _decodeLibraryRecords(String raw) =>
 String _encodeLibraryRecords(List<LyricsLibraryRecord> records) =>
     jsonEncode(records.map((record) => record.toJson()).toList());
 
-class _LyricsImportResult {
-  final Set<String> roots;
-  final List<String> conflicts;
-  final bool cancelled;
-  const _LyricsImportResult(
-    this.roots, {
-    this.conflicts = const [],
-    this.cancelled = false,
-  });
-}
-
-class _LyricsImportCancelled implements Exception {
-  const _LyricsImportCancelled();
-}
 
 Future<void> _lyricsArchiveWorker(List<Object?> args) async {
   final output = args[0] as SendPort;
