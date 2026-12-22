@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data.dart';
-import '../theme.dart';
+import '../ui/theme/app_theme.dart';
 import '../l10n/strings.dart';
 
 class PlaybackSeekSecondsControl extends StatefulWidget {

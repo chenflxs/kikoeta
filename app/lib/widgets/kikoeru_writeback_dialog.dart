@@ -4,8 +4,8 @@ import '../l10n/strings.dart';
 import '../l10n/writeback_strings.dart';
 import '../services/kikoeru_writeback_access.dart';
 import '../services/kikoeru_lyrics_writeback.dart';
-import '../smooth_scroll.dart';
-import '../theme.dart';
+import '../ui/interaction/smooth_scroll.dart';
+import '../ui/theme/app_theme.dart';
 
 class KikoeruWritebackItem {
   final String trackPath;

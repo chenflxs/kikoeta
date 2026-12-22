@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/strings.dart';
-import '../theme.dart';
-import 'form_sheet.dart';
+import '../ui/theme/app_theme.dart';
+import '../ui/primitives/form_sheet.dart';
 
 /// 桌面歌词常用高对比度预设色板（ARGB 不透明色值）
 const List<int> kLyricsColorPresets = [

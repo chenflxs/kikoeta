@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../data.dart';
 import '../l10n/strings.dart';
-import '../smooth_scroll.dart';
-import '../theme.dart';
+import '../ui/interaction/smooth_scroll.dart';
+import '../ui/theme/app_theme.dart';
 
 class PlaybackQueueSheet extends StatelessWidget {
   const PlaybackQueueSheet({

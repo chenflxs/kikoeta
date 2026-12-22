@@ -8,7 +8,8 @@ import '../l10n/strings.dart';
 import '../services/app_data_service.dart';
 import '../services/portable_backup.dart';
 import '../services/webdav_client.dart';
-import '../theme.dart';
+import '../ui/motion/app_motion.dart';
+import '../ui/theme/app_theme.dart';
 import 'webdav_settings_dialog.dart';
 
 typedef DataSettingsRowBuilder =
@@ -247,9 +248,10 @@ class _DataSyncSettingsState extends State<DataSyncSettings> {
         final blocked = _dataBusy || cloudSync.busy;
         final cancelOffered = _cancelOffer != null;
         final errorColor = Theme.of(context).colorScheme.error;
-        final transitionDuration = MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 180);
+        final transitionDuration = AppMotion.duration(
+          context,
+          AppMotion.short,
+        );
         final syncTitle = cancelOffered
             ? context.l10n.webdavCancelSync
             : context.l10n.webdavSyncNow;

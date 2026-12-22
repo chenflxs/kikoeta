@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../theme.dart';
+import '../ui/motion/app_motion.dart';
+import '../ui/theme/app_theme.dart';
 
 /// Top floating pill bubble that slides down when background diff checking
 /// finds new changes on a cached category list.
@@ -21,21 +22,18 @@ class UpdateNoticeBubble extends StatelessWidget {
     final p = Theme.of(context).brightness == Brightness.dark
         ? AppColors.dark
         : AppColors.light;
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    final duration = disableAnimations
-        ? Duration.zero
-        : const Duration(milliseconds: 240);
+    final duration = AppMotion.duration(context, AppMotion.tab);
 
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedSlide(
         offset: visible ? Offset.zero : const Offset(0, -1.4),
         duration: duration,
-        curve: Curves.easeOutCubic,
+        curve: AppMotion.standardCurve,
         child: AnimatedOpacity(
           opacity: visible ? 1.0 : 0.0,
           duration: duration,
-          curve: Curves.easeOutCubic,
+          curve: AppMotion.standardCurve,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: p.accent,

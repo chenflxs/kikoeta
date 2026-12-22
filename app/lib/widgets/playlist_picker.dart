@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 
 import '../data.dart';
 import '../services/api_service.dart';
-import '../smooth_scroll.dart';
-import '../theme.dart';
-import '../widgets.dart';
+import '../ui/interaction/smooth_scroll.dart';
+import '../ui/theme/app_theme.dart';
+import 'cover_art.dart';
 import '../l10n/strings.dart';
-import 'dropdown_menu.dart';
+import '../ui/primitives/dropdown_menu.dart';
 
 /// 歌单选择结果：`playlist == null` 表示选中了「我的收藏」。
 class PlaylistPick {

@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 
-import '../theme.dart';
+import '../motion/app_motion.dart';
+import '../theme/app_theme.dart';
 
-const Duration kDropdownOpenDuration = Duration(milliseconds: 180);
-const Duration kDropdownCloseDuration = Duration(milliseconds: 130);
-const Curve kDropdownOpenCurve = Curves.easeOutCubic;
-const Curve kDropdownCloseCurve = Curves.easeInCubic;
+const Duration kDropdownOpenDuration = AppMotion.short;
+const Duration kDropdownCloseDuration = AppMotion.micro;
+const Curve kDropdownOpenCurve = AppMotion.standardCurve;
+const Curve kDropdownCloseCurve = AppMotion.exitCurve;
 const double kDropdownClosedScale = 0.96;
 const double kDropdownSlideDistance = 6.0;
 const double kDropdownCloseSlideDistance = 4.0;
@@ -36,10 +37,10 @@ class DropdownChevron extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final reduced = AppMotion.isReduced(context);
     return AnimatedRotation(
       turns: isOpen ? 0.5 : 0.0,
-      duration: disableAnimations ? Duration.zero : kDropdownOpenDuration,
+      duration: reduced ? Duration.zero : kDropdownOpenDuration,
       curve: kDropdownOpenCurve,
       child: Icon(icon, size: size, color: color),
     );
@@ -204,7 +205,7 @@ class _AppPopupMenuButtonState<T> extends State<AppPopupMenuButton<T>> {
           from: context,
           to: Navigator.of(context).context,
         ),
-        disableAnimations: MediaQuery.disableAnimationsOf(context),
+        disableAnimations: AppMotion.isReduced(context),
       ),
     );
 
@@ -503,7 +504,7 @@ class _AppComboMenuAnchorState extends State<AppComboMenuAnchor>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final off = MediaQuery.disableAnimationsOf(context);
+    final off = AppMotion.isReduced(context);
     _anim.duration = off ? Duration.zero : kDropdownOpenDuration;
     _anim.reverseDuration = off ? Duration.zero : kDropdownCloseDuration;
   }

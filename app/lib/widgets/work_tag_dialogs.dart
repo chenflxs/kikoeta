@@ -7,8 +7,8 @@ import '../data.dart';
 import '../l10n/strings.dart';
 import '../services/api_service.dart';
 import '../services/app_log.dart';
-import '../smooth_scroll.dart';
-import '../theme.dart';
+import '../ui/interaction/smooth_scroll.dart';
+import '../ui/theme/app_theme.dart';
 
 class AddWorkTagsDialog extends StatefulWidget {
   final Future<List<AdvancedFilterEntry>> Function() loadTags;

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../motion/app_motion.dart';
+
 /// Adds adjacent-tab swipes with Material 3 shared-axis slide+fade feedback
 /// to views backed by a single filtered data set.
 class SubpageSwipe extends StatefulWidget {
@@ -34,12 +36,12 @@ class _SubpageSwipeState extends State<SubpageSwipe>
 
   late final _enterController = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 240),
+    duration: AppMotion.tab,
     value: 1,
   );
   late final _dragReturnController = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 180),
+    duration: AppMotion.short,
   );
   final _dragOffset = ValueNotifier<double>(0);
 
@@ -59,7 +61,7 @@ class _SubpageSwipeState extends State<SubpageSwipe>
   }
 
   void _onDragReturnTick() {
-    final t = Curves.easeOutCubic.transform(_dragReturnController.value);
+    final t = AppMotion.standardCurve.transform(_dragReturnController.value);
     _dragOffset.value = _dragReturnStart * (1.0 - t);
   }
 
@@ -171,7 +173,7 @@ class _SubpageSwipeState extends State<SubpageSwipe>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _disableAnimations = AppMotion.isReduced(context);
     if (_disableAnimations) {
       _enterController.value = 1;
       _dragReturnController.stop();
@@ -230,9 +232,9 @@ class _SubpageSwipeState extends State<SubpageSwipe>
             var enterFrac = 0.0;
             var enterOpacity = 1.0;
             if (enterVal < 1.0) {
-              final t = Curves.easeOutCubic.transform(enterVal);
+              final t = AppMotion.standardCurve.transform(enterVal);
               enterFrac = _enterSign * 0.07 * (1.0 - t);
-              enterOpacity = Curves.easeOutCubic.transform(
+              enterOpacity = AppMotion.standardCurve.transform(
                 (enterVal / 0.85).clamp(0.0, 1.0),
               );
             }

@@ -17,9 +17,9 @@ import 'pages/favorites_page.dart';
 import 'pages/home_page.dart';
 import 'pages/login_page.dart';
 import 'pages/more_page.dart';
-import 'pages/player_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/work_page.dart';
+import 'routes.dart';
 import 'services/player_service.dart';
 import 'services/settings_store.dart';
 import 'services/startup_trace.dart';
@@ -41,11 +41,14 @@ import 'services/update_service.dart';
 import 'services/download_service.dart';
 import 'services/lyrics_library_broadcast_service.dart';
 import 'services/api_service.dart';
-import 'services/theme_reveal.dart';
+import 'ui/motion/app_motion.dart';
+import 'ui/motion/player_route.dart';
+import 'ui/motion/theme_reveal.dart';
 import 'src/rust/api/kikoeru_api.dart';
-import 'theme.dart';
-import 'navigation_page_stack.dart';
-import 'widgets.dart';
+import 'ui/theme/app_theme.dart';
+import 'ui/interaction/navigation_page_stack.dart';
+import 'widgets/home_search_bar.dart';
+import 'widgets/mini_player.dart';
 import 'l10n/strings.dart';
 
 final GlobalKey<ScaffoldMessengerState> appMessengerKey =
@@ -741,7 +744,7 @@ class KikoetaApp extends StatefulWidget {
 class _KikoetaAppState extends State<KikoetaApp>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   /// 圆形揭示时长：覆盖整个窗口的扩散，接近 Android 圆形揭示的观感
-  static const Duration _revealDuration = Duration(milliseconds: 450);
+  static const Duration _revealDuration = AppMotion.themeReveal;
 
   late ThemeMode _themeMode;
   late bool _loginRequired;
@@ -757,7 +760,7 @@ class _KikoetaAppState extends State<KikoetaApp>
   );
   late final CurvedAnimation _revealCurve = CurvedAnimation(
     parent: _revealAnim,
-    curve: Curves.fastOutSlowIn,
+    curve: AppMotion.symmetricCurve,
   );
   ui.Image? _revealImage;
   Offset _revealOrigin = Offset.zero;
@@ -990,8 +993,21 @@ class _KikoetaAppState extends State<KikoetaApp>
           app: appState,
           work: ModalRoute.of(ctx)!.settings.arguments as Work,
         ),
-        '/player': (_) => PlayerPage(app: appState),
         '/settings': (_) => SettingsPage(app: appState),
+      },
+      onGenerateRoute: (settings) {
+        if (settings.name == '/player') {
+          final args = settings.arguments is PlayerRouteArgs
+              ? settings.arguments as PlayerRouteArgs
+              : const PlayerRouteArgs();
+          return buildPlayerRoute(
+            appState,
+            launchMode: args.launchMode,
+            sourceRect: args.sourceRect,
+            settings: settings,
+          );
+        }
+        return null;
       },
     );
   }
@@ -1263,8 +1279,8 @@ class _ShellState extends State<Shell> {
               child: IgnorePointer(
                 ignoring: !app.searchExpanded,
                 child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
+                  duration: AppMotion.duration(context, AppMotion.medium),
+                  curve: AppMotion.standardCurve,
                   opacity: app.searchExpanded ? 1 : 0,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,

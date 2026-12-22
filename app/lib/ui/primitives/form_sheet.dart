@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../smooth_scroll.dart';
-import '../theme.dart';
+import '../interaction/smooth_scroll.dart';
+import '../theme/app_theme.dart';
 
 Palette _p(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark

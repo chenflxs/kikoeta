@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
-import '../theme.dart';
+import '../ui/motion/app_motion.dart';
+import '../ui/theme/app_theme.dart';
 
 /// 收藏页的本地关键词输入，外观沿用下载页的搜索框。
 class FavoritesSearchField extends StatelessWidget {
@@ -22,7 +23,7 @@ class FavoritesSearchField extends StatelessWidget {
         ? AppColors.dark
         : AppColors.light;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration: AppMotion.duration(context, AppMotion.short),
       constraints: const BoxConstraints(minHeight: 46),
       padding: const EdgeInsets.only(left: 13, right: 8),
       decoration: BoxDecoration(

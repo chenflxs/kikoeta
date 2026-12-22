@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../ui/motion/app_motion.dart';
+
 class MiniPlayerTitles extends StatelessWidget {
   const MiniPlayerTitles({
     super.key,
@@ -28,7 +30,7 @@ class MiniPlayerTitles extends StatelessWidget {
     final subtitleStyle = defaultStyle.merge(
       TextStyle(fontSize: 11, color: secondaryColor),
     );
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final reduceMotion = AppMotion.isReduced(context);
     final line = lyric;
     final showLyric = playing && line != null;
     final lyricLine = _line(
@@ -46,10 +48,8 @@ class MiniPlayerTitles extends StatelessWidget {
         child: TweenAnimationBuilder<double>(
           key: ValueKey(reduceMotion),
           tween: Tween(end: showLyric ? 1 : 0),
-          duration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 240),
-          curve: Curves.easeInOut,
+          duration: AppMotion.duration(context, AppMotion.tab),
+          curve: AppMotion.symmetricCurve,
           builder: (context, progress, _) => Stack(
             children: [
               Column(
@@ -57,14 +57,14 @@ class MiniPlayerTitles extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Opacity(
-                    opacity: Curves.easeIn.transform(progress),
+                    opacity: AppMotion.exitCurve.transform(progress),
                     child: FractionalTranslation(
                       translation: Offset(0, progress - 1),
                       child: lyricLine,
                     ),
                   ),
                   Opacity(
-                    opacity: 1 - Curves.easeOut.transform(progress),
+                    opacity: 1 - AppMotion.standardCurve.transform(progress),
                     child: workLine,
                   ),
                 ],

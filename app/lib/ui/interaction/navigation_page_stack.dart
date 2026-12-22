@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// Keeps navigation pages mounted while animating transitions with a subtle
-/// vertical lift and dual-layer cross-fade so the outgoing page never flashes
-/// away in a single frame.
+import '../motion/app_motion.dart';
+
+/// Keeps navigation pages mounted while animating transitions with the same
+/// horizontal shared-axis slide (`±7%` enter, `∓3%` exit) and dual-layer
+/// cross-fade used by [SubpageSwipe], so switching tabs feels cohesive.
 class NavigationPageStack extends StatefulWidget {
   const NavigationPageStack({
     super.key,
@@ -19,15 +21,16 @@ class NavigationPageStack extends StatefulWidget {
 
 class _NavigationPageStackState extends State<NavigationPageStack>
     with SingleTickerProviderStateMixin {
-  static const double _outgoingLiftPx = -6.0;
-  static const double _incomingLiftPx = 16.0;
+  static const double _outgoingSlideFrac = 0.03;
+  static const double _incomingSlideFrac = 0.07;
 
   late final _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 240),
+    duration: AppMotion.tab,
     value: 1,
   );
   int? _previousIndex;
+  double _enterSign = 1.0;
   bool _disableAnimations = false;
 
   @override
@@ -45,7 +48,7 @@ class _NavigationPageStackState extends State<NavigationPageStack>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _disableAnimations = AppMotion.isReduced(context);
     if (_disableAnimations) {
       _previousIndex = null;
       _controller.value = 1;
@@ -63,6 +66,11 @@ class _NavigationPageStackState extends State<NavigationPageStack>
         _previousIndex = null;
         _controller.value = 1;
       } else {
+        final isForward = widget.index > oldWidget.index;
+        final isLtr =
+            (Directionality.maybeOf(context) ?? TextDirection.ltr) ==
+            TextDirection.ltr;
+        _enterSign = (isForward == isLtr) ? 1.0 : -1.0;
         _previousIndex =
             oldWidget.index >= 0 && oldWidget.index < widget.children.length
             ? oldWidget.index
@@ -89,22 +97,22 @@ class _NavigationPageStackState extends State<NavigationPageStack>
       child: child,
       builder: (context, stableChild) {
         final v = _controller.value;
-        var dy = 0.0;
+        var dx = 0.0;
         var opacity = 1.0;
 
         if (isPrevious) {
-          final outT = Curves.easeInOutCubic.transform(
+          final outT = AppMotion.symmetricCurve.transform(
             (v / 0.55).clamp(0.0, 1.0),
           );
-          dy = _outgoingLiftPx * Curves.easeOutCubic.transform(v);
+          dx = -_enterSign * _outgoingSlideFrac * AppMotion.standardCurve.transform(v);
           // Keep opacity at 0.0 through v == 1.0 until _onAnimationStatus
           // clears _previousIndex and moves the outgoing slot offstage.
           opacity = 1.0 - outT;
         } else if (isCurrent && _previousIndex != null) {
-          final inT = Curves.easeOutCubic.transform(
+          final inT = AppMotion.standardCurve.transform(
             ((v - 0.12) / 0.88).clamp(0.0, 1.0),
           );
-          dy = _incomingLiftPx * (1.0 - inT);
+          dx = _enterSign * _incomingSlideFrac * (1.0 - inT);
           opacity = inT;
         } else if (!isCurrent) {
           opacity = 0.0;
@@ -113,8 +121,8 @@ class _NavigationPageStackState extends State<NavigationPageStack>
         // Keep the ancestor wrapper structure constant between idle and active
         // states so child StatefulWidgets never unmount when animation begins;
         // at offset=0 / opacity=1.0 Flutter skips transforms and saveLayer.
-        return Transform.translate(
-          offset: Offset(0, dy),
+        return FractionalTranslation(
+          translation: Offset(dx, 0),
           child: Opacity(opacity: opacity, child: stableChild),
         );
       },
