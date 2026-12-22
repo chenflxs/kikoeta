@@ -214,13 +214,21 @@ flutter build apk --release --split-per-abi \
 
 ```text
 kikoeta/
-├── app/            # Flutter 應用程式與 Rust 核心
-│   ├── lib/        # 頁面、服務與狀態管理
-│   ├── rust/       # API、翻譯、文字處理、代理與 SQLite 儲存
-│   ├── android/    # Android 原生媒體控制與懸浮歌詞
-│   └── windows/    # Windows 桌面外殼
-├── docs/           # 文件與介面截圖
-└── README*.md      # 各語言版本的專案說明
+├── app/                # Flutter 應用程式與 Rust 核心
+│   ├── lib/            # Dart 原始碼
+│   │   ├── ui/         # 零業務依賴的 UI 與互動底座（主題、動效、互動、原語）
+│   │   ├── models/     # 資料模型
+│   │   ├── state/      # 全域狀態拆分擴充
+│   │   ├── pages/      # 介面頁面（大頁面依子目錄拆分 part）
+│   │   ├── services/   # 業務與平台服務（大服務依子目錄拆分 part）
+│   │   ├── widgets/    # 業務共用元件
+│   │   ├── sheets/     # 業務彈層
+│   │   └── l10n/       # 多語言資源與標籤譯名
+│   ├── rust/           # API、翻譯、文字處理、代理與 SQLite 儲存
+│   ├── android/        # Android 原生媒體控制與懸浮歌詞
+│   └── windows/        # Windows 桌面外殼
+├── docs/               # 文件與介面截圖
+└── README*.md          # 各語言版本的專案說明
 ```
 
 詳細原始碼位置請見 [檔案功能索引](docs/文件功能索引.md)（簡體中文）。

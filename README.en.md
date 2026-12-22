@@ -214,13 +214,21 @@ flutter build apk --release --split-per-abi \
 
 ```text
 kikoeta/
-├── app/            # Flutter application and Rust core
-│   ├── lib/        # Pages, services, and state management
-│   ├── rust/       # APIs, translation, text processing, proxy, and SQLite storage
-│   ├── android/    # Native Android media controls and floating lyrics
-│   └── windows/    # Windows desktop shell
-├── docs/           # Documentation and screenshots
-└── README*.md      # Project READMEs in each language
+├── app/                # Flutter application and Rust core
+│   ├── lib/            # Dart source code
+│   │   ├── ui/         # Business-agnostic UI & interaction foundation (theme, motion, interaction, primitives)
+│   │   ├── models/     # Data models
+│   │   ├── state/      # Global state extensions
+│   │   ├── pages/      # Pages (large pages split into part subdirectories)
+│   │   ├── services/   # Business & platform services (large services split into part subdirectories)
+│   │   ├── widgets/    # Shared business widgets
+│   │   ├── sheets/     # Business bottom sheets
+│   │   └── l10n/       # Localization resources and tag translations
+│   ├── rust/           # APIs, translation, text processing, proxy, and SQLite storage
+│   ├── android/        # Native Android media controls and floating lyrics
+│   └── windows/        # Windows desktop shell
+├── docs/               # Documentation and screenshots
+└── README*.md          # Project READMEs in each language
 ```
 
 See the [Source file index](docs/文件功能索引.md) (Chinese) for a detailed guide to the codebase.

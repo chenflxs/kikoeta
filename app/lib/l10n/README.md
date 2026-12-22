@@ -13,7 +13,7 @@
 
 设置 → 语言与翻译 → 界面语言，初始偏好为「跟随系统」。当前「跟随系统」、「简体中文」、「繁體中文」、「English」、「日本語」与「Русский」均已开放可选。「跟随系统」按系统语言匹配现有资源，不支持的系统语言及空语言列表回退到英语。尚未开放的语言不注册本地化资源。
 
-`AppState.setUiLanguage` 将偏好保存为 `ui_language`，并通知应用入口更新 `MaterialApp.locale`；繁体偏好沿用 `zh-TW`。完全重置后恢复「跟随系统」。`AppLanguage.resolveLocales` 与 `MaterialApp.localeListResolutionCallback` 共用 Flutter 的 `basicLocaleListResolution`：对未明确指定脚本的 `zh_TW` / `zh_HK` / `zh_MO` 补上 `Hant`，再按生成的支持列表匹配；显式 `Hans` / `Hant` 优先。台湾、香港、澳门共用繁体界面资源，不额外维护区域副本。需注意便携备份校验（`PortableBackup` 的 `ui_language` 白名单）当前仍仅允许 `system` / `zh-CN` / `zh-TW` / `en`。
+`AppState.setUiLanguage` 将偏好保存为 `ui_language`，并通知应用入口更新 `MaterialApp.locale`；繁体偏好沿用 `zh-TW`。完全重置后恢复「跟随系统」。`AppLanguage.resolveLocales` 与 `MaterialApp.localeListResolutionCallback` 共用 Flutter 的 `basicLocaleListResolution`：对未明确指定脚本的 `zh_TW` / `zh_HK` / `zh_MO` 补上 `Hant`，再按生成的支持列表匹配；显式 `Hans` / `Hant` 优先。台湾、香港、澳门共用繁体界面资源，不额外维护区域副本。便携备份校验（`PortableBackup` 的 `ui_language` 白名单）直接复用 `AppLanguage.selectablePreferences`，与当前开放的可选界面语言保持一致。
 
 翻译目标支持「跟随界面语言」，存储值为 `ui`；发起 Google / Microsoft / DeepL / Index-Translate / OpenAI 兼容翻译前，通过 `resolvedTranslationTarget` 转为实际语言代码（英语为 `en`，简体中文为 `zh-CN`，繁体中文为 `zh-TW`，日语为 `ja`，俄语为 `ru`）。此外也可通过 `TranslationLanguage` 输入所选引擎支持的自定义语言代码（如 `fr`、`pt-BR` 等）。原有明确指定的翻译目标保持不变，重置后仍为 `zh-CN`。
 
