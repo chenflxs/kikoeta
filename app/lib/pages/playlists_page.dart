@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../data.dart';
 import '../routes.dart';
 import '../services/api_service.dart';
-import '../smooth_scroll.dart';
-import '../theme.dart';
-import '../widgets/dropdown_menu.dart';
+import '../ui/interaction/smooth_scroll.dart';
+import '../ui/motion/player_route.dart';
+import '../ui/theme/app_theme.dart';
+import '../ui/primitives/app_bar_backdrop.dart';
+import '../ui/primitives/dropdown_menu.dart';
 import '../l10n/strings.dart';
 
 class PlaylistsPage extends StatelessWidget {
@@ -22,6 +24,7 @@ class PlaylistsPage extends StatelessWidget {
             : AppColors.light;
         return Scaffold(
           appBar: AppBar(
+            flexibleSpace: const AppBarScrollBackdrop(),
             title: Text(context.l10n.morePageBuildRow),
             leading: const BackButton(),
           ),
@@ -308,7 +311,10 @@ class PlaylistDetailPage extends StatelessWidget {
       return;
     }
     app.startPlayback(work, files, initialTrackIndex: index < 0 ? 0 : index);
-    Navigator.of(context).pushNamed('/player');
+    Navigator.of(context).pushNamed(
+      '/player',
+      arguments: const PlayerRouteArgs(launchMode: PlayerLaunchMode.fromMedia),
+    );
   }
 
   @override
@@ -330,7 +336,11 @@ class PlaylistDetailPage extends StatelessWidget {
           TargetPlatform.macOS,
         }.contains(Theme.of(context).platform);
         return Scaffold(
-          appBar: AppBar(title: Text(name), leading: const BackButton()),
+          appBar: AppBar(
+            flexibleSpace: const AppBarScrollBackdrop(),
+            title: Text(name),
+            leading: const BackButton(),
+          ),
           body: entries.isEmpty
               ? Center(
                   child: Text(

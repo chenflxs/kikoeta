@@ -6,14 +6,20 @@ import '../data.dart';
 import '../routes.dart';
 import '../services/api_service.dart';
 import '../services/lyrics_library_service.dart';
-import '../services/theme_reveal.dart';
+import '../ui/motion/app_motion.dart';
+import '../ui/motion/theme_reveal.dart';
 import '../services/works_page_buffer.dart';
-import '../subpage_swipe.dart';
-import '../theme.dart';
-import '../widgets.dart';
-import '../widgets/dropdown_menu.dart';
+import '../ui/interaction/subpage_swipe.dart';
+import '../ui/theme/app_theme.dart';
+import '../ui/motion/skeleton.dart';
+import '../ui/primitives/menu_panel.dart';
+import '../ui/primitives/pill.dart';
+import '../ui/primitives/responsive_grid.dart';
+import '../ui/primitives/top_fade_overlay.dart';
+import '../widgets/work_card.dart';
+import '../ui/primitives/dropdown_menu.dart';
 import '../widgets/update_notice_bubble.dart';
-import '../sheets.dart';
+import '../sheets/sheets.dart';
 import '../l10n/strings.dart';
 
 class _HomeCategorySnapshot {
@@ -315,14 +321,20 @@ class _HomePageState extends State<HomePage> {
     _loadedDataSig = _dataSig;
     app.notify();
     if (mounted) setState(() {});
-    if (_gridScrollController.hasClients && _gridScrollController.offset > 0) {
-      unawaited(
-        _gridScrollController.animateTo(
-          0,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-        ),
-      );
+    if (mounted &&
+        _gridScrollController.hasClients &&
+        _gridScrollController.offset > 0) {
+      if (AppMotion.isReduced(context)) {
+        _gridScrollController.jumpTo(0);
+      } else {
+        unawaited(
+          _gridScrollController.animateTo(
+            0,
+            duration: AppMotion.medium,
+            curve: AppMotion.standardCurve,
+          ),
+        );
+      }
     }
     if (app.worksHasMore) unawaited(pages.prefetch());
     _maybeRefill();
@@ -461,62 +473,74 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        _header(),
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: Column(
+        children: [
+        // 固定 48px 与 Shell 中 HomeSearchBar 的 top: 66 (6+48+12) 严格对齐，避免 Windows 桌面端
+        // IconButton 紧凑密度导致顶栏变矮、搜索框向下压住下方列表与悬浮控件。
+        SizedBox(height: 48, child: _header()),
         const SizedBox(height: 12),
         Expanded(
           child: Stack(
             children: [
-              // 排序行 + 作品网格（顶部留出搜索栏空间）
+              // 作品网格（距 46px 搜索框留 6px 间隙，滚动穿过悬浮控件背后，无渐变）
               Positioned(
-                top: 58,
+                top: 52,
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: Column(
-                  children: [
-                    _sortRow(),
-                    const SizedBox(height: 4),
-                    Expanded(
-                      child: SubpageSwipe(
-                        index: _categories.indexOf(app.category),
-                        count: _categories.length,
-                        onChanged: (index) =>
-                            _changeCategory(_categories[index]),
-                        child: Stack(
-                          children: [
-                            // 有搜索时直接展示搜索结果，否则展示作品列表
-                            if (_searchQuery.isNotEmpty)
-                              _searchResultsView()
-                            else
-                              _grid(),
-                            Positioned(
-                              top: 8,
-                              left: 0,
-                              right: 0,
-                              child: Center(
-                                child: UpdateNoticeBubble(
-                                  visible:
-                                      _searchQuery.isEmpty &&
-                                      _pendingUpdatePage != null &&
-                                      _pendingUpdateSig == _filterSig,
-                                  label: context.l10n.homeUpdatesAvailable,
-                                  onTap: _applyPendingUpdate,
-                                ),
-                              ),
-                            ),
-                          ],
+                child: SubpageSwipe(
+                  index: _categories.indexOf(app.category),
+                  count: _categories.length,
+                  onChanged: (index) =>
+                      _changeCategory(_categories[index]),
+                  child: Stack(
+                    children: [
+                      // 有搜索时直接展示搜索结果，否则展示作品列表
+                      if (_searchQuery.isNotEmpty)
+                        _searchResultsView()
+                      else
+                        _grid(),
+                      Positioned(
+                        top: 50,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: UpdateNoticeBubble(
+                            visible:
+                                _searchQuery.isEmpty &&
+                                _pendingUpdatePage != null &&
+                                _pendingUpdateSig == _filterSig,
+                            label: context.l10n.homeUpdatesAvailable,
+                            onTap: _applyPendingUpdate,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+              ),
+              const Positioned(
+                top: 52,
+                left: 0,
+                right: 0,
+                child: TopFadeOverlay(height: 16),
+              ),
+              Positioned(
+                top: 52,
+                left: 0,
+                right: 0,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: _sortRow(),
                 ),
               ),
             ],
           ),
         ),
       ],
+      ),
     );
   }
 
@@ -634,6 +658,7 @@ class _HomePageState extends State<HomePage> {
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
             child: Row(
               children: labels.entries
                   .map(
@@ -642,6 +667,7 @@ class _HomePageState extends State<HomePage> {
                       child: Pill(
                         label: e.value,
                         selected: app.category == e.key,
+                        floating: true,
                         onTap: () => _changeCategory(e.key),
                       ),
                     ),
@@ -728,11 +754,7 @@ class _HomePageState extends State<HomePage> {
       ],
       childBuilder: (_, isOpen) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: p.surface,
-          border: Border.all(color: p.line),
-          borderRadius: BorderRadius.circular(999),
-        ),
+        decoration: floatingControlDecoration(p, Theme.of(context).brightness),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -762,10 +784,11 @@ class _HomePageState extends State<HomePage> {
       child: Container(
         width: 34,
         height: 34,
-        decoration: BoxDecoration(
-          color: p.surface,
-          border: Border.all(color: ascending ? p.accent : p.line),
-          borderRadius: BorderRadius.circular(11),
+        decoration: floatingControlDecoration(
+          p,
+          Theme.of(context).brightness,
+          active: ascending,
+          radius: 11,
         ),
         child: Icon(
           random
@@ -822,11 +845,12 @@ class _HomePageState extends State<HomePage> {
                     return false;
                   },
                   child: RefreshIndicator(
+                    edgeOffset: 52,
                     onRefresh: _loadRemote,
                     child: ResponsiveGrid(
                       controller: _gridScrollController,
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.only(top: 10, bottom: 30),
+                      padding: const EdgeInsets.only(top: 56, bottom: 30),
                       itemCount: order.length,
                       itemBuilder: (ctx, i) {
                         final idx = order[i];
@@ -915,7 +939,7 @@ class _HomePageState extends State<HomePage> {
   Widget _skeletonGrid() {
     return Pulse(
       child: ResponsiveGrid(
-        padding: const EdgeInsets.only(top: 10, bottom: 30),
+        padding: const EdgeInsets.only(top: 56, bottom: 30),
         itemCount: 8,
         itemBuilder: (ctx, i) {
           return Column(
@@ -1095,7 +1119,7 @@ class _HomePageState extends State<HomePage> {
               return false;
             },
             child: ResponsiveGrid(
-              padding: const EdgeInsets.only(top: 10, bottom: 30),
+              padding: const EdgeInsets.only(top: 56, bottom: 30),
               itemCount: res.length,
               itemBuilder: (ctx, i) {
                 final w = res[i];

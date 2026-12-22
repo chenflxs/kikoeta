@@ -10,10 +10,16 @@ import '../services/download_export_service.dart';
 import '../services/download_service.dart';
 import '../services/media_tree.dart';
 import '../services/player_service.dart';
-import '../smooth_scroll.dart';
+import '../ui/interaction/smooth_scroll.dart';
+import '../ui/motion/app_motion.dart';
+import '../ui/motion/player_route.dart';
+import '../ui/primitives/app_bar_backdrop.dart';
+import '../ui/primitives/top_fade_overlay.dart';
 import '../widgets/media_tree_sliver.dart';
-import '../theme.dart';
-import '../widgets.dart';
+import '../ui/theme/app_theme.dart';
+import '../widgets/cover_art.dart';
+import '../widgets/home_search_bar.dart';
+import '../widgets/work_card.dart';
 import '../l10n/strings.dart';
 
 class DownloadPage extends StatefulWidget {
@@ -164,6 +170,7 @@ class _DownloadPageState extends State<DownloadPage> {
         final visibleItems = items.take(_visibleCount).toList();
         return Scaffold(
           appBar: AppBar(
+            flexibleSpace: const AppBarScrollBackdrop(),
             title: Text(context.l10n.downloads),
             leading: _selecting
                 ? IconButton(
@@ -229,24 +236,27 @@ class _DownloadPageState extends State<DownloadPage> {
               ),
             ],
           ),
-          body: SmoothListView(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
+          body: Stack(
             children: [
-              if (_searching)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _downloadSearchField(),
-                ),
-              _DownloadProgressBanner(
-                manager: manager,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        DownloadFilesPage(app: app, manager: manager),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
+              Positioned.fill(
+                child: SmoothListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+                  children: [
+                    if (_searching)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _downloadSearchField(),
+                      ),
+                    _DownloadProgressBanner(
+                      manager: manager,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              DownloadFilesPage(app: app, manager: manager),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
               if (items.isEmpty)
                 Padding(
                   padding: EdgeInsets.only(top: 80),
@@ -300,21 +310,30 @@ class _DownloadPageState extends State<DownloadPage> {
                     );
                   },
                 ),
-              if (visibleItems.length < items.length)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Center(
-                    child: TextButton.icon(
-                      onPressed: () => _loadMore(items.length),
-                      icon: const Icon(Icons.expand_more, size: 18),
-                      label: Text(
-                        context.l10n.downloadsPageBuildText5(
-                          (items.length - visibleItems.length).toString(),
+                if (visibleItems.length < items.length)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Center(
+                      child: TextButton.icon(
+                        onPressed: () => _loadMore(items.length),
+                        icon: const Icon(Icons.expand_more, size: 18),
+                        label: Text(
+                          context.l10n.downloadsPageBuildText5(
+                            (items.length - visibleItems.length).toString(),
+                          ),
                         ),
                       ),
                     ),
                   ),
+                  ],
                 ),
+              ),
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: TopFadeOverlay(height: 12),
+              ),
             ],
           ),
         );
@@ -331,9 +350,9 @@ class _DownloadPageState extends State<DownloadPage> {
       focusNode: _searchFocus,
       onChanged: (_) => setState(() => _visibleCount = _batchSize),
       builder: (context, suggestions, onSelected) => AnimatedSize(
-        duration: const Duration(milliseconds: 180),
+        duration: AppMotion.duration(context, AppMotion.short),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: AppMotion.duration(context, AppMotion.short),
           constraints: const BoxConstraints(minHeight: 46),
           padding: const EdgeInsets.only(left: 13, right: 8),
           decoration: BoxDecoration(
@@ -689,6 +708,7 @@ class _DownloadFilesPageState extends State<DownloadFilesPage> {
         );
         return Scaffold(
           appBar: AppBar(
+            flexibleSpace: const AppBarScrollBackdrop(),
             title: Text(context.l10n.downloadsPageBuildText),
             leading: _selecting
                 ? IconButton(
@@ -1032,6 +1052,7 @@ class _VoiceDetailPageState extends State<VoiceDetailPage> {
             .length;
         return Scaffold(
           appBar: AppBar(
+            flexibleSpace: const AppBarScrollBackdrop(),
             title: Text(item.work.rj),
             leading: const BackButton(),
           ),
@@ -1269,7 +1290,10 @@ class _VoiceDetailPageState extends State<VoiceDetailPage> {
         app.queue.isNotEmpty &&
         app.queue[app.trackIdx].path == node.path;
     if (!sameTrack) app.startPlayback(item.work, [node]);
-    Navigator.of(context).pushNamed('/player');
+    Navigator.of(context).pushNamed(
+      '/player',
+      arguments: const PlayerRouteArgs(launchMode: PlayerLaunchMode.fromMedia),
+    );
   }
 }
 

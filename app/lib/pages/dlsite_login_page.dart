@@ -3,10 +3,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data.dart';
 import '../services/dlsite_play_service.dart';
-import '../smooth_scroll.dart';
-import '../theme.dart';
-import '../widgets.dart';
-import '../widgets/form_sheet.dart';
+import '../ui/interaction/smooth_scroll.dart';
+import '../ui/theme/app_theme.dart';
+import '../ui/primitives/pill.dart';
+import '../ui/primitives/form_sheet.dart';
 import '../widgets/login_form.dart';
 
 class DlsiteLoginLabels {

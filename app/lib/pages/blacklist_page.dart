@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../data.dart';
-import '../smooth_scroll.dart';
-import '../theme.dart';
+import '../ui/interaction/smooth_scroll.dart';
+import '../ui/primitives/app_bar_backdrop.dart';
+import '../ui/theme/app_theme.dart';
 import '../l10n/strings.dart';
 import '../l10n/tag_names.dart';
 
@@ -27,6 +28,7 @@ class BlacklistPage extends StatelessWidget {
             : AppColors.light;
         return Scaffold(
           appBar: AppBar(
+            flexibleSpace: const AppBarScrollBackdrop(),
             title: Text(context.l10n.blacklist),
             leading: const BackButton(),
             actions: [

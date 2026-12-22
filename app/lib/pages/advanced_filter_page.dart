@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../data.dart';
 import '../services/api_service.dart';
-import '../smooth_scroll.dart';
-import '../theme.dart';
+import '../ui/interaction/smooth_scroll.dart';
+import '../ui/primitives/app_bar_backdrop.dart';
+import '../ui/theme/app_theme.dart';
 import '../l10n/strings.dart';
 
 class AdvancedFilterPage extends StatefulWidget {
@@ -121,6 +122,7 @@ class _AdvancedFilterPageState extends State<AdvancedFilterPage> {
     final p = _palette;
     return Scaffold(
       appBar: AppBar(
+        flexibleSpace: const AppBarScrollBackdrop(),
         title: Text(context.l10n.advancedFilterPageBuildText),
         leading: const BackButton(),
       ),

@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import '../data.dart';
 import '../routes.dart';
 import '../services/api_service.dart';
-import '../smooth_scroll.dart';
-import '../theme.dart';
-import '../widgets.dart';
+import '../ui/interaction/smooth_scroll.dart';
+import '../ui/primitives/app_bar_backdrop.dart';
+import '../ui/theme/app_theme.dart';
+import '../widgets/cover_art.dart';
 import '../l10n/strings.dart';
 import '../l10n/tag_names.dart';
 
@@ -43,6 +44,7 @@ class HistoryPage extends StatelessWidget {
             : app.playHistory;
         return Scaffold(
           appBar: AppBar(
+            flexibleSpace: const AppBarScrollBackdrop(),
             title: Text(context.l10n.playHistory),
             leading: const BackButton(),
             actions: [

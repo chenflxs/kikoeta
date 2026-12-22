@@ -11,9 +11,13 @@ import '../services/dictation_batch_importer.dart';
 import '../services/dictation_queue.dart';
 import '../services/lyrics_library_service.dart';
 import '../services/works_page_buffer.dart';
-import '../theme.dart';
-import '../widgets.dart';
-import '../widgets/dropdown_menu.dart';
+import '../ui/theme/app_theme.dart';
+import '../ui/primitives/menu_panel.dart';
+import '../ui/primitives/pill.dart';
+import '../ui/primitives/responsive_grid.dart';
+import '../ui/primitives/top_fade_overlay.dart';
+import '../widgets/work_card.dart';
+import '../ui/primitives/dropdown_menu.dart';
 import '../widgets/playlist_picker.dart';
 import '../widgets/dictation_batch_import_dialog.dart';
 import '../widgets/favorites_search_field.dart';
@@ -789,9 +793,11 @@ class _FavoritesPageState extends State<FavoritesPage> {
     if (_selected.isNotEmpty) {
       _selected.retainAll(_visibleWorks.map((w) => w.rj));
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
         if (_selecting)
           _selectionBar()
         else ...[
@@ -853,10 +859,9 @@ class _FavoritesPageState extends State<FavoritesPage> {
               ],
             ),
           ),
-          _reviewToolbar(),
           if (_searching)
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
               child: FavoritesSearchField(
                 controller: _search,
                 focusNode: _searchFocus,
@@ -864,8 +869,35 @@ class _FavoritesPageState extends State<FavoritesPage> {
               ),
             ),
         ],
-        Expanded(child: _body()),
+        Expanded(
+          child: _selecting
+              ? _body()
+              : Stack(
+                  children: [
+                    Positioned(
+                      top: 4,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: _body(),
+                    ),
+                    const Positioned(
+                      top: 4,
+                      left: 0,
+                      right: 0,
+                      child: TopFadeOverlay(height: 16),
+                    ),
+                    Positioned(
+                      top: 4,
+                      left: 0,
+                      right: 0,
+                      child: _reviewToolbar(),
+                    ),
+                  ],
+                ),
+        ),
       ],
+      ),
     );
   }
 
@@ -941,12 +973,13 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   Widget _reviewToolbar() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+      padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
       child: Row(
         children: [
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
               child: Row(
                 children: [
                   if (_reviewsMode && !app.isDlsite) ...[
@@ -998,10 +1031,11 @@ class _FavoritesPageState extends State<FavoritesPage> {
       child: Container(
         width: 34,
         height: 34,
-        decoration: BoxDecoration(
-          color: p.surface,
-          border: Border.all(color: active ? p.accent : p.line),
-          borderRadius: BorderRadius.circular(11),
+        decoration: floatingControlDecoration(
+          p,
+          Theme.of(context).brightness,
+          active: active,
+          radius: 11,
         ),
         child: Icon(Icons.tune, size: 17, color: active ? p.accent : p.muted),
       ),
@@ -1048,10 +1082,11 @@ class _FavoritesPageState extends State<FavoritesPage> {
       child: Container(
         width: 34,
         height: 34,
-        decoration: BoxDecoration(
-          color: p.surface,
-          border: Border.all(color: active ? p.accent : p.line),
-          borderRadius: BorderRadius.circular(11),
+        decoration: floatingControlDecoration(
+          p,
+          Theme.of(context).brightness,
+          active: active,
+          radius: 11,
         ),
         child: Icon(
           Icons.filter_alt_outlined,
@@ -1088,11 +1123,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
           .toList(),
       childBuilder: (_, isOpen) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: p.surface,
-          border: Border.all(color: p.line),
-          borderRadius: BorderRadius.circular(999),
-        ),
+        decoration: floatingControlDecoration(p, Theme.of(context).brightness),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1122,10 +1153,11 @@ class _FavoritesPageState extends State<FavoritesPage> {
       child: Container(
         width: 34,
         height: 34,
-        decoration: BoxDecoration(
-          color: p.surface,
-          border: Border.all(color: _reviewOrderAsc ? p.accent : p.line),
-          borderRadius: BorderRadius.circular(11),
+        decoration: floatingControlDecoration(
+          p,
+          Theme.of(context).brightness,
+          active: _reviewOrderAsc,
+          radius: 11,
         ),
         child: Icon(
           _reviewOrderAsc ? Icons.arrow_upward : Icons.arrow_downward,
@@ -1214,10 +1246,11 @@ class _FavoritesPageState extends State<FavoritesPage> {
               return false;
             },
             child: RefreshIndicator(
+              edgeOffset: _selecting ? 0 : 48,
               onRefresh: () => _loadData(reset: true),
               child: ResponsiveGrid(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(top: 12, bottom: 30),
+                padding: EdgeInsets.only(top: _selecting ? 12 : 52, bottom: 30),
                 itemCount: _visibleWorks.length,
                 itemBuilder: (ctx, i) {
                   final w = _visibleWorks[i];

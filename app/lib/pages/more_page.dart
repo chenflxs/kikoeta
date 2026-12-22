@@ -9,8 +9,8 @@ import 'lyrics_library_page.dart';
 import 'dictation_translation_page.dart';
 import '../routes.dart';
 import '../services/api_service.dart';
-import '../smooth_scroll.dart';
-import '../theme.dart';
+import '../ui/interaction/smooth_scroll.dart';
+import '../ui/theme/app_theme.dart';
 import '../l10n/strings.dart';
 
 class MorePage extends StatefulWidget {

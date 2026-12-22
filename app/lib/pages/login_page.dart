@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../data.dart';
 import '../services/api_service.dart';
 import 'dlsite_login_page.dart';
-import '../smooth_scroll.dart';
-import '../theme.dart';
+import '../ui/interaction/smooth_scroll.dart';
+import '../ui/theme/app_theme.dart';
 import '../widgets/login_form.dart';
 import '../l10n/strings.dart';
 
