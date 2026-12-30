@@ -265,4 +265,4 @@ kikoeta/
 
 ## 授權
 
-[MIT](LICENSE) © 2026 chenflxs
+[GPL-3.0](LICENSE) © 2026 chenflxs

@@ -265,4 +265,4 @@ The project is currently in an active `0.x.x` iteration and polish phase. If you
 
 ## License
 
-[MIT](LICENSE) © 2026 chenflxs
+[GPL-3.0](LICENSE) © 2026 chenflxs
