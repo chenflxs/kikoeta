@@ -656,6 +656,14 @@ class AppLocalizationsJa extends AppLocalizations {
       'Android端末ではネットワーク接続のみ対応しています';
 
   @override
+  String get dictationLocalAndroidReady =>
+      'ローカルの Kikoeta Transl アプリを検出しました（自動セキュアハンドシェイク）';
+
+  @override
+  String get dictationLocalAndroidMissing =>
+      'ローカルの Kikoeta Transl アプリが見つかりません。インストールするかネットワークモードに切り替えてください';
+
+  @override
   String dictationTranslationPageTestConnectionToast2(String error) {
     return '接続に失敗しました：$error';
   }

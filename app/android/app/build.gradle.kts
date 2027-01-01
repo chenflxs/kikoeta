@@ -26,6 +26,10 @@ configure<ApplicationExtension> {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildFeatures {
+        aidl = true
+    }
+
     defaultConfig {
         applicationId = "kikoeta.chenflxs"
         // You can update the following values to match your application needs.

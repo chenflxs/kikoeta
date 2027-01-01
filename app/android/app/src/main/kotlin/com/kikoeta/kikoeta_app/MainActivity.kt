@@ -80,6 +80,7 @@ class MainActivity : FlutterActivity() {
         FlutterEngineCache.getInstance().put(PLAYBACK_ENGINE, flutterEngine)
         PlaybackAudioControl.register(applicationContext, flutterEngine)
         DefaultNetworkObserver.register(applicationContext, flutterEngine)
+        KtLocalBridge.register(applicationContext, flutterEngine)
         registerMedia3(flutterEngine)
         lyricsFolderImport = LyricsFolderImport(this).also { it.register(flutterEngine) }
         downloadExport = DownloadExport(this).also { it.register(flutterEngine) }

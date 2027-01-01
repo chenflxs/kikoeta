@@ -240,6 +240,8 @@
   "dictationTranslationPageStartAppendLog": "Error: {error}",
   "dictationTranslationPageConnectionCardInputDecoration2": "Local service URL (fixed)",
   "dictationTranslationPageConnectionCardText2": "Android devices only support network connections",
+  "dictationLocalAndroidReady": "Local Kikoeta Transl app detected (automatic secure handshake)",
+  "dictationLocalAndroidMissing": "Local Kikoeta Transl app not detected. Install it or switch to network mode.",
   "dictationTranslationPageTestConnectionToast2": "Connection failed: {error}",
   "dictationTranslationPageCancelToast": "Cancellation failed: {error}",
   "dictationTranslationPageConnectionCardText3": "Download from GitHub",

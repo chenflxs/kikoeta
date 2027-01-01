@@ -203,6 +203,8 @@
   "dictationTranslationPageStartAppendLog": "錯誤：{error}",
   "dictationTranslationPageConnectionCardInputDecoration2": "本機服務位址（固定）",
   "dictationTranslationPageConnectionCardText2": "Android裝置僅支援網路連線",
+  "dictationLocalAndroidReady": "已偵測到本機 Kikoeta Transl 應用（自動安全交握）",
+  "dictationLocalAndroidMissing": "未偵測到本機 Kikoeta Transl 應用，請先安裝或切換至網路模式",
   "dictationTranslationPageTestConnectionToast2": "連線失敗：{error}",
   "dictationTranslationPageCancelToast": "取消失敗：{error}",
   "dictationTranslationPageConnectionCardText3": "前往 GitHub 下載",

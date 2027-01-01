@@ -432,6 +432,14 @@
   "@dictationTranslationPageConnectionCardText2": {
     "description": "pages/dictation_translation_page.dart: _connectionCard"
   },
+  "dictationLocalAndroidReady": "已检测到本地 Kikoeta Transl 应用（自动安全握手）",
+  "@dictationLocalAndroidReady": {
+    "description": "pages/dictation_translation_page.dart: _connectionCard Android local IPC ready"
+  },
+  "dictationLocalAndroidMissing": "未检测到本地 Kikoeta Transl 应用，请先安装或切换到网络模式",
+  "@dictationLocalAndroidMissing": {
+    "description": "pages/dictation_translation_page.dart: _connectionCard Android local IPC missing"
+  },
   "dictationTranslationPageTestConnectionToast2": "连接失败：{error}",
   "@dictationTranslationPageTestConnectionToast2": {
     "description": "pages/dictation_translation_page.dart: _testConnection",

@@ -642,6 +642,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dictationTranslationPageConnectionCardText2 => '安卓设备仅支持网络连接';
 
   @override
+  String get dictationLocalAndroidReady => '已检测到本地 Kikoeta Transl 应用（自动安全握手）';
+
+  @override
+  String get dictationLocalAndroidMissing =>
+      '未检测到本地 Kikoeta Transl 应用，请先安装或切换到网络模式';
+
+  @override
   String dictationTranslationPageTestConnectionToast2(String error) {
     return '连接失败：$error';
   }
@@ -4162,6 +4169,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get dictationTranslationPageConnectionCardText2 => 'Android裝置僅支援網路連線';
+
+  @override
+  String get dictationLocalAndroidReady => '已偵測到本機 Kikoeta Transl 應用（自動安全交握）';
+
+  @override
+  String get dictationLocalAndroidMissing =>
+      '未偵測到本機 Kikoeta Transl 應用，請先安裝或切換至網路模式';
 
   @override
   String dictationTranslationPageTestConnectionToast2(String error) {

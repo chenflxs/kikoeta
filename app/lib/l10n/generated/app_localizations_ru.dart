@@ -693,6 +693,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'На Android доступно только сетевое подключение';
 
   @override
+  String get dictationLocalAndroidReady =>
+      'Локальное приложение Kikoeta Transl обнаружено (автоматическое защищённое рукопожатие)';
+
+  @override
+  String get dictationLocalAndroidMissing =>
+      'Локальное приложение Kikoeta Transl не найдено. Установите его или переключитесь в сетевой режим';
+
+  @override
   String dictationTranslationPageTestConnectionToast2(String error) {
     return 'Ошибка соединения: $error';
   }

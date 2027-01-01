@@ -202,6 +202,8 @@
   "dictationTranslationPageStartAppendLog": "Ошибка: {error}",
   "dictationTranslationPageConnectionCardInputDecoration2": "URL локального сервиса (фиксированный)",
   "dictationTranslationPageConnectionCardText2": "На Android доступно только сетевое подключение",
+  "dictationLocalAndroidReady": "Локальное приложение Kikoeta Transl обнаружено (автоматическое защищённое рукопожатие)",
+  "dictationLocalAndroidMissing": "Локальное приложение Kikoeta Transl не найдено. Установите его или переключитесь в сетевой режим",
   "dictationTranslationPageTestConnectionToast2": "Ошибка соединения: {error}",
   "dictationTranslationPageCancelToast": "Не удалось отменить: {error}",
   "dictationTranslationPageConnectionCardText3": "Скачать с GitHub",

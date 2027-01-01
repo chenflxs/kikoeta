@@ -202,6 +202,8 @@
   "dictationTranslationPageStartAppendLog": "エラー：{error}",
   "dictationTranslationPageConnectionCardInputDecoration2": "ローカルサービスURL（固定）",
   "dictationTranslationPageConnectionCardText2": "Android端末ではネットワーク接続のみ対応しています",
+  "dictationLocalAndroidReady": "ローカルの Kikoeta Transl アプリを検出しました（自動セキュアハンドシェイク）",
+  "dictationLocalAndroidMissing": "ローカルの Kikoeta Transl アプリが見つかりません。インストールするかネットワークモードに切り替えてください",
   "dictationTranslationPageTestConnectionToast2": "接続に失敗しました：{error}",
   "dictationTranslationPageCancelToast": "キャンセルに失敗しました：{error}",
   "dictationTranslationPageConnectionCardText3": "GitHubからダウンロード",

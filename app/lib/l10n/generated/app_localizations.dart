@@ -1316,6 +1316,18 @@ abstract class AppLocalizations {
   /// **'安卓设备仅支持网络连接'**
   String get dictationTranslationPageConnectionCardText2;
 
+  /// pages/dictation_translation_page.dart: _connectionCard Android local IPC ready
+  ///
+  /// In zh, this message translates to:
+  /// **'已检测到本地 Kikoeta Transl 应用（自动安全握手）'**
+  String get dictationLocalAndroidReady;
+
+  /// pages/dictation_translation_page.dart: _connectionCard Android local IPC missing
+  ///
+  /// In zh, this message translates to:
+  /// **'未检测到本地 Kikoeta Transl 应用，请先安装或切换到网络模式'**
+  String get dictationLocalAndroidMissing;
+
   /// pages/dictation_translation_page.dart: _testConnection
   ///
   /// In zh, this message translates to:

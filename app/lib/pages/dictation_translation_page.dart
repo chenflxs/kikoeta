@@ -12,6 +12,7 @@ import '../services/kikoeru_lyrics_writeback.dart';
 import '../services/kikoeru_writeback_access.dart';
 import '../services/kikoeru_writeback_site.dart';
 import '../l10n/writeback_strings.dart';
+import '../services/kt_local_bridge.dart';
 import '../services/kt_service.dart';
 import '../services/kt_settings_cipher.dart';
 import '../services/kt_cache_sync.dart';
@@ -61,6 +62,7 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
   bool _testing = false;
   bool _obscurePassword = true;
   bool _syncing = false;
+  bool _androidLocalInstalled = false;
 
   AppState get app => widget.app;
   Palette get p => Theme.of(context).brightness == Brightness.dark
@@ -90,9 +92,13 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
     }
     _session.addListener(_onSessionChanged);
     widget.app.addListener(_onAppChanged);
-    _useLocal =
-        !Platform.isAndroid &&
-        SettingsStore.get('kt_connection_mode') != 'network';
+    final savedMode = SettingsStore.get('kt_connection_mode');
+    _useLocal = Platform.isAndroid
+        ? savedMode == 'local'
+        : savedMode != 'network';
+    if (Platform.isAndroid) {
+      unawaited(_probeAndroidLocalKt(savedMode));
+    }
     _lastCanWriteback = showDictationWritebackOption(widget.app);
     _writebackEnabled = SettingsStore.get('kt_writeback_enabled') == '1';
     _writebackLocation = WritebackDefaultLocation(
@@ -142,6 +148,19 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
     }
   }
 
+  Future<void> _probeAndroidLocalKt(String? savedMode) async {
+    final installed = await KtLocalBridge.instance.isInstalled();
+    if (!mounted) return;
+    setState(() {
+      _androidLocalInstalled = installed;
+      if (savedMode == null && installed) {
+        _useLocal = true;
+      }
+    });
+  }
+
+  bool get _isAndroidLocal => Platform.isAndroid && _useLocal;
+
   List<MediaNode> get _tracks => _session.tracks;
   String get _endpoint => _useLocal ? _localEndpoint : _networkController.text;
   double get _progress {
@@ -173,13 +192,25 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
     return KtService(_endpoint, username: username, password: password);
   }
 
+  Future<KtService> _resolveService() async {
+    if (_isAndroidLocal) {
+      final session = await KtLocalBridge.instance.connect();
+      return KtService(
+        session.endpoint,
+        username: session.username,
+        password: session.sessionToken,
+      );
+    }
+    return _service();
+  }
+
   Future<void> _testConnection() async {
     final l10n = context.l10n;
     if (_testing) return;
     setState(() => _testing = true);
     KtService? service;
     try {
-      service = _service();
+      service = await _resolveService();
       final result = await service.health();
       if (result['ok'] != true) {
         throw FormatException(
@@ -220,20 +251,20 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
     ({KtService service, bool remote})? active;
     var loaded = false;
     try {
-      final username = _usernameController.text.trim();
-      final password = _passwordController.text;
-      final configured = _service().endpoint;
-      candidates.add((
-        service: KtService(configured, username: username, password: password),
-        remote: true,
-      ));
+      final resolved = await _resolveService();
+      final configured = resolved.endpoint;
+      final username = resolved.username;
+      final password = resolved.password;
+      candidates.add((service: resolved, remote: true));
       // 旧版 KT 的设置接口只在本机控制端口（默认 18765）提供，保留回退以兼容。
-      final control = 'http://${Uri.parse(configured).host}:18765';
-      if (control != configured) {
-        candidates.add((
-          service: KtService(control, username: username, password: password),
-          remote: false,
-        ));
+      if (!_isAndroidLocal) {
+        final control = 'http://${Uri.parse(configured).host}:18765';
+        if (control != configured) {
+          candidates.add((
+            service: KtService(control, username: username, password: password),
+            remote: false,
+          ));
+        }
       }
 
       Map<String, dynamic>? settings;
@@ -299,11 +330,18 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
       return;
     }
     KtService? service;
+    final keepAliveLocal = _isAndroidLocal;
     try {
-      final connection = _service();
+      final connection = await _resolveService();
       service = connection;
       _session.activeService = connection;
       _persistConnection();
+      if (keepAliveLocal) {
+        await KtLocalBridge.instance.setKeepAlive(
+          true,
+          reason: 'dictation_queue',
+        );
+      }
       if (restartCancelled) _session.restartCancelled();
       await _session.run((entry) => _processEntry(connection, entry, l10n));
     } catch (error, stack) {
@@ -311,6 +349,9 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
       _appendLog(l10n.dictationTranslationPageStartAppendLog(error.toString()));
       _toast(l10n.dictationTranslationPageStartToast(error.toString()));
     } finally {
+      if (keepAliveLocal) {
+        unawaited(KtLocalBridge.instance.setKeepAlive(false, reason: 'idle'));
+      }
       service?.close();
       _session.activeService = null;
     }
@@ -950,7 +991,7 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
     var failed = 0;
     try {
       setState(() => _syncing = true);
-      service = _service();
+      service = await _resolveService();
       _persistConnection();
       final entries = await service.cachedResults();
       if (entries.isEmpty) {
@@ -1210,42 +1251,80 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
         ),
       ),
       const SizedBox(height: 12),
-      if (!Platform.isAndroid)
-        SegmentedButton<bool>(
-          segments: [
-            ButtonSegment(
-              value: true,
-              icon: Icon(Icons.computer_outlined, size: 17),
-              label: Text(context.l10n.local),
+      SegmentedButton<bool>(
+        segments: [
+          ButtonSegment(
+            value: true,
+            icon: Icon(
+              Platform.isAndroid
+                  ? Icons.phone_android_outlined
+                  : Icons.computer_outlined,
+              size: 17,
             ),
-            ButtonSegment(
-              value: false,
-              icon: Icon(Icons.wifi_outlined, size: 17),
-              label: Text(context.l10n.network),
-            ),
-          ],
-          style: SegmentedButton.styleFrom(
-            backgroundColor: p.surface2,
-            foregroundColor: p.muted,
-            selectedBackgroundColor: p.accent.withValues(alpha: .12),
-            selectedForegroundColor: p.accent,
-            side: BorderSide(color: p.line),
-            textStyle: const TextStyle(
-              fontFamily: kAppFontFamily,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(11),
+            label: Text(context.l10n.local),
+          ),
+          ButtonSegment(
+            value: false,
+            icon: const Icon(Icons.wifi_outlined, size: 17),
+            label: Text(context.l10n.network),
+          ),
+        ],
+        style: SegmentedButton.styleFrom(
+          backgroundColor: p.surface2,
+          foregroundColor: p.muted,
+          selectedBackgroundColor: p.accent.withValues(alpha: .12),
+          selectedForegroundColor: p.accent,
+          side: BorderSide(color: p.line),
+          textStyle: const TextStyle(
+            fontFamily: kAppFontFamily,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(11),
+          ),
+        ),
+        selected: {_useLocal},
+        onSelectionChanged: _session.running
+            ? null
+            : (value) => setState(() => _useLocal = value.first),
+      ),
+      const SizedBox(height: 12),
+      if (_isAndroidLocal)
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            color: p.surface2,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _androidLocalInstalled
+                  ? p.accent.withValues(alpha: .35)
+                  : p.line,
             ),
           ),
-          selected: {_useLocal},
-          onSelectionChanged: _session.running
-              ? null
-              : (value) => setState(() => _useLocal = value.first),
-        ),
-      if (!Platform.isAndroid) const SizedBox(height: 12),
-      if (_useLocal)
+          child: Row(
+            children: [
+              Icon(
+                _androidLocalInstalled
+                    ? Icons.verified_user_outlined
+                    : Icons.info_outline,
+                size: 18,
+                color: _androidLocalInstalled ? p.accent : p.muted,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _androidLocalInstalled
+                      ? context.l10n.dictationLocalAndroidReady
+                      : context.l10n.dictationLocalAndroidMissing,
+                  style: TextStyle(color: p.text, fontSize: 12.5, height: 1.35),
+                ),
+              ),
+            ],
+          ),
+        )
+      else if (_useLocal)
         TextFormField(
           initialValue: _localEndpoint,
           enabled: false,
@@ -1267,62 +1346,58 @@ class _DictationTranslationPageState extends State<DictationTranslationPage> {
             hint: '192.168.1.20:2370',
           ),
         ),
-      if (Platform.isAndroid)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            context.l10n.dictationTranslationPageConnectionCardText2,
-            style: TextStyle(color: p.muted, fontSize: 12),
+      if (!_isAndroidLocal) ...[
+        const SizedBox(height: 12),
+        TextField(
+          controller: _usernameController,
+          enabled: !_session.running,
+          autofillHints: const [AutofillHints.username],
+          style: TextStyle(fontSize: 13, color: p.text),
+          decoration: _inputDecoration(
+            context.l10n.username,
+            Icons.person_outline,
           ),
         ),
-      const SizedBox(height: 12),
-      TextField(
-        controller: _usernameController,
-        enabled: !_session.running,
-        autofillHints: const [AutofillHints.username],
-        style: TextStyle(fontSize: 13, color: p.text),
-        decoration: _inputDecoration(
-          context.l10n.username,
-          Icons.person_outline,
-        ),
-      ),
-      const SizedBox(height: 10),
-      TextField(
-        controller: _passwordController,
-        enabled: !_session.running,
-        obscureText: _obscurePassword,
-        autofillHints: const [AutofillHints.password],
-        style: TextStyle(fontSize: 13, color: p.text),
-        decoration: _inputDecoration(context.l10n.password, Icons.lock_outline)
-            .copyWith(
-              suffixIcon: IconButton(
-                tooltip: _obscurePassword
-                    ? context.l10n.dictationTranslationPageConnectionCardTooltip
-                    : context
-                          .l10n
-                          .dictationTranslationPageConnectionCardTooltip2,
-                onPressed: () =>
-                    setState(() => _obscurePassword = !_obscurePassword),
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+        const SizedBox(height: 10),
+        TextField(
+          controller: _passwordController,
+          enabled: !_session.running,
+          obscureText: _obscurePassword,
+          autofillHints: const [AutofillHints.password],
+          style: TextStyle(fontSize: 13, color: p.text),
+          decoration: _inputDecoration(context.l10n.password, Icons.lock_outline)
+              .copyWith(
+                suffixIcon: IconButton(
+                  tooltip: _obscurePassword
+                      ? context
+                            .l10n
+                            .dictationTranslationPageConnectionCardTooltip
+                      : context
+                            .l10n
+                            .dictationTranslationPageConnectionCardTooltip2,
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
                 ),
               ),
-            ),
-      ),
-      Align(
-        alignment: Alignment.centerRight,
-        child: TextButton(
-          onPressed: _session.running
-              ? null
-              : () => setState(() {
-                  _usernameController.text = KtService.defaultUsername;
-                  _passwordController.text = KtService.defaultPassword;
-                }),
-          child: Text(context.l10n.dictationTranslationPageConnectionCardText),
         ),
-      ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: _session.running
+                ? null
+                : () => setState(() {
+                    _usernameController.text = KtService.defaultUsername;
+                    _passwordController.text = KtService.defaultPassword;
+                  }),
+            child: Text(context.l10n.dictationTranslationPageConnectionCardText),
+          ),
+        ),
+      ],
       const SizedBox(height: 10),
       Align(
         alignment: Alignment.centerRight,

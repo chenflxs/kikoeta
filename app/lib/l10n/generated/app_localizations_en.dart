@@ -687,6 +687,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Android devices only support network connections';
 
   @override
+  String get dictationLocalAndroidReady =>
+      'Local Kikoeta Transl app detected (automatic secure handshake)';
+
+  @override
+  String get dictationLocalAndroidMissing =>
+      'Local Kikoeta Transl app not detected. Install it or switch to network mode.';
+
+  @override
   String dictationTranslationPageTestConnectionToast2(String error) {
     return 'Connection failed: $error';
   }
