@@ -3723,4 +3723,95 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get homeUpdatesAvailable => 'Есть обновления, нажмите';
+
+  @override
+  String get eqPresetFlat => 'Ровный';
+
+  @override
+  String get eqPresetEarLicking => 'Влажные звуки';
+
+  @override
+  String get eqPresetCloseVoice => 'Близкий голос';
+
+  @override
+  String get eqPresetWarmSleep => 'Тёплый сон';
+
+  @override
+  String get eqPresetDeEss => 'Де-эссер';
+
+  @override
+  String get eqPresetTriggerDetail => 'Детали';
+
+  @override
+  String get eqPresetVintageDenoise => 'Шумодав';
+
+  @override
+  String get eqPresetFlatDesc => 'Нейтральный звук без активных фильтров';
+
+  @override
+  String get eqPresetEarLickingDesc =>
+      'Подчёркивает влажную текстуру и тепло, убирая гул и мутность';
+
+  @override
+  String get eqPresetCloseVoiceDesc =>
+      'Поднимает 1–2 кГц, приближая шёпот и речь';
+
+  @override
+  String get eqPresetWarmSleepDesc =>
+      'Тёплая нижняя середина и мягкий спад верхов для сна';
+
+  @override
+  String get eqPresetDeEssDesc =>
+      'Сохраняет ясность и смягчает резкие сибилянты 4–8 кГц';
+
+  @override
+  String get eqPresetTriggerDetailDesc =>
+      'Уточняет текстуру триггеров и позиционирование в пространстве';
+
+  @override
+  String get eqPresetVintageDenoiseDesc =>
+      'Срезает гул и шипение старых записей, выделяя голос';
+
+  @override
+  String get eqIntensityLabel => 'Сила';
+
+  @override
+  String get eqIntensityLight => 'Мягко';
+
+  @override
+  String get eqIntensityStandard => 'Норма';
+
+  @override
+  String get eqIntensityRich => 'Ярко';
+
+  @override
+  String get eqCustomPresetsLabel => 'Мои пресеты';
+
+  @override
+  String get eqSavePreset => 'Сохранить';
+
+  @override
+  String get eqSavePresetTitle => 'Сохранить пресет';
+
+  @override
+  String get eqSavePresetHint => 'Напр.: для сна / любимый сэйю';
+
+  @override
+  String get eqSavePresetOverwriteHint => 'Совпадающее имя перезапишет пресет';
+
+  @override
+  String get eqDeletePresetTitle => 'Удалить пресет';
+
+  @override
+  String eqDeletePresetConfirm(String name) {
+    return 'Удалить пользовательский пресет «$name»?';
+  }
+
+  @override
+  String get eqCustomCurveDesc => 'Настроенная вручную кривая';
+
+  @override
+  String eqCustomPresetActiveDesc(String name) {
+    return 'Пользовательский пресет: $name';
+  }
 }

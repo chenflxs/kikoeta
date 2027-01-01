@@ -180,6 +180,7 @@ class AppState extends ChangeNotifier {
 
   bool eqOn = true;
   final List<double> eqGains = List.filled(10, 0);
+  final List<CustomEqPreset> eqCustomPresets = [];
   bool limiterOn = false;
   bool keepScreenOn = false;
   bool playbackSpeedEnabled = false;
@@ -846,6 +847,34 @@ class AppState extends ChangeNotifier {
       eqGains[i] = gains[i].clamp(-12, 12);
     }
     SettingsStore.set('eq_gains', jsonEncode(eqGains));
+    notifyListeners();
+  }
+
+  void saveCustomEqPreset(String name, List<double> gains) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    final preset = CustomEqPreset(name: trimmed, gains: gains);
+    final idx = eqCustomPresets.indexWhere((e) => e.name == trimmed);
+    if (idx >= 0) {
+      eqCustomPresets[idx] = preset;
+    } else {
+      eqCustomPresets.add(preset);
+    }
+    SettingsStore.set(
+      'eq_custom_presets',
+      jsonEncode(eqCustomPresets.map((e) => e.toJson()).toList()),
+    );
+    notifyListeners();
+  }
+
+  void deleteCustomEqPreset(String name) {
+    final before = eqCustomPresets.length;
+    eqCustomPresets.removeWhere((e) => e.name == name);
+    if (eqCustomPresets.length == before) return;
+    SettingsStore.set(
+      'eq_custom_presets',
+      jsonEncode(eqCustomPresets.map((e) => e.toJson()).toList()),
+    );
     notifyListeners();
   }
 
@@ -1575,6 +1604,7 @@ class AppState extends ChangeNotifier {
     textViewerCache.clear();
     eqOn = true;
     eqGains.fillRange(0, eqGains.length, 0);
+    eqCustomPresets.clear();
     playbackSpeedEnabled = false;
     playbackRate = 1.0;
     audioChannelMode = AudioChannelMode.stereo;

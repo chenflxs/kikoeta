@@ -3699,4 +3699,96 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeUpdatesAvailable => 'New updates available';
+
+  @override
+  String get eqPresetFlat => 'Flat';
+
+  @override
+  String get eqPresetEarLicking => 'Ear Lick';
+
+  @override
+  String get eqPresetCloseVoice => 'Close Voice';
+
+  @override
+  String get eqPresetWarmSleep => 'Warm Sleep';
+
+  @override
+  String get eqPresetDeEss => 'De-Ess';
+
+  @override
+  String get eqPresetTriggerDetail => 'Triggers';
+
+  @override
+  String get eqPresetVintageDenoise => 'Denoise';
+
+  @override
+  String get eqPresetFlatDesc => 'Neutral reference with no active EQ filters';
+
+  @override
+  String get eqPresetEarLickingDesc =>
+      'Highlights wet textures & warmth while cutting mud and rumbles';
+
+  @override
+  String get eqPresetCloseVoiceDesc =>
+      'Boosts 1–2 kHz presence to bring whispers and dialogue closer';
+
+  @override
+  String get eqPresetWarmSleepDesc =>
+      'Cozy low-mid warmth with rolled-off highs for gentle sleep';
+
+  @override
+  String get eqPresetDeEssDesc =>
+      'Keeps clarity while taming harsh 4–8 kHz sibilance';
+
+  @override
+  String get eqPresetTriggerDetailDesc =>
+      'Tightens low-mids for crisp ear picks, brushing & spatial cues';
+
+  @override
+  String get eqPresetVintageDenoiseDesc =>
+      'Cuts hum and hiss while lifting voices from older recordings';
+
+  @override
+  String get eqIntensityLabel => 'Intensity';
+
+  @override
+  String get eqIntensityLight => 'Light';
+
+  @override
+  String get eqIntensityStandard => 'Standard';
+
+  @override
+  String get eqIntensityRich => 'Rich';
+
+  @override
+  String get eqCustomPresetsLabel => 'My Presets';
+
+  @override
+  String get eqSavePreset => 'Save current';
+
+  @override
+  String get eqSavePresetTitle => 'Save custom preset';
+
+  @override
+  String get eqSavePresetHint => 'e.g. Sleep IEMs / Favorite VA';
+
+  @override
+  String get eqSavePresetOverwriteHint =>
+      'Same name overwrites the existing preset';
+
+  @override
+  String get eqDeletePresetTitle => 'Delete preset';
+
+  @override
+  String eqDeletePresetConfirm(String name) {
+    return 'Delete custom preset \"$name\"?';
+  }
+
+  @override
+  String get eqCustomCurveDesc => 'Manually tuned curve';
+
+  @override
+  String eqCustomPresetActiveDesc(String name) {
+    return 'Custom preset: $name';
+  }
 }

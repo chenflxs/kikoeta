@@ -3478,6 +3478,91 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homeUpdatesAvailable => '有新变化，点击刷新';
+
+  @override
+  String get eqPresetFlat => '平直';
+
+  @override
+  String get eqPresetEarLicking => '舔耳增强';
+
+  @override
+  String get eqPresetCloseVoice => '人声贴近';
+
+  @override
+  String get eqPresetWarmSleep => '暖糊助眠';
+
+  @override
+  String get eqPresetDeEss => '去齿柔和';
+
+  @override
+  String get eqPresetTriggerDetail => '触发细节';
+
+  @override
+  String get eqPresetVintageDenoise => '老录音降噪';
+
+  @override
+  String get eqPresetFlatDesc => '原声参考，零染色且不挂载滤镜';
+
+  @override
+  String get eqPresetEarLickingDesc => '突出舌面水声与耳道包裹，削减闷糊与扑麦';
+
+  @override
+  String get eqPresetCloseVoiceDesc => '抬升 1–2 kHz 临场感，拉近耳语与台词距离';
+
+  @override
+  String get eqPresetWarmSleepDesc => '蓬松暖厚底色搭配高频滚降，柔化刺激助眠';
+
+  @override
+  String get eqPresetDeEssDesc => '保留清晰度，重点削弱 4–8 kHz 刺耳齿音';
+
+  @override
+  String get eqPresetTriggerDetailDesc => '收紧低中频，增强掏耳、羽毛与空间定位纹理';
+
+  @override
+  String get eqPresetVintageDenoiseDesc => '削弱空调嗡鸣与高频底噪，清晰浮现人声';
+
+  @override
+  String get eqIntensityLabel => '强度';
+
+  @override
+  String get eqIntensityLight => '轻度';
+
+  @override
+  String get eqIntensityStandard => '标准';
+
+  @override
+  String get eqIntensityRich => '浓郁';
+
+  @override
+  String get eqCustomPresetsLabel => '我的预设';
+
+  @override
+  String get eqSavePreset => '保存当前';
+
+  @override
+  String get eqSavePresetTitle => '保存自定义预设';
+
+  @override
+  String get eqSavePresetHint => '如：睡前耳塞 / 某声优专用';
+
+  @override
+  String get eqSavePresetOverwriteHint => '同名将覆盖已有预设';
+
+  @override
+  String get eqDeletePresetTitle => '删除预设';
+
+  @override
+  String eqDeletePresetConfirm(String name) {
+    return '确定删除自定义预设「$name」吗？';
+  }
+
+  @override
+  String get eqCustomCurveDesc => '手动微调曲线';
+
+  @override
+  String eqCustomPresetActiveDesc(String name) {
+    return '自定义预设：$name';
+  }
 }
 
 /// The translations for Chinese, as used in China (`zh_CN`).
@@ -7008,4 +7093,89 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get homeUpdatesAvailable => '有新變化，點擊重新整理';
+
+  @override
+  String get eqPresetFlat => '平直';
+
+  @override
+  String get eqPresetEarLicking => '舔耳增強';
+
+  @override
+  String get eqPresetCloseVoice => '人聲貼近';
+
+  @override
+  String get eqPresetWarmSleep => '暖糊助眠';
+
+  @override
+  String get eqPresetDeEss => '去齒柔和';
+
+  @override
+  String get eqPresetTriggerDetail => '觸發細節';
+
+  @override
+  String get eqPresetVintageDenoise => '老錄音降噪';
+
+  @override
+  String get eqPresetFlatDesc => '原聲參考，零染色且不掛載濾鏡';
+
+  @override
+  String get eqPresetEarLickingDesc => '突顯舌面水聲與耳道包覆，削減悶糊與噴麥';
+
+  @override
+  String get eqPresetCloseVoiceDesc => '抬升 1–2 kHz 臨場感，拉近耳語與台詞距離';
+
+  @override
+  String get eqPresetWarmSleepDesc => '蓬鬆暖厚底色搭配高頻滾降，柔化刺激助眠';
+
+  @override
+  String get eqPresetDeEssDesc => '保留清晰度，重點削弱 4–8 kHz 刺耳齒音';
+
+  @override
+  String get eqPresetTriggerDetailDesc => '收緊低中頻，增強掏耳、羽毛與空間定位紋理';
+
+  @override
+  String get eqPresetVintageDenoiseDesc => '削弱冷氣嗡鳴與高頻底噪，清晰浮現人聲';
+
+  @override
+  String get eqIntensityLabel => '強度';
+
+  @override
+  String get eqIntensityLight => '輕度';
+
+  @override
+  String get eqIntensityStandard => '標準';
+
+  @override
+  String get eqIntensityRich => '濃郁';
+
+  @override
+  String get eqCustomPresetsLabel => '我的預設';
+
+  @override
+  String get eqSavePreset => '儲存目前';
+
+  @override
+  String get eqSavePresetTitle => '儲存自訂預設';
+
+  @override
+  String get eqSavePresetHint => '如：睡前耳塞 / 某聲優專用';
+
+  @override
+  String get eqSavePresetOverwriteHint => '同名將覆蓋已有預設';
+
+  @override
+  String get eqDeletePresetTitle => '刪除預設';
+
+  @override
+  String eqDeletePresetConfirm(String name) {
+    return '確定刪除自訂預設「$name」嗎？';
+  }
+
+  @override
+  String get eqCustomCurveDesc => '手動微調曲線';
+
+  @override
+  String eqCustomPresetActiveDesc(String name) {
+    return '自訂預設：$name';
+  }
 }

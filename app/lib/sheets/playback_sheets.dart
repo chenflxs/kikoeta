@@ -7,147 +7,772 @@ import '../l10n/strings.dart';
 import '../services/audio_effects.dart';
 import '../services/player_service.dart';
 import '../services/sleep_timer.dart';
+import '../ui/interaction/smooth_scroll.dart';
 import '../ui/primitives/form_sheet.dart';
 import '../ui/primitives/pill.dart';
 import '../ui/theme/app_theme.dart';
+import '../widgets/eq_response_chart.dart';
 
 Palette _p(BuildContext c) => Theme.of(c).brightness == Brightness.dark
     ? AppColors.dark
     : AppColors.light;
 
-// ---------------- 均衡器 ----------------
-Future<void> showEqSheet(BuildContext context, AppState app) {
-  final p = _p(context);
-  const hz = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
-  final presets = {
-    context.l10n.sheetsPresetsPresets3: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    context.l10n.sheetsPresetsPresets4: [1, 2, 4, 5, 4, 2, 0, -1, 2, 3],
-    context.l10n.sheetsPresetsPresets5: [4, 3, 1, 2, 3, 1, 0, 2, 3, 5],
-    context.l10n.sheetsPresetsPresets2: [7, 6, 4, 2, 1, 0, 0, 0, 0, 0],
-    context.l10n.sheetsPresetsPresets: [-1, 0, 1, 3, 5, 4, 2, 0, -1, -2],
+String _eqPresetLabel(BuildContext context, EqPresetId id) {
+  final l10n = context.l10n;
+  return switch (id) {
+    EqPresetId.flat => l10n.eqPresetFlat,
+    EqPresetId.earLicking => l10n.eqPresetEarLicking,
+    EqPresetId.closeVoice => l10n.eqPresetCloseVoice,
+    EqPresetId.warmSleep => l10n.eqPresetWarmSleep,
+    EqPresetId.deEss => l10n.eqPresetDeEss,
+    EqPresetId.triggerDetail => l10n.eqPresetTriggerDetail,
+    EqPresetId.vintageDenoise => l10n.eqPresetVintageDenoise,
   };
-  return showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setSheet) => formSheet(
-        context: ctx,
-        title: context.l10n.equalizer,
-        sub: context.l10n.sheetsShowEqSheetSub,
+}
+
+String _eqPresetDesc(BuildContext context, EqPresetId id) {
+  final l10n = context.l10n;
+  return switch (id) {
+    EqPresetId.flat => l10n.eqPresetFlatDesc,
+    EqPresetId.earLicking => l10n.eqPresetEarLickingDesc,
+    EqPresetId.closeVoice => l10n.eqPresetCloseVoiceDesc,
+    EqPresetId.warmSleep => l10n.eqPresetWarmSleepDesc,
+    EqPresetId.deEss => l10n.eqPresetDeEssDesc,
+    EqPresetId.triggerDetail => l10n.eqPresetTriggerDetailDesc,
+    EqPresetId.vintageDenoise => l10n.eqPresetVintageDenoiseDesc,
+  };
+}
+
+String _eqIntensityLabel(BuildContext context, EqIntensity intensity) {
+  final l10n = context.l10n;
+  return switch (intensity) {
+    EqIntensity.light => l10n.eqIntensityLight,
+    EqIntensity.standard => l10n.eqIntensityStandard,
+    EqIntensity.rich => l10n.eqIntensityRich,
+  };
+}
+
+/// Bipolar slider track that fills outward from the center (0 dB).
+class _BipolarEqSliderTrackShape extends SliderTrackShape {
+  final Color activeColor;
+  final Color inactiveColor;
+  final Color zeroMarkColor;
+
+  const _BipolarEqSliderTrackShape({
+    required this.activeColor,
+    required this.inactiveColor,
+    required this.zeroMarkColor,
+  });
+
+  @override
+  Rect getPreferredRect({
+    required RenderBox parentBox,
+    Offset offset = Offset.zero,
+    required SliderThemeData sliderTheme,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+  }) {
+    final trackHeight = sliderTheme.trackHeight ?? 3.0;
+    const horizontalPad = 8.0;
+    final trackLeft = offset.dx + horizontalPad;
+    final trackTop = offset.dy + (parentBox.size.height - trackHeight) / 2;
+    final trackWidth = parentBox.size.width - horizontalPad * 2;
+    return Rect.fromLTWH(
+      trackLeft,
+      trackTop,
+      trackWidth > 0 ? trackWidth : 0,
+      trackHeight,
+    );
+  }
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+    required TextDirection textDirection,
+  }) {
+    final canvas = context.canvas;
+    final rect = getPreferredRect(
+      parentBox: parentBox,
+      offset: offset,
+      sliderTheme: sliderTheme,
+      isEnabled: isEnabled,
+      isDiscrete: isDiscrete,
+    );
+    if (rect.width <= 0) return;
+
+    final radius = Radius.circular(rect.height / 2);
+    final bgPaint = Paint()..color = inactiveColor;
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), bgPaint);
+
+    // Subtle 0 dB tick perpendicular to the track center.
+    final centerX = rect.center.dx;
+    final markPaint = Paint()
+      ..color = zeroMarkColor
+      ..strokeWidth = 1.0
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(centerX, rect.top - 3.5),
+      Offset(centerX, rect.bottom + 3.5),
+      markPaint,
+    );
+
+    // Highlight from 0 dB center outward toward the thumb.
+    final clampedX = thumbCenter.dx.clamp(rect.left, rect.right);
+    if ((clampedX - centerX).abs() >= 0.5) {
+      final activeRect = Rect.fromLTRB(
+        clampedX < centerX ? clampedX : centerX,
+        rect.top,
+        clampedX < centerX ? centerX : clampedX,
+        rect.bottom,
+      );
+      final activePaint = Paint()..color = activeColor;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(activeRect, radius),
+        activePaint,
+      );
+    }
+  }
+}
+
+/// Custom clean thumb without Material's dark shadow ring.
+class _EqSliderThumbShape extends SliderComponentShape {
+  final double radius;
+  final Color borderColor;
+
+  const _EqSliderThumbShape({
+    this.radius = 5.5,
+    required this.borderColor,
+  });
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      Size.fromRadius(radius);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final canvas = context.canvas;
+    final fillColor = sliderTheme.thumbColor ?? const Color(0xFF4F8EF7);
+
+    // Subtle soft drop shadow matching the app's floating controls.
+    canvas.drawCircle(
+      center + const Offset(0, 1.0),
+      radius + 0.5,
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.16)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0),
+    );
+    // Clean white/surface outer ring for crisp contrast against the track.
+    canvas.drawCircle(
+      center,
+      radius + 1.5,
+      Paint()..color = borderColor,
+    );
+    // Solid accent dot inside.
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()..color = fillColor,
+    );
+  }
+}
+
+/// Compact segmented control for light / standard / rich preset intensity.
+class _EqIntensitySegmented extends StatelessWidget {
+  final EqIntensity selected;
+  final ValueChanged<EqIntensity> onSelected;
+  final Palette palette;
+
+  const _EqIntensitySegmented({
+    required this.selected,
+    required this.onSelected,
+    required this.palette,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: palette.surface2,
+        border: Border.all(color: palette.line),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Icon(Icons.graphic_eq, size: 17, color: p.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  context.l10n.sheetsShowEqSheetText3,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          for (final intensity in EqIntensity.values)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelected(intensity),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
                 ),
-              ),
-              Switch(
-                value: app.eqOn,
-                activeTrackColor: p.accent,
-                onChanged: (v) {
-                  app.setEqOn(v);
-                  AppPlayer.instance.applyEqualizer(
-                    enabled: app.eqOn,
-                    gains: app.eqGains,
-                  );
-                  setSheet(() {});
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            children: presets.entries.map((e) {
-              return ActionChip(
-                label: Text(e.key, style: const TextStyle(fontSize: 12)),
-                onPressed: () {
-                  app.setEqGains(
-                    List.generate(10, (i) => e.value[i].toDouble()),
-                  );
-                  AppPlayer.instance.applyEqualizer(
-                    enabled: app.eqOn,
-                    gains: app.eqGains,
-                  );
-                  setSheet(() {});
-                },
-                backgroundColor: p.surface2,
-                side: BorderSide(color: p.line),
-                shape: RoundedRectangleBorder(
+                decoration: BoxDecoration(
+                  color: selected == intensity
+                      ? palette.accent
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(999),
                 ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 190,
-            child: Row(
-              children: List.generate(10, (i) {
-                return Expanded(
-                  child: Column(
-                    children: [
-                      Text(
-                        '${app.eqGains[i] > 0 ? '+' : ''}${app.eqGains[i].toStringAsFixed(1)}',
-                        style: TextStyle(fontSize: 9.5, color: p.muted),
-                      ),
-                      Expanded(
-                        child: RotatedBox(
-                          quarterTurns: 3,
-                          child: Slider(
-                            value: app.eqGains[i],
-                            min: -12,
-                            max: 12,
-                            divisions: 48,
-                            activeColor: p.accent,
-                            inactiveColor: p.surface3,
-                            onChanged: (v) {
-                              app.eqGains[i] = v;
-                              app.notify();
-                              AppPlayer.instance.applyEqualizer(
-                                enabled: app.eqOn,
-                                gains: app.eqGains,
-                              );
-                              setSheet(() {});
-                            },
-                            onChangeEnd: (_) => app.setEqGains(app.eqGains),
-                          ),
-                        ),
-                      ),
-                      Text(
-                        hz[i],
-                        style: TextStyle(fontSize: 9.5, color: p.dim),
-                      ),
-                    ],
+                child: Text(
+                  _eqIntensityLabel(context, intensity),
+                  style: TextStyle(
+                    fontFamily: kAppFontFamily,
+                    fontSize: 11.5,
+                    fontWeight: selected == intensity
+                        ? FontWeight.w600
+                        : FontWeight.w500,
+                    color: selected == intensity
+                        ? Colors.white
+                        : palette.muted,
                   ),
-                );
-              }),
-            ),
-          ),
-          Row(
-            children: [
-              Text(
-                '31Hz — 16kHz',
-                style: TextStyle(fontSize: 11, color: p.dim),
-              ),
-              const Spacer(),
-              Text(
-                app.eqOn
-                    ? context.l10n.sheetsShowEqSheetText2
-                    : context.l10n.sheetsShowEqSheetText,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: app.eqOn ? p.green : p.dim,
                 ),
               ),
-            ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------- 均衡器 ----------------
+Future<void> showEqSheet(
+  BuildContext context,
+  AppState app, {
+  void Function({required bool enabled, required List<double> gains})? onApply,
+}) {
+  void apply({required bool enabled, required List<double> gains}) {
+    if (onApply != null) {
+      onApply(enabled: enabled, gains: gains);
+    } else {
+      AppPlayer.instance.applyEqualizer(enabled: enabled, gains: gains);
+    }
+  }
+
+  Future<void> promptSaveCustomPreset(
+    BuildContext ctx,
+    StateSetter setSheet,
+    String? initialName,
+  ) async {
+    final p = _p(ctx);
+    final ctrl = TextEditingController(text: initialName ?? '');
+    final name = await showDialog<String>(
+      context: ctx,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: p.surface,
+        title: Text(
+          dialogCtx.l10n.eqSavePresetTitle,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              maxLength: 24,
+              decoration: InputDecoration(
+                hintText: dialogCtx.l10n.eqSavePresetHint,
+                hintStyle: TextStyle(fontSize: 13, color: p.dim),
+                filled: true,
+                fillColor: p.surface2,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(11),
+                  borderSide: BorderSide(color: p.line),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(11),
+                  borderSide: BorderSide(color: p.line),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(11),
+                  borderSide: BorderSide(color: p.accent),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+              ),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (value) =>
+                  Navigator.of(dialogCtx).pop(value.trim()),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              dialogCtx.l10n.eqSavePresetOverwriteHint,
+              style: TextStyle(fontSize: 11.5, color: p.dim),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: Text(dialogCtx.l10n.cancel),
+          ),
+          ElevatedButton(
+            style: formSheetActionStyle(p).copyWith(
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              ),
+            ),
+            onPressed: () => Navigator.of(dialogCtx).pop(ctrl.text.trim()),
+            child: Text(dialogCtx.l10n.save),
           ),
         ],
       ),
+    );
+    ctrl.dispose();
+    if (name == null || name.isEmpty) return;
+    app.saveCustomEqPreset(name, List<double>.from(app.eqGains));
+    if (ctx.mounted) setSheet(() {});
+  }
+
+  Future<void> promptDeleteCustomPreset(
+    BuildContext ctx,
+    StateSetter setSheet,
+    CustomEqPreset preset,
+  ) async {
+    final p = _p(ctx);
+    final confirmed = await showDialog<bool>(
+      context: ctx,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: p.surface,
+        title: Text(
+          dialogCtx.l10n.eqDeletePresetTitle,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          dialogCtx.l10n.eqDeletePresetConfirm(preset.name),
+          style: TextStyle(fontSize: 13, color: p.muted),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: Text(dialogCtx.l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: p.red),
+            child: Text(dialogCtx.l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    app.deleteCustomEqPreset(preset.name);
+    if (ctx.mounted) setSheet(() {});
+  }
+
+  final screenWidth = MediaQuery.sizeOf(context).width;
+  final initialWide = screenWidth >= 640;
+
+  return showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    constraints: BoxConstraints(maxWidth: initialWide ? 820 : 560),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setSheet) {
+        final brightness = Theme.of(ctx).brightness;
+        final isDark = brightness == Brightness.dark;
+        final p = _p(ctx);
+        final size = MediaQuery.sizeOf(ctx);
+        final isWide = size.width >= 640;
+
+        final builtInMatch = matchEqPreset(app.eqGains);
+        final matchedCustom = builtInMatch == null
+            ? matchCustomEqPreset(app.eqGains, app.eqCustomPresets)
+            : null;
+        final matchedBuiltInPreset = builtInMatch == null
+            ? null
+            : builtInEqPresets.firstWhere(
+                (preset) => preset.id == builtInMatch.presetId,
+              );
+        final description = builtInMatch != null
+            ? _eqPresetDesc(ctx, builtInMatch.presetId)
+            : matchedCustom != null
+            ? ctx.l10n.eqCustomPresetActiveDesc(matchedCustom.name)
+            : ctx.l10n.eqCustomCurveDesc;
+
+        void selectGains(List<double> gains) {
+          if (!app.eqOn) {
+            app.setEqOn(true);
+          }
+          app.setEqGains(gains);
+          apply(enabled: app.eqOn, gains: app.eqGains);
+          setSheet(() {});
+        }
+
+        final activeColor = app.eqOn ? p.accent : p.dim;
+        final isDarkTrack = isDark ? p.surface3 : p.track.withValues(alpha: 0.45);
+        final sliderTheme = SliderThemeData(
+          trackHeight: 3.0,
+          trackShape: _BipolarEqSliderTrackShape(
+            activeColor: activeColor,
+            inactiveColor: isDarkTrack,
+            zeroMarkColor: p.dim.withValues(alpha: isDark ? 0.55 : 0.45),
+          ),
+          thumbShape: _EqSliderThumbShape(
+            radius: 5.0,
+            borderColor: p.surface,
+          ),
+          overlayShape: const RoundSliderOverlayShape(overlayRadius: 11.0),
+          tickMarkShape: SliderTickMarkShape.noTickMark,
+          thumbColor: activeColor,
+          overlayColor: activeColor.withValues(alpha: 0.16),
+          activeTrackColor: activeColor,
+          inactiveTrackColor: isDarkTrack,
+        );
+
+        final header = Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ctx.l10n.equalizer,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    ctx.l10n.sheetsShowEqSheetSub,
+                    style: TextStyle(fontSize: 11.5, color: p.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: app.eqOn
+                    ? p.green.withValues(alpha: isDark ? 0.16 : 0.12)
+                    : p.surface2,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                app.eqOn
+                    ? ctx.l10n.sheetsShowEqSheetText2
+                    : ctx.l10n.sheetsShowEqSheetText,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: app.eqOn ? p.green : p.dim,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Transform.scale(
+              scale: 0.86,
+              alignment: Alignment.centerRight,
+              child: Switch(
+                value: app.eqOn,
+                activeTrackColor: p.accent,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: (v) {
+                  app.setEqOn(v);
+                  apply(enabled: app.eqOn, gains: app.eqGains);
+                  setSheet(() {});
+                },
+              ),
+            ),
+          ],
+        );
+
+        final consoleCard = Container(
+          decoration: BoxDecoration(
+            color: p.surface2,
+            border: Border.all(color: p.line),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              EqResponseChart(
+                gains: app.eqGains,
+                enabled: app.eqOn,
+                height: isWide ? 96 : 92,
+                framed: false,
+              ),
+              Divider(height: 1, thickness: 1, color: p.line),
+              Padding(
+                padding: EdgeInsets.fromLTRB(6, isWide ? 10 : 12, 6, 10),
+                child: SizedBox(
+                  height: isWide ? 154 : 162,
+                  child: SliderTheme(
+                    data: sliderTheme,
+                    child: Row(
+                      children: List.generate(eqBandLabels.length, (i) {
+                        final gain = app.eqGains[i].clamp(eqMinGain, eqMaxGain);
+                        final isNonZero = gain.abs() >= 0.05;
+                        return Expanded(
+                          child: Column(
+                            children: [
+                              Text(
+                                '${gain > 0 ? '+' : ''}${gain.toStringAsFixed(1)}',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: isNonZero
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                  color: isNonZero ? p.text : p.dim,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                              Expanded(
+                                child: RotatedBox(
+                                  quarterTurns: 3,
+                                  child: Slider(
+                                    value: gain,
+                                    min: eqMinGain,
+                                    max: eqMaxGain,
+                                    divisions: 48,
+                                    onChanged: (v) {
+                                      app.eqGains[i] = v;
+                                      app.notify();
+                                      apply(
+                                        enabled: app.eqOn,
+                                        gains: app.eqGains,
+                                      );
+                                      setSheet(() {});
+                                    },
+                                    onChangeEnd: (_) =>
+                                        app.setEqGains(app.eqGains),
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                eqBandLabels[i],
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  color: p.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+        final presetSection = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+                children: [
+                  for (final preset in builtInEqPresets)
+                    Pill(
+                      label: _eqPresetLabel(ctx, preset.id),
+                      selected: builtInMatch?.presetId == preset.id,
+                      onTap: () => selectGains(
+                        scaleEqGains(preset.gains, EqIntensity.standard),
+                      ),
+                    ),
+                ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              description,
+              style: TextStyle(fontSize: 11.5, color: p.muted, height: 1.35),
+            ),
+            if (matchedBuiltInPreset != null &&
+                matchedBuiltInPreset.id != EqPresetId.flat) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Text(
+                    ctx.l10n.eqIntensityLabel,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: p.muted,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: _EqIntensitySegmented(
+                      selected:
+                          builtInMatch?.intensity ?? EqIntensity.standard,
+                      palette: p,
+                      onSelected: (intensity) => selectGains(
+                        scaleEqGains(matchedBuiltInPreset.gains, intensity),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        );
+
+        final customSection = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Text(
+                  ctx.l10n.eqCustomPresetsLabel,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: p.muted,
+                  ),
+                ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () => promptSaveCustomPreset(
+                    ctx,
+                    setSheet,
+                    matchedCustom?.name,
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: p.accent,
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    textStyle: const TextStyle(
+                      fontFamily: kAppFontFamily,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  icon: const Icon(Icons.add, size: 15),
+                  label: Text(ctx.l10n.eqSavePreset),
+                ),
+              ],
+            ),
+            if (app.eqCustomPresets.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final preset in app.eqCustomPresets)
+                    Pill(
+                      label: preset.name,
+                      selected: matchedCustom?.name == preset.name,
+                      onTap: () =>
+                          selectGains(List<double>.from(preset.gains)),
+                      trailing: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () =>
+                            promptDeleteCustomPreset(ctx, setSheet, preset),
+                        child: Icon(
+                          Icons.close,
+                          size: 13.5,
+                          color: matchedCustom?.name == preset.name
+                              ? Colors.white.withValues(alpha: 0.9)
+                              : p.dim,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        );
+
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: size.height * 0.9),
+            child: SmoothSingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(18, 8, 18, isWide ? 16 : 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: p.surface3,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: isWide ? 10 : 12),
+                  header,
+                  SizedBox(height: isWide ? 12 : 14),
+                  if (isWide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              presetSection,
+                              const SizedBox(height: 14),
+                              customSection,
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          flex: 6,
+                          child: consoleCard,
+                        ),
+                      ],
+                    )
+                  else ...[
+                    consoleCard,
+                    const SizedBox(height: 14),
+                    presetSection,
+                    const SizedBox(height: 12),
+                    customSection,
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     ),
   );
 }

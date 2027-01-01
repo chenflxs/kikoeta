@@ -6366,6 +6366,168 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'有新变化，点击刷新'**
   String get homeUpdatesAvailable;
+
+  /// sheets/playback_sheets.dart: EQ preset flat
+  ///
+  /// In zh, this message translates to:
+  /// **'平直'**
+  String get eqPresetFlat;
+
+  /// sheets/playback_sheets.dart: EQ preset ear licking
+  ///
+  /// In zh, this message translates to:
+  /// **'舔耳增强'**
+  String get eqPresetEarLicking;
+
+  /// sheets/playback_sheets.dart: EQ preset close voice
+  ///
+  /// In zh, this message translates to:
+  /// **'人声贴近'**
+  String get eqPresetCloseVoice;
+
+  /// sheets/playback_sheets.dart: EQ preset warm sleep
+  ///
+  /// In zh, this message translates to:
+  /// **'暖糊助眠'**
+  String get eqPresetWarmSleep;
+
+  /// sheets/playback_sheets.dart: EQ preset de-ess
+  ///
+  /// In zh, this message translates to:
+  /// **'去齿柔和'**
+  String get eqPresetDeEss;
+
+  /// sheets/playback_sheets.dart: EQ preset trigger detail
+  ///
+  /// In zh, this message translates to:
+  /// **'触发细节'**
+  String get eqPresetTriggerDetail;
+
+  /// sheets/playback_sheets.dart: EQ preset vintage denoise
+  ///
+  /// In zh, this message translates to:
+  /// **'老录音降噪'**
+  String get eqPresetVintageDenoise;
+
+  /// sheets/playback_sheets.dart: EQ preset flat description
+  ///
+  /// In zh, this message translates to:
+  /// **'原声参考，零染色且不挂载滤镜'**
+  String get eqPresetFlatDesc;
+
+  /// sheets/playback_sheets.dart: EQ preset ear licking description
+  ///
+  /// In zh, this message translates to:
+  /// **'突出舌面水声与耳道包裹，削减闷糊与扑麦'**
+  String get eqPresetEarLickingDesc;
+
+  /// sheets/playback_sheets.dart: EQ preset close voice description
+  ///
+  /// In zh, this message translates to:
+  /// **'抬升 1–2 kHz 临场感，拉近耳语与台词距离'**
+  String get eqPresetCloseVoiceDesc;
+
+  /// sheets/playback_sheets.dart: EQ preset warm sleep description
+  ///
+  /// In zh, this message translates to:
+  /// **'蓬松暖厚底色搭配高频滚降，柔化刺激助眠'**
+  String get eqPresetWarmSleepDesc;
+
+  /// sheets/playback_sheets.dart: EQ preset de-ess description
+  ///
+  /// In zh, this message translates to:
+  /// **'保留清晰度，重点削弱 4–8 kHz 刺耳齿音'**
+  String get eqPresetDeEssDesc;
+
+  /// sheets/playback_sheets.dart: EQ preset trigger detail description
+  ///
+  /// In zh, this message translates to:
+  /// **'收紧低中频，增强掏耳、羽毛与空间定位纹理'**
+  String get eqPresetTriggerDetailDesc;
+
+  /// sheets/playback_sheets.dart: EQ preset vintage denoise description
+  ///
+  /// In zh, this message translates to:
+  /// **'削弱空调嗡鸣与高频底噪，清晰浮现人声'**
+  String get eqPresetVintageDenoiseDesc;
+
+  /// sheets/playback_sheets.dart: EQ preset intensity label
+  ///
+  /// In zh, this message translates to:
+  /// **'强度'**
+  String get eqIntensityLabel;
+
+  /// sheets/playback_sheets.dart: EQ preset intensity light
+  ///
+  /// In zh, this message translates to:
+  /// **'轻度'**
+  String get eqIntensityLight;
+
+  /// sheets/playback_sheets.dart: EQ preset intensity standard
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get eqIntensityStandard;
+
+  /// sheets/playback_sheets.dart: EQ preset intensity rich
+  ///
+  /// In zh, this message translates to:
+  /// **'浓郁'**
+  String get eqIntensityRich;
+
+  /// sheets/playback_sheets.dart: EQ custom presets section label
+  ///
+  /// In zh, this message translates to:
+  /// **'我的预设'**
+  String get eqCustomPresetsLabel;
+
+  /// sheets/playback_sheets.dart: Save current EQ curve button
+  ///
+  /// In zh, this message translates to:
+  /// **'保存当前'**
+  String get eqSavePreset;
+
+  /// sheets/playback_sheets.dart: Save custom EQ preset dialog title
+  ///
+  /// In zh, this message translates to:
+  /// **'保存自定义预设'**
+  String get eqSavePresetTitle;
+
+  /// sheets/playback_sheets.dart: Save custom EQ preset input hint
+  ///
+  /// In zh, this message translates to:
+  /// **'如：睡前耳塞 / 某声优专用'**
+  String get eqSavePresetHint;
+
+  /// sheets/playback_sheets.dart: Overwrite hint when saving custom EQ preset
+  ///
+  /// In zh, this message translates to:
+  /// **'同名将覆盖已有预设'**
+  String get eqSavePresetOverwriteHint;
+
+  /// sheets/playback_sheets.dart: Delete custom EQ preset dialog title
+  ///
+  /// In zh, this message translates to:
+  /// **'删除预设'**
+  String get eqDeletePresetTitle;
+
+  /// sheets/playback_sheets.dart: Confirm deleting custom EQ preset
+  ///
+  /// In zh, this message translates to:
+  /// **'确定删除自定义预设「{name}」吗？'**
+  String eqDeletePresetConfirm(String name);
+
+  /// sheets/playback_sheets.dart: Description for manually adjusted EQ curve
+  ///
+  /// In zh, this message translates to:
+  /// **'手动微调曲线'**
+  String get eqCustomCurveDesc;
+
+  /// sheets/playback_sheets.dart: Description when a custom EQ preset is active
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义预设：{name}'**
+  String eqCustomPresetActiveDesc(String name);
 }
 
 class _AppLocalizationsDelegate

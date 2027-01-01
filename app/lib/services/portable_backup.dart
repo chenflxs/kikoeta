@@ -61,6 +61,7 @@ class PortableBackup {
     'conv': 'orig',
     'eq_on': '1',
     'eq_gains': '[0,0,0,0,0,0,0,0,0,0]',
+    'eq_custom_presets': '[]',
     'playback_speed_enabled': '0',
     'playback_rate': '1.0',
     'audio_channel_mode': 'stereo',
@@ -160,6 +161,7 @@ class PortableBackup {
     'lyrics_library_remote_sources',
     'lyrics_library_remote_tokens',
     'lyrics_library_remote_last_url',
+    'eq_custom_presets',
   };
 
   static String _migrateAndroidLock(String? Function(String) read) =>
@@ -320,6 +322,15 @@ class PortableBackup {
           ? localLast
           : cloudLast;
 
+      final mergedEqPresets = unique(
+        [
+          ...list(localValues, 'eq_custom_presets'),
+          ...list(cloudValues, 'eq_custom_presets'),
+        ],
+        (value) => (value['name'] as String).trim(),
+      );
+      merged['eq_custom_presets'] = jsonEncode(mergedEqPresets);
+
       _validate(merged);
       return PortableBackup._(merged);
     });
@@ -463,6 +474,21 @@ class PortableBackup {
         gains.length != 10 ||
         !gains.every((e) => e is num && e.isFinite && e >= -20 && e <= 20)) {
       invalid();
+    }
+    final customEq = decode('eq_custom_presets');
+    if (customEq is! List) invalid();
+    for (final row in customEq) {
+      if (row is! Map) invalid();
+      final name = row['name'];
+      final rowGains = row['gains'];
+      if (name is! String || name.trim().isEmpty) invalid();
+      if (rowGains is! List ||
+          rowGains.length != 10 ||
+          !rowGains.every(
+            (e) => e is num && e.isFinite && e >= -20 && e <= 20,
+          )) {
+        invalid();
+      }
     }
     for (final entry in values.entries) {
       final fallback = defaults[entry.key]!;

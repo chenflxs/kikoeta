@@ -4288,5 +4288,123 @@
   "homeUpdatesAvailable": "有新变化，点击刷新",
   "@homeUpdatesAvailable": {
     "description": "pages/home_page.dart: 切换分类后检测到列表变化时的顶部刷新提示气泡"
+  },
+  "eqPresetFlat": "平直",
+  "@eqPresetFlat": {
+    "description": "sheets/playback_sheets.dart: EQ preset flat"
+  },
+  "eqPresetEarLicking": "舔耳增强",
+  "@eqPresetEarLicking": {
+    "description": "sheets/playback_sheets.dart: EQ preset ear licking"
+  },
+  "eqPresetCloseVoice": "人声贴近",
+  "@eqPresetCloseVoice": {
+    "description": "sheets/playback_sheets.dart: EQ preset close voice"
+  },
+  "eqPresetWarmSleep": "暖糊助眠",
+  "@eqPresetWarmSleep": {
+    "description": "sheets/playback_sheets.dart: EQ preset warm sleep"
+  },
+  "eqPresetDeEss": "去齿柔和",
+  "@eqPresetDeEss": {
+    "description": "sheets/playback_sheets.dart: EQ preset de-ess"
+  },
+  "eqPresetTriggerDetail": "触发细节",
+  "@eqPresetTriggerDetail": {
+    "description": "sheets/playback_sheets.dart: EQ preset trigger detail"
+  },
+  "eqPresetVintageDenoise": "老录音降噪",
+  "@eqPresetVintageDenoise": {
+    "description": "sheets/playback_sheets.dart: EQ preset vintage denoise"
+  },
+  "eqPresetFlatDesc": "原声参考，零染色且不挂载滤镜",
+  "@eqPresetFlatDesc": {
+    "description": "sheets/playback_sheets.dart: EQ preset flat description"
+  },
+  "eqPresetEarLickingDesc": "突出舌面水声与耳道包裹，削减闷糊与扑麦",
+  "@eqPresetEarLickingDesc": {
+    "description": "sheets/playback_sheets.dart: EQ preset ear licking description"
+  },
+  "eqPresetCloseVoiceDesc": "抬升 1–2 kHz 临场感，拉近耳语与台词距离",
+  "@eqPresetCloseVoiceDesc": {
+    "description": "sheets/playback_sheets.dart: EQ preset close voice description"
+  },
+  "eqPresetWarmSleepDesc": "蓬松暖厚底色搭配高频滚降，柔化刺激助眠",
+  "@eqPresetWarmSleepDesc": {
+    "description": "sheets/playback_sheets.dart: EQ preset warm sleep description"
+  },
+  "eqPresetDeEssDesc": "保留清晰度，重点削弱 4–8 kHz 刺耳齿音",
+  "@eqPresetDeEssDesc": {
+    "description": "sheets/playback_sheets.dart: EQ preset de-ess description"
+  },
+  "eqPresetTriggerDetailDesc": "收紧低中频，增强掏耳、羽毛与空间定位纹理",
+  "@eqPresetTriggerDetailDesc": {
+    "description": "sheets/playback_sheets.dart: EQ preset trigger detail description"
+  },
+  "eqPresetVintageDenoiseDesc": "削弱空调嗡鸣与高频底噪，清晰浮现人声",
+  "@eqPresetVintageDenoiseDesc": {
+    "description": "sheets/playback_sheets.dart: EQ preset vintage denoise description"
+  },
+  "eqIntensityLabel": "强度",
+  "@eqIntensityLabel": {
+    "description": "sheets/playback_sheets.dart: EQ preset intensity label"
+  },
+  "eqIntensityLight": "轻度",
+  "@eqIntensityLight": {
+    "description": "sheets/playback_sheets.dart: EQ preset intensity light"
+  },
+  "eqIntensityStandard": "标准",
+  "@eqIntensityStandard": {
+    "description": "sheets/playback_sheets.dart: EQ preset intensity standard"
+  },
+  "eqIntensityRich": "浓郁",
+  "@eqIntensityRich": {
+    "description": "sheets/playback_sheets.dart: EQ preset intensity rich"
+  },
+  "eqCustomPresetsLabel": "我的预设",
+  "@eqCustomPresetsLabel": {
+    "description": "sheets/playback_sheets.dart: EQ custom presets section label"
+  },
+  "eqSavePreset": "保存当前",
+  "@eqSavePreset": {
+    "description": "sheets/playback_sheets.dart: Save current EQ curve button"
+  },
+  "eqSavePresetTitle": "保存自定义预设",
+  "@eqSavePresetTitle": {
+    "description": "sheets/playback_sheets.dart: Save custom EQ preset dialog title"
+  },
+  "eqSavePresetHint": "如：睡前耳塞 / 某声优专用",
+  "@eqSavePresetHint": {
+    "description": "sheets/playback_sheets.dart: Save custom EQ preset input hint"
+  },
+  "eqSavePresetOverwriteHint": "同名将覆盖已有预设",
+  "@eqSavePresetOverwriteHint": {
+    "description": "sheets/playback_sheets.dart: Overwrite hint when saving custom EQ preset"
+  },
+  "eqDeletePresetTitle": "删除预设",
+  "@eqDeletePresetTitle": {
+    "description": "sheets/playback_sheets.dart: Delete custom EQ preset dialog title"
+  },
+  "eqDeletePresetConfirm": "确定删除自定义预设「{name}」吗？",
+  "@eqDeletePresetConfirm": {
+    "description": "sheets/playback_sheets.dart: Confirm deleting custom EQ preset",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "eqCustomCurveDesc": "手动微调曲线",
+  "@eqCustomCurveDesc": {
+    "description": "sheets/playback_sheets.dart: Description for manually adjusted EQ curve"
+  },
+  "eqCustomPresetActiveDesc": "自定义预设：{name}",
+  "@eqCustomPresetActiveDesc": {
+    "description": "sheets/playback_sheets.dart: Description when a custom EQ preset is active",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

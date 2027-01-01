@@ -3539,4 +3539,89 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get homeUpdatesAvailable => '新しい更新があります';
+
+  @override
+  String get eqPresetFlat => 'フラット';
+
+  @override
+  String get eqPresetEarLicking => '耳舐め強調';
+
+  @override
+  String get eqPresetCloseVoice => '近距離ボイス';
+
+  @override
+  String get eqPresetWarmSleep => 'ウォーム睡眠';
+
+  @override
+  String get eqPresetDeEss => '歯擦音軽減';
+
+  @override
+  String get eqPresetTriggerDetail => 'トリガー繊細';
+
+  @override
+  String get eqPresetVintageDenoise => 'ノイズ軽減';
+
+  @override
+  String get eqPresetFlatDesc => '原音リファレンス（フィルター無効）';
+
+  @override
+  String get eqPresetEarLickingDesc => '水音と耳内の包まれ感を強調し、こもりと吹かれを軽減';
+
+  @override
+  String get eqPresetCloseVoiceDesc => '1–2 kHz を持ち上げて囁きとセリフを耳元に近づけます';
+
+  @override
+  String get eqPresetWarmSleepDesc => '温かな低中域と滑らかな高域減衰で刺激を抑え入眠向きに';
+
+  @override
+  String get eqPresetDeEssDesc => '明瞭さを保ちつつ 4–8 kHz の刺さる歯擦音を抑えます';
+
+  @override
+  String get eqPresetTriggerDetailDesc => '低中域を引き締め、耳かきや空間定位の細部を際立たせます';
+
+  @override
+  String get eqPresetVintageDenoiseDesc => '低域の唸りと高域サーノイズを削り声を浮かび上がらせます';
+
+  @override
+  String get eqIntensityLabel => '強さ';
+
+  @override
+  String get eqIntensityLight => '控えめ';
+
+  @override
+  String get eqIntensityStandard => '標準';
+
+  @override
+  String get eqIntensityRich => '濃いめ';
+
+  @override
+  String get eqCustomPresetsLabel => 'マイプリセット';
+
+  @override
+  String get eqSavePreset => '現在を保存';
+
+  @override
+  String get eqSavePresetTitle => 'カスタムプリセットを保存';
+
+  @override
+  String get eqSavePresetHint => '例：寝ホン用 / 推し声優';
+
+  @override
+  String get eqSavePresetOverwriteHint => '同じ名前は既存のプリセットを上書きします';
+
+  @override
+  String get eqDeletePresetTitle => 'プリセットを削除';
+
+  @override
+  String eqDeletePresetConfirm(String name) {
+    return 'カスタムプリセット「$name」を削除しますか？';
+  }
+
+  @override
+  String get eqCustomCurveDesc => '手動調整カーブ';
+
+  @override
+  String eqCustomPresetActiveDesc(String name) {
+    return 'カスタムプリセット：$name';
+  }
 }

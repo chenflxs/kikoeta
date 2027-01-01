@@ -209,6 +209,20 @@ extension AppStatePersistence on AppState {
         }
       } catch (_) {}
     }
+    eqCustomPresets.clear();
+    final eqCustomRaw = SettingsStore.get('eq_custom_presets');
+    if (eqCustomRaw != null && eqCustomRaw.isNotEmpty) {
+      try {
+        final list = jsonDecode(eqCustomRaw) as List;
+        final seen = <String>{};
+        for (final item in list) {
+          final preset = CustomEqPreset.fromJson(item);
+          if (preset != null && seen.add(preset.name)) {
+            eqCustomPresets.add(preset);
+          }
+        }
+      } catch (_) {}
+    }
     limiterOn = SettingsStore.get('limiter_on') == '1';
     keepScreenOn = SettingsStore.get('keep_screen_on') == '1';
     playbackSpeedEnabled = SettingsStore.get('playback_speed_enabled') == '1';
